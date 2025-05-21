@@ -4,6 +4,7 @@ when:
 steps:
   # https://github.com/woodpecker-ci/woodpecker/issues/5181
   - name: fix permissions
+    # using this image specifically because it runs as root, like the clone step also does
     image: woodpeckerci/plugin-git
     commands:
       - chmod -R 777 .
@@ -11,27 +12,38 @@ steps:
   - name: Licensee
     image: cimg/android:2025.04.1
     commands:
-      - git config --global --add safe.directory /woodpecker/src/codeberg.org/tusky/Tusky
-      - mkdir -p app/build
-      - ./gradlew --no-daemon licensee
+      # I don't love recopying the gradle properties before each step
+      # but if I share the gradle home directory between steps,
+      # the `Regular lint` step fails
+      - mkdir -p ~/.gradle
+      - cp .woodpecker/ci-gradle.properties ~/.gradle/gradle.properties
+      - gradle licensee
 
   - name: ktlint
     image: cimg/android:2025.04.1
     commands:
-      - ./gradlew --no-daemon clean ktlintCheck
+      - mkdir -p ~/.gradle
+      - cp .woodpecker/ci-gradle.properties ~/.gradle/gradle.properties
+      - gradle clean ktlintCheck
 
   - name: Regular lint
     image: cimg/android:2025.04.1
     commands:
-      - ./gradlew --no-daemon app:lintGreenDebug
+      - mkdir -p ~/.gradle
+      - cp .woodpecker/ci-gradle.properties ~/.gradle/gradle.properties
+      - gradle app:lintGreenDebug
 
   - name: Test
     image: cimg/android:2025.04.1
     commands:
-      - ./gradlew --no-daemon app:testGreenDebugUnitTest
+      - mkdir -p ~/.gradle
+      - cp .woodpecker/ci-gradle.properties ~/.gradle/gradle.properties
+      - gradle app:testGreenDebugUnitTest
 
   - name: Build
     image: cimg/android:2025.04.1
     commands:
-      - ./gradlew --no-daemon app:buildGreenDebug
+      - mkdir -p ~/.gradle
+      - cp .woodpecker/ci-gradle.properties ~/.gradle/gradle.properties
+      - gradle app:buildGreenDebug
 
