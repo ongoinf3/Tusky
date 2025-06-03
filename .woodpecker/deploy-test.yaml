@@ -4,7 +4,8 @@ when:
   - event: push
     branch: develop
 
-depends_on: check-and-build
+depends_on:
+  - check-and-build
 
 steps:
   # https://github.com/woodpecker-ci/woodpecker/issues/5181
