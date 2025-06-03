@@ -148,7 +148,7 @@ android {
     playConfigs {
         register("green") {
             track.set("production")
-        } // Build type + flavor
+        }
         register("blue") {
             track.set("internal")
         }
