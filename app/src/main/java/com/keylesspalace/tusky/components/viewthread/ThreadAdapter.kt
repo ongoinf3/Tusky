@@ -60,7 +60,7 @@ class ThreadAdapter(
 
     override fun onBindViewHolder(viewHolder: RecyclerView.ViewHolder, position: Int, payloads: List<Any>) {
         val viewData = getItem(position)
-        if (viewData.isDetailed && viewData.filter?.action != Filter.Action.WARN) {
+        if (viewData.isDetailed || viewData.filter?.action != Filter.Action.WARN) {
             (viewHolder as StatusBaseViewHolder<StatusViewData.Concrete>)
                 .setupWithStatus(viewData, statusActionListener, statusDisplayOptions, payloads, false)
         } else {
