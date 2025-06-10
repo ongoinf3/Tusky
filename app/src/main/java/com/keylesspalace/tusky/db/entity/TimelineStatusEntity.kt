@@ -24,6 +24,7 @@ import com.keylesspalace.tusky.entity.Attachment
 import com.keylesspalace.tusky.entity.Emoji
 import com.keylesspalace.tusky.entity.FilterResult
 import com.keylesspalace.tusky.entity.HashTag
+import com.keylesspalace.tusky.entity.InteractionPolicy
 import com.keylesspalace.tusky.entity.Poll
 import com.keylesspalace.tusky.entity.PreviewCard
 import com.keylesspalace.tusky.entity.Status
@@ -83,5 +84,6 @@ data class TimelineStatusEntity(
     val pinned: Boolean,
     val card: PreviewCard?,
     val language: String?,
+    val interactionPolicy: InteractionPolicy?,
     val filtered: List<FilterResult>
 )

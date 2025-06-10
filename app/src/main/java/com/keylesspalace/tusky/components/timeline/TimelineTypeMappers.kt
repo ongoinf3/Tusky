@@ -106,6 +106,7 @@ fun Status.toEntity(
     card = actionableStatus.card,
     repliesCount = actionableStatus.repliesCount,
     language = actionableStatus.language,
+    interactionPolicy = actionableStatus.interactionPolicy,
     filtered = actionableStatus.filtered.orEmpty()
 )
 
@@ -140,6 +141,7 @@ fun TimelineStatusEntity.toStatus(
     card = card,
     repliesCount = repliesCount,
     language = language,
+    interactionPolicy = interactionPolicy,
     filtered = filtered,
 )
 
@@ -184,6 +186,7 @@ fun HomeTimelineData.toViewData(
             card = null,
             repliesCount = status.repliesCount,
             language = status.language,
+            interactionPolicy = status.interactionPolicy,
             filtered = status.filtered,
         )
     } else {

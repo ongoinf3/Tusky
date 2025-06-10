@@ -34,6 +34,7 @@ import com.keylesspalace.tusky.entity.PreviewCard
 import com.keylesspalace.tusky.entity.RelationshipSeveranceEvent
 import com.keylesspalace.tusky.entity.Status
 import com.keylesspalace.tusky.entity.notificationTypeFromString
+import com.keylesspalace.tusky.entity.InteractionPolicy
 import com.keylesspalace.tusky.settings.DefaultReplyVisibility
 import com.squareup.moshi.Moshi
 import com.squareup.moshi.adapter
@@ -287,5 +288,15 @@ class Converters @Inject constructor(
     @TypeConverter
     fun jsonToNotificationType(notificationTypeJson: String): Notification.Type {
         return notificationTypeFromString(notificationTypeJson)
+    }
+
+    @TypeConverter
+    fun interactionPolicyToJson(interactionPolicy: InteractionPolicy?): String {
+        return moshi.adapter<InteractionPolicy?>().toJson(interactionPolicy)
+    }
+
+    @TypeConverter
+    fun jsonToInteractionPolicy(interactionPolicyJson: String?): InteractionPolicy? {
+        return interactionPolicyJson?.let { moshi.adapter<InteractionPolicy?>().fromJson(it) }
     }
 }

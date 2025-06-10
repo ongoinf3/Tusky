@@ -28,6 +28,7 @@ import com.keylesspalace.tusky.db.entity.TimelineStatusEntity
 import com.keylesspalace.tusky.entity.Attachment
 import com.keylesspalace.tusky.entity.Emoji
 import com.keylesspalace.tusky.entity.HashTag
+import com.keylesspalace.tusky.entity.InteractionPolicy
 import com.keylesspalace.tusky.entity.Poll
 import com.keylesspalace.tusky.entity.PreviewCard
 import com.keylesspalace.tusky.entity.Status
@@ -79,6 +80,7 @@ AND s.tuskyAccountId = :tuskyAccountId"""
             muted = status.muted,
             pinned = status.pinned,
             card = status.card,
+            interactionPolicy = status.interactionPolicy,
             language = status.language
         )
     }
@@ -104,6 +106,7 @@ AND s.tuskyAccountId = :tuskyAccountId"""
            muted = :muted,
            pinned = :pinned,
            card = :card,
+           interactionPolicy = :interactionPolicy,
            language = :language
            WHERE tuskyAccountId = :tuskyAccountId AND serverId = :statusId"""
     )
@@ -130,6 +133,7 @@ AND s.tuskyAccountId = :tuskyAccountId"""
         muted: Boolean?,
         pinned: Boolean,
         card: PreviewCard?,
+        interactionPolicy: InteractionPolicy?,
         language: String?
     )
 
