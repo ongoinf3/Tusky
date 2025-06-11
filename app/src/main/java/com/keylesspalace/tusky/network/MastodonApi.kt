@@ -31,6 +31,8 @@ import com.keylesspalace.tusky.entity.FilterV1
 import com.keylesspalace.tusky.entity.HashTag
 import com.keylesspalace.tusky.entity.Instance
 import com.keylesspalace.tusky.entity.InstanceV1
+import com.keylesspalace.tusky.entity.InteractionPolicies
+import com.keylesspalace.tusky.entity.InteractionRequest
 import com.keylesspalace.tusky.entity.Marker
 import com.keylesspalace.tusky.entity.MastoList
 import com.keylesspalace.tusky.entity.MediaUploadResult
@@ -757,4 +759,30 @@ interface MastodonApi {
 
     @POST("api/v1/notifications/requests/{id}/dismiss")
     suspend fun dismissNotificationRequest(@Path("id") notificationId: String): NetworkResult<Unit>
+
+    @GET("api/v1/interaction_policies/defaults")
+    suspend fun interactionPolicies(): NetworkResult<InteractionPolicies>
+
+    @PATCH("api/v1/interaction_policies/defaults")
+    suspend fun updateInteractionPolicies(
+        @Body body: InteractionPolicies
+    ): NetworkResult<InteractionPolicies>
+
+    @GET("api/v1/interaction_requests")
+    suspend fun getInteractionRequests(
+        @Query("status_id") statusId: String? = null,
+        @Query("favourites") favourites: Boolean? = null,
+        @Query("replies") replies: Boolean? = null,
+        @Query("reblogs") reblogs: Boolean? = null,
+        @Query("max_id") maxId: String? = null,
+        @Query("since_id") sinceId: String? = null,
+        @Query("min_id") minId: String? = null,
+        @Query("limit") limit: Int? = null
+    ): Response<List<InteractionRequest>>
+
+    @POST("api/v1/interaction_requests/{id}/authorize")
+    suspend fun authorizeInteractionRequest(@Path("id") interactionId: String): NetworkResult<InteractionRequest>
+
+    @POST("api/v1/interaction_requests/{id}/reject")
+    suspend fun rejectInteractionRequest(@Path("id") interactionId: String): NetworkResult<InteractionRequest>
 }

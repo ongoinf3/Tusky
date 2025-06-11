@@ -880,6 +880,8 @@
     <string name="action_accept_notification_request">Accept</string>
     <string name="action_dismiss_notification_request">Dismiss</string>
 
+    <string name="interaction_policies_title">Interaction Policies</string>
+
     <string name="relationship_severance_event_title">Connection lost</string>
     <string name="relationship_severance_event_account_suspension">An admin from %1$s has suspended %2$s, which means you can no longer receive updates from them or interact with them.</string>
     <string name="relationship_severance_event_domain_block">An admin from %1$s has blocked %2$s, including %3$s of your followers and %4$s you follow.</string>

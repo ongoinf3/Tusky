@@ -43,6 +43,7 @@ import com.keylesspalace.tusky.components.compose.UploadEvent
 import com.keylesspalace.tusky.components.drafts.DraftHelper
 import com.keylesspalace.tusky.db.AccountManager
 import com.keylesspalace.tusky.entity.Attachment
+import com.keylesspalace.tusky.entity.InteractionPolicy
 import com.keylesspalace.tusky.entity.MediaAttribute
 import com.keylesspalace.tusky.entity.NewPoll
 import com.keylesspalace.tusky.entity.NewStatus
@@ -241,6 +242,7 @@ class SendStatusService : Service() {
                 scheduledAt = statusToSend.scheduledAt,
                 poll = statusToSend.poll,
                 language = statusToSend.language,
+                interactionPolicy = statusToSend.interactionPolicy,
                 mediaAttributes = media.map { mediaItem ->
                     MediaAttribute(
                         id = mediaItem.id!!,
@@ -500,6 +502,7 @@ data class StatusToSend(
     val draftId: Int,
     val idempotencyKey: String,
     var retries: Int,
+    val interactionPolicy: InteractionPolicy?,
     val language: String?,
     val statusId: String?
 ) : Parcelable

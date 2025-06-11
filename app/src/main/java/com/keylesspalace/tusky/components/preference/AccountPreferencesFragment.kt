@@ -35,6 +35,7 @@ import com.keylesspalace.tusky.components.domainblocks.DomainBlocksActivity
 import com.keylesspalace.tusky.components.filters.FiltersActivity
 import com.keylesspalace.tusky.components.followedtags.FollowedTagsActivity
 import com.keylesspalace.tusky.components.preference.notificationpolicies.NotificationPoliciesActivity
+import com.keylesspalace.tusky.components.preference.interactionpolicies.InteractionPoliciesActivity
 import com.keylesspalace.tusky.db.AccountManager
 import com.keylesspalace.tusky.entity.Account
 import com.keylesspalace.tusky.entity.Status
@@ -228,6 +229,17 @@ class AccountPreferencesFragment : BasePreferencesFragment() {
                     setOnPreferenceChangeListener { _, newValue ->
                         icon = getIconForSensitivity(newValue as Boolean)
                         syncWithServer(sensitive = newValue)
+                        true
+                    }
+                }
+
+                preference {
+                    setTitle(R.string.interaction_policies_title)
+                    setOnPreferenceClickListener {
+                        activity?.let {
+                            val intent = InteractionPoliciesActivity.newIntent(it)
+                            it.startActivityWithSlideInAnimation(intent)
+                        }
                         true
                     }
                 }

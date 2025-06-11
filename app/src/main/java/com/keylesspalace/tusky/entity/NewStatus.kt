@@ -31,6 +31,7 @@ data class NewStatus(
     @Json(name = "media_attributes") val mediaAttributes: List<MediaAttribute> = emptyList(),
     @Json(name = "scheduled_at") val scheduledAt: String? = null,
     val poll: NewPoll? = null,
+    @Json(name = "interaction_policy") val interactionPolicy: InteractionPolicy? = null,
     val language: String? = null
 )
 

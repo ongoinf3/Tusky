@@ -389,6 +389,7 @@ class ComposeViewModel @Inject constructor(
             draftId = draftId,
             idempotencyKey = randomAlphanumericString(16),
             retries = 0,
+            interactionPolicy = null, // TODO!!
             language = postLanguage,
             statusId = originalStatusId
         )

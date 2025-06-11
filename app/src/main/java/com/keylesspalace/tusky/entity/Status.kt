@@ -124,8 +124,8 @@ data class Status(
 
     val isRebloggingAllowed: Boolean
         get() {
-            if (interactionPolicy != null) {
-                return interactionPolicy.canReblog.automaticApproval.contains("me")
+            interactionPolicy?.canReblog?.automaticApproval?.let { approvals ->
+                return approvals.contains("me")
             }
             return (visibility != Visibility.DIRECT && visibility != Visibility.UNKNOWN)
         }
