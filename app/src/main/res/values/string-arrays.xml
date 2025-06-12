@@ -64,4 +64,16 @@
         <item>@string/notification_policy_filter</item>
         <item>@string/notification_policy_ignore</item>
     </string-array>
+
+    <string-array name="interaction_policy_options">
+        <item>@string/interaction_policy_anyone</item>
+        <item>@string/interaction_policy_anyone_approval_required</item>
+        <item>@string/interaction_policy_just_me</item>
+    </string-array>
+
+    <string-array name="interaction_policy_values">
+        <item>@string/interaction_policy_anyone</item>
+        <item>@string/interaction_policy_anyone_approval_required</item>
+        <item>@string/interaction_policy_just_me</item>
+    </string-array>
 </resources>
