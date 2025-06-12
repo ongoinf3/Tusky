@@ -441,7 +441,11 @@ public abstract class StatusBaseViewHolder<C extends ConcreteViewData> extends R
             }
         } else {
             replyButton.setEnabled(false);
-            replyButton.setImageResource(R.drawable.ic_lock_24dp);
+            if (isReply) {
+                replyButton.setImageResource(R.drawable.ic_reply_all_disabled_24dp);
+            } else {
+                replyButton.setImageResource(R.drawable.ic_reply_disabled_24dp);
+            }
         }
     }
 
@@ -485,11 +489,7 @@ public abstract class StatusBaseViewHolder<C extends ConcreteViewData> extends R
             reblogButton.setActiveImage(activeId);
         } else {
             int disabledId;
-            if (visibility == Status.Visibility.DIRECT) {
-                disabledId = R.drawable.ic_mail_24dp;
-            } else {
-                disabledId = R.drawable.ic_lock_24dp;
-            }
+            disabledId = R.drawable.ic_repeat_disabled_24dp;
             reblogButton.setInactiveImage(disabledId);
             reblogButton.setActiveImage(disabledId);
         }
@@ -508,8 +508,8 @@ public abstract class StatusBaseViewHolder<C extends ConcreteViewData> extends R
             favouriteButton.setActiveImage(R.drawable.ic_star_pending_24dp_filled);
         } else {
             favouriteButton.setEnabled(false);
-            favouriteButton.setInactiveImage(R.drawable.ic_lock_24dp);
-            favouriteButton.setActiveImage(R.drawable.ic_lock_24dp);
+            favouriteButton.setInactiveImage(R.drawable.ic_star_disabled_24dp);
+            favouriteButton.setActiveImage(R.drawable.ic_star_disabled_24dp);
         }
     }
 
