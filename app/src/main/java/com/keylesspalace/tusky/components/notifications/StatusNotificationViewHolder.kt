@@ -301,9 +301,9 @@ internal class StatusNotificationViewHolder(
         if (statusViewData.isCollapsible && (statusViewData.isExpanded || !hasSpoiler)) {
             binding.buttonToggleNotificationContent.setOnClickListener {
                 statusActionListener.onContentCollapsedChange(
-                        notificationViewData,
-                        !statusViewData.isCollapsed
-                    )
+                    notificationViewData,
+                    !statusViewData.isCollapsed
+                )
             }
             binding.buttonToggleNotificationContent.visibility = View.VISIBLE
             if (statusViewData.isCollapsed) {
