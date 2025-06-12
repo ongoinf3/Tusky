@@ -54,6 +54,10 @@ class InteractionPoliciesViewModel @Inject constructor(
         }
     }
 
+    fun resetToDefault() {
+        // TODO
+    }
+
     fun updatePolicy(
         visibilityType: String,
         interactionType: String,

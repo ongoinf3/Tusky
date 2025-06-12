@@ -15,20 +15,28 @@
 
 package com.keylesspalace.tusky.components.preference.interactionpolicies
 
+import android.content.DialogInterface
 import android.os.Bundle
 import android.view.View
 import androidx.fragment.app.activityViewModels
 import android.view.LayoutInflater
+import android.view.Menu
+import android.view.MenuInflater
+import android.view.MenuItem
 import android.view.ViewGroup
+import androidx.core.view.MenuProvider
 import androidx.fragment.app.Fragment
 import androidx.viewpager2.adapter.FragmentStateAdapter
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.tabs.TabLayoutMediator
 import com.keylesspalace.tusky.R
 import com.keylesspalace.tusky.databinding.FragmentInteractionPoliciesBinding
 import dagger.hilt.android.AndroidEntryPoint
 
 @AndroidEntryPoint
-class InteractionPoliciesFragment : Fragment() {
+class InteractionPoliciesFragment :
+    Fragment(),
+    MenuProvider {
 
     val viewModel: InteractionPoliciesViewModel by activityViewModels()
 
@@ -51,13 +59,27 @@ class InteractionPoliciesFragment : Fragment() {
         binding.viewPager.adapter = adapter
 
         TabLayoutMediator(binding.tabLayout, binding.viewPager) { tab, position ->
-            tab.text = when (position) {
-                0 -> getString(R.string.interaction_policies_public)
-                1 -> getString(R.string.interaction_policies_unlisted)
-                2 -> getString(R.string.interaction_policies_followers_only)
-                else -> ""
+            when (position) {
+                0 -> {
+                    tab.setIcon(R.drawable.ic_public_24dp)
+                    tab.contentDescription = getString(R.string.post_privacy_public)
+                }
+                1 -> {
+                    tab.setIcon(R.drawable.ic_lock_open_24dp)
+                    tab.contentDescription = getString(R.string.post_privacy_unlisted)
+                }
+                2 -> {
+                    tab.setIcon(R.drawable.ic_lock_24dp)
+                    tab.contentDescription = getString(R.string.post_privacy_followers_only)
+                }
+                3 -> {
+                    tab.setIcon(R.drawable.ic_reblog_direct_24dp)
+                    tab.contentDescription = getString(R.string.post_privacy_direct)
+                }
             }
         }.attach()
+
+        requireActivity().addMenuProvider(this, viewLifecycleOwner)
     }
 
     override fun onDestroyView() {
@@ -70,17 +92,44 @@ class InteractionPoliciesFragment : Fragment() {
             return InteractionPoliciesFragment()
         }
     }
+
+    override fun onCreateMenu(menu: Menu, menuInflater: MenuInflater) {
+        menuInflater.inflate(R.menu.fragment_interaction_policies, menu)
+    }
+
+    override fun onMenuItemSelected(menuItem: MenuItem): Boolean {
+        return when (menuItem.itemId) {
+            R.id.action_reset -> {
+                confirmResetToDefault()
+                true
+            }
+            else -> false
+        }
+    }
+
+    private fun confirmResetToDefault() {
+        MaterialAlertDialogBuilder(requireContext())
+            .setMessage(R.string.interaction_policies_reset_text)
+            .setPositiveButton(android.R.string.ok) { _: DialogInterface?, _: Int -> resetToDefault() }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
+    }
+
+    private fun resetToDefault() {
+        viewModel.resetToDefault()
+    }
 }
 
 class InteractionPoliciesPagerAdapter(fragment: Fragment) : FragmentStateAdapter(fragment) {
 
-    override fun getItemCount(): Int = 3
+    override fun getItemCount(): Int = 4
 
     override fun createFragment(position: Int): Fragment {
         return when (position) {
             0 -> InteractionPoliciesTabFragment.newInstance("public")
             1 -> InteractionPoliciesTabFragment.newInstance("unlisted")
             2 -> InteractionPoliciesTabFragment.newInstance("private")
+            3 -> InteractionPoliciesTabFragment.newInstance("direct")
             else -> throw IllegalArgumentException("Invalid position: $position")
         }
     }

@@ -235,6 +235,7 @@ class AccountPreferencesFragment : BasePreferencesFragment() {
 
                 preference {
                     setTitle(R.string.interaction_policies_title)
+                    icon = icon(R.drawable.ic_repeat_24dp)
                     setOnPreferenceClickListener {
                         activity?.let {
                             val intent = InteractionPoliciesActivity.newIntent(it)
