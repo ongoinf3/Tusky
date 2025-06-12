@@ -50,6 +50,7 @@ import com.keylesspalace.tusky.entity.Attachment.MetaData;
 import com.keylesspalace.tusky.entity.Emoji;
 import com.keylesspalace.tusky.entity.Filter;
 import com.keylesspalace.tusky.entity.HashTag;
+import com.keylesspalace.tusky.entity.InteractionPermission;
 import com.keylesspalace.tusky.entity.Poll;
 import com.keylesspalace.tusky.entity.PreviewCard;
 import com.keylesspalace.tusky.entity.Status;
@@ -243,6 +244,7 @@ public abstract class StatusBaseViewHolder<C extends ConcreteViewData> extends R
         String spoilerText = status.getSpoilerText();
         List<Emoji> emojis = actionable.getEmojis();
 
+
         boolean sensitive = !TextUtils.isEmpty(spoilerText);
         boolean expanded = status.isExpanded();
 
@@ -424,11 +426,22 @@ public abstract class StatusBaseViewHolder<C extends ConcreteViewData> extends R
         }
     }
 
-    protected void setReplyButtonImage(boolean isReply) {
-        if (isReply) {
-            replyButton.setImageResource(R.drawable.ic_reply_all_24dp);
+    private void setupReplyButton(InteractionPermission replyPermission, boolean isReply) {
+        if (replyPermission == InteractionPermission.ALLOWED) {
+            if (isReply) {
+                replyButton.setImageResource(R.drawable.ic_reply_all_24dp);
+            } else {
+                replyButton.setImageResource(R.drawable.ic_reply_24dp);
+            }
+        } else if (replyPermission == InteractionPermission.REQUIRES_APPROVAL) {
+            if (isReply) {
+                replyButton.setImageResource(R.drawable.ic_reply_all_pending_24dp);
+            } else {
+                replyButton.setImageResource(R.drawable.ic_reply_pending_24dp);
+            }
         } else {
-            replyButton.setImageResource(R.drawable.ic_reply_24dp);
+            replyButton.setEnabled(false);
+            replyButton.setImageResource(R.drawable.ic_lock_24dp);
         }
     }
 
@@ -451,7 +464,8 @@ public abstract class StatusBaseViewHolder<C extends ConcreteViewData> extends R
     }
 
     // This should only be called after setReblogged, in order to override the tint correctly.
-    private void setRebloggingEnabled(boolean enabled, Status.Visibility visibility) {
+    private void setupReblogButton(InteractionPermission permission, Status.Visibility visibility) {
+        boolean enabled = (permission != InteractionPermission.FORBIDDEN);
         reblogButton.setEnabled(enabled && visibility != Status.Visibility.PRIVATE);
 
         if (enabled) {
@@ -460,6 +474,9 @@ public abstract class StatusBaseViewHolder<C extends ConcreteViewData> extends R
             if (visibility == Status.Visibility.PRIVATE) {
                 inactiveId = R.drawable.ic_lock_24dp;
                 activeId = R.drawable.ic_lock_24dp_filled;
+            } else if (permission == InteractionPermission.REQUIRES_APPROVAL) {
+                inactiveId = R.drawable.ic_repeat_pending_24dp;
+                activeId = R.drawable.ic_repeat_active_pending_24dp;
             } else {
                 inactiveId = R.drawable.ic_repeat_24dp;
                 activeId = R.drawable.ic_repeat_active_24dp;
@@ -480,6 +497,20 @@ public abstract class StatusBaseViewHolder<C extends ConcreteViewData> extends R
 
     protected void setFavourited(boolean favourited) {
         favouriteButton.setChecked(favourited);
+    }
+
+    private void setupFavouriteButton(InteractionPermission favouritePermission) {
+        if (favouritePermission == InteractionPermission.ALLOWED) {
+            favouriteButton.setInactiveImage(R.drawable.ic_star_24dp);
+            favouriteButton.setActiveImage(R.drawable.ic_star_24dp_filled);
+        } else if (favouritePermission == InteractionPermission.REQUIRES_APPROVAL) {
+            favouriteButton.setInactiveImage(R.drawable.ic_star_pending_24dp);
+            favouriteButton.setActiveImage(R.drawable.ic_star_pending_24dp_filled);
+        } else {
+            favouriteButton.setEnabled(false);
+            favouriteButton.setInactiveImage(R.drawable.ic_lock_24dp);
+            favouriteButton.setActiveImage(R.drawable.ic_lock_24dp);
+        }
     }
 
     protected void setBookmarked(boolean bookmarked) {
@@ -730,7 +761,6 @@ public abstract class StatusBaseViewHolder<C extends ConcreteViewData> extends R
             setDisplayName(actionable.getAccount().getName(), actionable.getAccount().getEmojis(), statusDisplayOptions);
             setUsername(actionable.getAccount().getUsername());
             setMetaData(status, statusDisplayOptions, listener);
-            setReplyButtonImage(actionable.isReply());
             setReplyCount(actionable.getRepliesCount(), statusDisplayOptions.showStatsInline());
             setAvatar(actionable.getAccount().getAvatar(), status.getRebloggedAvatar(),
                 actionable.getAccount().getBot(), statusDisplayOptions);
@@ -765,10 +795,11 @@ public abstract class StatusBaseViewHolder<C extends ConcreteViewData> extends R
             setupCard(status, status.isExpanded(), !status.isShowingContent(), statusDisplayOptions.cardViewMode(), statusDisplayOptions, listener);
 
             setupButtons(concreteViewData, listener);
+            setupReplyButton(actionable.getReplyPermission(), actionable.isReply());
+            setupReblogButton(actionable.getReblogPermission(), actionable.getVisibility());
+            setupFavouriteButton(actionable.getFavouritePermission());
 
             setTranslationStatus(concreteViewData, listener);
-
-            setRebloggingEnabled(actionable.isRebloggingAllowed(), actionable.getVisibility());
 
             setSpoilerAndContent(concreteViewData, statusDisplayOptions, listener);
 

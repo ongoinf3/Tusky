@@ -26,4 +26,19 @@ data class InteractionPolicy(
 data class InteractionPolicyRule(
     @Json(name = "automatic_approval") val automaticApproval: List<String>? = null,
     @Json(name = "manual_approval") val manualApproval: List<String>? = null
-) : Parcelable
+) : Parcelable {
+    val userPermission: InteractionPermission
+        get() {
+            return when {
+                automaticApproval?.contains("me") == true -> InteractionPermission.ALLOWED
+                manualApproval?.contains("me") == true -> InteractionPermission.REQUIRES_APPROVAL
+                else -> InteractionPermission.FORBIDDEN
+            }
+        }
+}
+
+enum class InteractionPermission {
+    ALLOWED,
+    REQUIRES_APPROVAL,
+    FORBIDDEN
+}

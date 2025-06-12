@@ -122,12 +122,23 @@ data class Status(
         }
     }
 
-    val isRebloggingAllowed: Boolean
+    val replyPermission: InteractionPermission
         get() {
-            interactionPolicy?.canReblog?.automaticApproval?.let { approvals ->
-                return approvals.contains("me")
+            return interactionPolicy?.canReply?.userPermission ?: InteractionPermission.ALLOWED
+        }
+
+    val reblogPermission: InteractionPermission
+        get() {
+            return interactionPolicy?.canReblog?.userPermission ?:
+            when (visibility) {
+                Visibility.DIRECT, Visibility.UNKNOWN -> InteractionPermission.FORBIDDEN
+                else -> InteractionPermission.ALLOWED
             }
-            return (visibility != Visibility.DIRECT && visibility != Visibility.UNKNOWN)
+        }
+
+    val favouritePermission: InteractionPermission
+        get() {
+            return interactionPolicy?.canFavourite?.userPermission ?: InteractionPermission.ALLOWED
         }
 
     fun toDeletedStatus(): DeletedStatus {

@@ -17,6 +17,7 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.keylesspalace.tusky.R
 import com.keylesspalace.tusky.adapter.StatusBaseViewHolder
 import com.keylesspalace.tusky.entity.Status.Companion.MAX_MEDIA_ATTACHMENTS
+import com.keylesspalace.tusky.entity.InteractionPermission
 import com.keylesspalace.tusky.interfaces.StatusActionListener
 import com.keylesspalace.tusky.viewdata.ConcreteViewData
 import com.keylesspalace.tusky.viewdata.StatusViewData
@@ -52,13 +53,16 @@ class ListStatusAccessibilityDelegate<C : ConcreteViewData>(
                 info.addAction(if (status.isExpanded) collapseCwAction else expandCwAction)
             }
 
-            info.addAction(replyAction)
-
             val actionable = status.actionable
-            if (actionable.isRebloggingAllowed) {
+            if (actionable.replyPermission != InteractionPermission.FORBIDDEN) {
+                info.addAction(replyAction)
+            }
+            if (actionable.reblogPermission != InteractionPermission.FORBIDDEN) {
                 info.addAction(if (actionable.reblogged) unreblogAction else reblogAction)
             }
-            info.addAction(if (actionable.favourited) unfavouriteAction else favouriteAction)
+            if (actionable.favouritePermission != InteractionPermission.FORBIDDEN) {
+                info.addAction(if (actionable.favourited) unfavouriteAction else favouriteAction)
+            }
             info.addAction(if (actionable.bookmarked) unbookmarkAction else bookmarkAction)
 
             val mediaActions = intArrayOf(
