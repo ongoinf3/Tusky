@@ -772,7 +772,7 @@ class NotificationHelper @Inject constructor(
             //   make sure this is done in any inconsistent case (is not too often and doesn't hurt).
             unregisterPushEndpoint(account)
 
-            val vapid = instanceInfoRepository.getUpdatedInstanceInfoOrFallback().vapidKey?.replace("=", "")
+            val vapid = instanceInfoRepository.getUpdatedInstanceInfoOrFallback().vapidKey
 
             val builder = SelectDistributorDialogsBuilder(
                 activity,
