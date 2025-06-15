@@ -10,7 +10,7 @@ steps:
     image: cimg/android:2025.04.1
     commands:
       - export GRADLE_USER_HOME=$PWD/.gradle
-      - mkdir -p ~/.gradle
+      - mkdir .gradle
       - cp .woodpecker/ci-gradle.properties .gradle/gradle.properties
 
   - name: Licensee
