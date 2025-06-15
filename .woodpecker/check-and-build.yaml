@@ -18,11 +18,13 @@ steps:
     commands:
       - mkdir -p ~/.gradle
       - cp .woodpecker/ci-gradle.properties ~/.gradle/gradle.properties
+      - echo "Test 123" > test.txt
       - ./gradlew licensee
 
   - name: ktlint
     image: cimg/android:2025.04.1
     commands:
+      - cat test.txt
       - ./gradlew clean ktlintCheck
 
   - name: Regular lint
