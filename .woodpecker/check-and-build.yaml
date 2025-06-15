@@ -16,9 +16,6 @@ steps:
   - name: Licensee
     image: cimg/android:2025.04.1
     commands:
-      # I don't love recopying the gradle properties before each step
-      # but if I share the gradle home directory between steps,
-      # the `Regular lint` step fails
       - mkdir -p ~/.gradle
       - cp .woodpecker/ci-gradle.properties ~/.gradle/gradle.properties
       - gradle licensee
@@ -26,28 +23,20 @@ steps:
   - name: ktlint
     image: cimg/android:2025.04.1
     commands:
-      - mkdir -p ~/.gradle
-      - cp .woodpecker/ci-gradle.properties ~/.gradle/gradle.properties
       - gradle clean ktlintCheck
 
   - name: Regular lint
     image: cimg/android:2025.04.1
     commands:
-      - mkdir -p ~/.gradle
-      - cp .woodpecker/ci-gradle.properties ~/.gradle/gradle.properties
       - gradle app:lintGreenDebug
 
   - name: Test
     image: cimg/android:2025.04.1
     commands:
-      - mkdir -p ~/.gradle
-      - cp .woodpecker/ci-gradle.properties ~/.gradle/gradle.properties
       - gradle app:testGreenDebugUnitTest
 
   - name: Build
     image: cimg/android:2025.04.1
     commands:
-      - mkdir -p ~/.gradle
-      - cp .woodpecker/ci-gradle.properties ~/.gradle/gradle.properties
       - gradle app:buildGreenDebug
 
