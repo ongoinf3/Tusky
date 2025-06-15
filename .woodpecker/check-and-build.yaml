@@ -23,7 +23,6 @@ steps:
   - name: Licensee
     image: cimg/android:2025.04.1
     commands:
-      - ls -l .gradle/wrapper/dists
       - ./gradlew licensee
       - ls -l .gradle/wrapper/dists
 
