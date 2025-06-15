@@ -6,6 +6,13 @@ when:
   - event: tag
 
 steps:
+  # https://github.com/woodpecker-ci/woodpecker/issues/5181
+  - name: fix permissions
+    # using this image specifically because it runs as root, like the clone step also does
+    image: woodpeckerci/plugin-git
+    commands:
+      - chmod -R 777 .
+        
   - name: prepare Gradle
     image: cimg/android:2025.04.1
     commands:
