@@ -29,6 +29,5 @@ steps:
         from_secret: ANDROID_PUBLISHER_CREDENTIALS
     commands:
       - echo $KEYSTORE | base64 -d > app/Tusky.jks
-      - mkdir -p ~/.gradle
-      - cp .woodpecker/ci-gradle.properties ~/.gradle/gradle.properties
+      - export GRADLE_USER_HOME=$PWD/.gradle
       - gradle app:bundleBlueRelease app:publishBlueReleaseBundle
