@@ -18,25 +18,25 @@ steps:
     commands:
       - mkdir -p ~/.gradle
       - cp .woodpecker/ci-gradle.properties ~/.gradle/gradle.properties
-      - gradle licensee
+      - ./gradlew licensee
 
   - name: ktlint
     image: cimg/android:2025.04.1
     commands:
-      - gradle clean ktlintCheck
+      - ./gradlew clean ktlintCheck
 
   - name: Regular lint
     image: cimg/android:2025.04.1
     commands:
-      - gradle app:lintGreenDebug
+      - ./gradlew app:lintGreenDebug
 
   - name: Test
     image: cimg/android:2025.04.1
     commands:
-      - gradle app:testGreenDebugUnitTest
+      - ./gradlew app:testGreenDebugUnitTest
 
   - name: Build
     image: cimg/android:2025.04.1
     commands:
-      - gradle app:buildGreenDebug
+      - ./gradlew app:buildGreenDebug
 
