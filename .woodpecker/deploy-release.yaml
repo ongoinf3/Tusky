@@ -30,4 +30,4 @@ steps:
     commands:
       - echo $KEYSTORE | base64 -d > app/Tusky.jks
       - export GRADLE_USER_HOME=$PWD/.gradle
-      - gradle app:bundleBlueRelease app:publishBlueReleaseBundle
+      - ./gradlew app:bundleBlueRelease app:publishBlueReleaseBundle

@@ -33,4 +33,4 @@ steps:
       - export VERSION_CODE=$(( ${CI_PIPELINE_NUMBER} + 12000 ))
       - sed -i'.original' -e "s/^\([[:space:]]*versionCode[[:space:]]*\)[0-9]*/\\1$VERSION_CODE/" app/build.gradle
       - export GRADLE_USER_HOME=$PWD/.gradle
-      - gradle app:bundleGreenRelease app:publishGreenReleaseBundle
+      - ./gradlew app:bundleGreenRelease app:publishGreenReleaseBundle
