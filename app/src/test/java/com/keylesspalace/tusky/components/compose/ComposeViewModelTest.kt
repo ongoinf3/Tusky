@@ -23,7 +23,10 @@ class ComposeViewModelTest {
     private lateinit var eventHub: EventHub
     private lateinit var viewModel: ComposeViewModel
 
-    private fun setup(defaultReplyVisibility: DefaultReplyVisibility = DefaultReplyVisibility.UNLISTED) {
+    private fun setup(
+        defaultReplyVisibility: DefaultReplyVisibility = DefaultReplyVisibility.UNLISTED,
+        options: ComposeActivity.ComposeOptions?
+    ) {
         api = mock()
         accountManager = mock {
             on { activeAccount } doReturn
@@ -45,30 +48,32 @@ class ComposeViewModelTest {
             mediaUploader = mock(),
             serviceClient = mock(),
             draftHelper = mock(),
+            state = mock(),
+            composeOptions = options,
             instanceInfoRepo = mock(),
         )
     }
 
     @Test
     fun `startingVisibility initially set to defaultPostPrivacy for post`() {
-        setup()
-        viewModel.setup(null)
+        setup(options = null)
 
         assertEquals(Status.Visibility.PUBLIC, viewModel.statusVisibility.value)
     }
 
     @Test
     fun `startingVisibility initially set to replyPostPrivacy for reply`() {
-        setup()
-        viewModel.setup(ComposeActivity.ComposeOptions(inReplyToId = "123"))
+        setup(options = ComposeActivity.ComposeOptions(inReplyToId = "123"))
 
         assertEquals(Status.Visibility.UNLISTED, viewModel.statusVisibility.value)
     }
 
     @Test
     fun `startingVisibility initially set to defaultPostPrivacy when replyPostPrivacy is MATCH_DEFAULT_POST_VISIBILITY for reply`() {
-        setup(defaultReplyVisibility = DefaultReplyVisibility.MATCH_DEFAULT_POST_VISIBILITY)
-        viewModel.setup(ComposeActivity.ComposeOptions(inReplyToId = "123"))
+        setup(
+            defaultReplyVisibility = DefaultReplyVisibility.MATCH_DEFAULT_POST_VISIBILITY,
+            options = ComposeActivity.ComposeOptions(inReplyToId = "123")
+        )
 
         assertEquals(Status.Visibility.PUBLIC, viewModel.statusVisibility.value)
     }

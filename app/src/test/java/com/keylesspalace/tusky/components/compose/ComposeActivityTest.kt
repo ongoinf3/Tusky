@@ -154,6 +154,8 @@ class ComposeActivityTest {
             mock(),
             mock(),
             mock(),
+            mock(),
+            composeOptions,
             instanceInfoRepo
         )
         activity.intent = Intent(activity, ComposeActivity::class.java).apply {
