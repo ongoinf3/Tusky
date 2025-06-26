@@ -110,7 +110,7 @@ class ComposeViewModel @AssistedInject constructor(
     private val _poll: SavedStateFlow<NewPoll?> = SavedStateFlow(
         savedStateHandle = state,
         key = "POLL",
-        initialValue = null
+        initialValue = composeOptions?.poll
     )
     val poll: StateFlow<NewPoll?> = _poll.asStateFlow()
 
@@ -200,11 +200,6 @@ class ComposeViewModel @AssistedInject constructor(
                 builder.append(' ')
             }
             startingText = builder.toString()
-        }
-
-        val poll: NewPoll? = composeOptions?.poll
-        if (poll != null && _media.value.isEmpty()) {
-            this._poll.value = poll
         }
 
         updateCloseConfirmation()
