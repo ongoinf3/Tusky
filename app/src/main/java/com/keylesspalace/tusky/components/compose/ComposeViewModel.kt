@@ -89,7 +89,7 @@ class ComposeViewModel @AssistedInject constructor(
     private val _markMediaAsSensitive: SavedStateFlow<Boolean> = SavedStateFlow(
         savedStateHandle = state,
         key = "MARK_MEDIA_AS_SENSITIVE",
-        initialValue = accountManager.activeAccount?.defaultMediaSensitivity == true
+        initialValue = composeOptions?.sensitive ?: (accountManager.activeAccount?.defaultMediaSensitivity == true)
     )
     val markMediaAsSensitive: StateFlow<Boolean> = _markMediaAsSensitive.asStateFlow()
 
@@ -201,8 +201,6 @@ class ComposeViewModel @AssistedInject constructor(
             }
             startingText = builder.toString()
         }
-
-        composeOptions?.sensitive?.let { _markMediaAsSensitive.value = it }
 
         val poll: NewPoll? = composeOptions?.poll
         if (poll != null && _media.value.isEmpty()) {
