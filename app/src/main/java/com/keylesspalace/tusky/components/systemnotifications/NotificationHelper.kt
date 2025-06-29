@@ -911,11 +911,6 @@ class NotificationHelper @Inject constructor(
 
             accountManager.updateAccount(account) {
                 copy(
-                    pushPubKey = pubKeySet.pubKey,
-                    // TODO
-                    pushPrivKey = "",
-                    pushAuth = pubKeySet.auth,
-                    pushServerKey = it.serverKey,
                     unifiedPushUrl = endpoint.url
                 )
             }
@@ -941,9 +936,6 @@ class NotificationHelper @Inject constructor(
                 buildAlertSubscriptionData(account)
             ).onSuccess {
                 Log.d(TAG, "UnifiedPush subscription updated for account ${account.id}")
-                accountManager.updateAccount(account) {
-                    copy(pushServerKey = it.serverKey)
-                }
             }.onFailure { throwable ->
                 Log.e(TAG, "Could not update subscription ${throwable.message}")
             }
@@ -966,10 +958,6 @@ class NotificationHelper @Inject constructor(
     private suspend fun resetPushSettingsInAccount(account: AccountEntity) {
         accountManager.updateAccount(account) {
             copy(
-                pushPubKey = "",
-                pushPrivKey = "",
-                pushAuth = "",
-                pushServerKey = "",
                 unifiedPushUrl = ""
             )
         }
