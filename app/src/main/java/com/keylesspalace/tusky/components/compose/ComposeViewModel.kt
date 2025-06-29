@@ -211,7 +211,7 @@ class ComposeViewModel @AssistedInject constructor(
             return tootVisibility
         }
 
-        val activeAccount = accountManager.activeAccount!!
+        val activeAccount = accountManager.activeAccount ?: return Status.Visibility.UNKNOWN
         val preferredVisibility = if (inReplyToId != null) {
             activeAccount.defaultReplyPrivacy.toVisibilityOr(activeAccount.defaultPostPrivacy)
         } else {
