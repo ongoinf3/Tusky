@@ -100,14 +100,15 @@ class MainActivityTest {
         val shadowNotificationManager = shadowOf(notificationManager)
 
         val notificationHelper = NotificationHelper(
-            notificationManager,
-            mock {
+            notificationManager = notificationManager,
+            accountManager = mock {
                 on { areNotificationsEnabled() } doReturn true
             },
-            mock(),
-            mock(),
-            context,
-            mock(),
+            api = mock(),
+            preferences = mock(),
+            context = context,
+            applicationScope = mock(),
+            instanceInfoRepository = mock()
         )
 
         notificationHelper.createNotificationChannelsForAccount(accountEntity)
