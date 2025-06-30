@@ -798,7 +798,6 @@ class NotificationHelper @Inject constructor(
                         UnifiedPush.tryUseDefaultDistributor(activity, callback)
                 }
             )
-            println("accountname ${account.fullName}")
             builder.instances = listOf(account.id.toString())
             builder.mayUseDefault = false
             builder.mayUseCurrent = false
