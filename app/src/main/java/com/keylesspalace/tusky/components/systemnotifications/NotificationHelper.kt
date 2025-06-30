@@ -784,7 +784,12 @@ class NotificationHelper @Inject constructor(
                         UnifiedPush.getDistributors(activity)
 
                     override fun register(instance: String) =
-                        UnifiedPush.register(activity, instance, vapid = vapid)
+                        UnifiedPush.register(
+                            activity,
+                            instance,
+                            messageForDistributor = account.fullName,
+                            vapid = vapid
+                        )
 
                     override fun saveDistributor(distributor: String) =
                         UnifiedPush.saveDistributor(activity, distributor)
@@ -793,6 +798,7 @@ class NotificationHelper @Inject constructor(
                         UnifiedPush.tryUseDefaultDistributor(activity, callback)
                 }
             )
+            println("accountname ${account.fullName}")
             builder.instances = listOf(account.id.toString())
             builder.mayUseDefault = false
             builder.mayUseCurrent = false
