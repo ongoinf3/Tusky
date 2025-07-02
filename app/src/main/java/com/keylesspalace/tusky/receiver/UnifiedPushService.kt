@@ -16,6 +16,7 @@
 package com.keylesspalace.tusky.receiver
 
 import android.util.Log
+import androidx.annotation.Keep
 import com.keylesspalace.tusky.components.systemnotifications.NotificationHelper
 import com.keylesspalace.tusky.db.AccountManager
 import com.keylesspalace.tusky.di.ApplicationScope
@@ -28,6 +29,7 @@ import org.unifiedpush.android.connector.PushService
 import org.unifiedpush.android.connector.data.PushEndpoint
 import org.unifiedpush.android.connector.data.PushMessage
 
+@Keep
 @AndroidEntryPoint
 class UnifiedPushService : PushService() {
     @Inject
