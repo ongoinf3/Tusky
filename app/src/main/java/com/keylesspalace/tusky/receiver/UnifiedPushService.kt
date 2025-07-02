@@ -29,7 +29,7 @@ import org.unifiedpush.android.connector.PushService
 import org.unifiedpush.android.connector.data.PushEndpoint
 import org.unifiedpush.android.connector.data.PushMessage
 
-@Keep
+@Keep // https://codeberg.org/tusky/Tusky/pulls/5172
 @AndroidEntryPoint
 class UnifiedPushService : PushService() {
     @Inject
