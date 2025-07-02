@@ -16,7 +16,6 @@
 package com.keylesspalace.tusky
 
 import android.content.Intent
-import android.graphics.Bitmap
 import android.net.Uri
 import android.os.Bundle
 import android.util.Log
@@ -41,12 +40,12 @@ import com.bumptech.glide.Glide
 import com.bumptech.glide.load.engine.DiskCacheStrategy
 import com.bumptech.glide.load.resource.bitmap.FitCenter
 import com.bumptech.glide.load.resource.bitmap.RoundedCorners
-import com.canhub.cropper.CropImage
-import com.canhub.cropper.CropImageContract
-import com.canhub.cropper.options
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.snackbar.Snackbar
 import com.keylesspalace.tusky.adapter.AccountFieldEditAdapter
+import com.keylesspalace.tusky.components.editimage.EditImageContract
+import com.keylesspalace.tusky.components.editimage.EditImageOptions
+import com.keylesspalace.tusky.components.editimage.EditImageResult
 import com.keylesspalace.tusky.components.instanceinfo.InstanceInfoRepository
 import com.keylesspalace.tusky.databinding.ActivityEditProfileBinding
 import com.keylesspalace.tusky.util.Error
@@ -83,19 +82,21 @@ class EditProfileActivity : BaseActivity() {
         HEADER
     }
 
-    private val cropImage = registerForActivityResult(CropImageContract()) { result ->
-        if (result is CropImage.CancelledResult) {
-            return@registerForActivityResult
-        }
-
-        if (!result.isSuccessful) {
-            return@registerForActivityResult onPickFailure(result.error)
-        }
-
-        if (result.uriContent == viewModel.getAvatarUri()) {
-            viewModel.newAvatarPicked()
-        } else {
-            viewModel.newHeaderPicked()
+    private val cropImage = registerForActivityResult(EditImageContract()) { result ->
+        when (result) {
+            is EditImageResult.Success -> {
+                if (result.outputUri == viewModel.getAvatarUri()) {
+                    viewModel.newAvatarPicked()
+                } else {
+                    viewModel.newHeaderPicked()
+                }
+            }
+            is EditImageResult.Error -> {
+                onPickFailure(result.exception)
+            }
+            is EditImageResult.Cancelled -> {
+                // nothing to do
+            }
         }
     }
 
@@ -312,24 +313,24 @@ class EditProfileActivity : BaseActivity() {
         when (pickType) {
             PickType.AVATAR -> {
                 cropImage.launch(
-                    options {
-                        setRequestedSize(AVATAR_SIZE, AVATAR_SIZE)
-                        setAspectRatio(AVATAR_SIZE, AVATAR_SIZE)
-                        setImageSource(includeGallery = true, includeCamera = false)
-                        setOutputUri(viewModel.getAvatarUri())
-                        setOutputCompressFormat(Bitmap.CompressFormat.PNG)
-                    }
+                    EditImageOptions(
+                        outputUri = viewModel.getAvatarUri(),
+                        aspectRatioX = AVATAR_SIZE,
+                        aspectRatioY = AVATAR_SIZE,
+                        outputRequestWidth = AVATAR_SIZE,
+                        outputRequestHeight = AVATAR_SIZE,
+                    )
                 )
             }
             PickType.HEADER -> {
                 cropImage.launch(
-                    options {
-                        setRequestedSize(HEADER_WIDTH, HEADER_HEIGHT)
-                        setAspectRatio(HEADER_WIDTH, HEADER_HEIGHT)
-                        setImageSource(includeGallery = true, includeCamera = false)
-                        setOutputUri(viewModel.getHeaderUri())
-                        setOutputCompressFormat(Bitmap.CompressFormat.PNG)
-                    }
+                    EditImageOptions(
+                        outputUri = viewModel.getAvatarUri(),
+                        aspectRatioX = HEADER_WIDTH,
+                        aspectRatioY = HEADER_HEIGHT,
+                        outputRequestWidth = HEADER_WIDTH,
+                        outputRequestHeight = HEADER_HEIGHT,
+                    )
                 )
             }
         }
