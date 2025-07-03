@@ -22,10 +22,7 @@ class EditImageContract :
     ActivityResultContract<EditImageOptions, EditImageResult>() {
 
     override fun createIntent(context: Context, input: EditImageOptions): Intent {
-        input.validate()
-        return Intent(context, EditImageActivity::class.java).apply {
-            putExtra(CropImage.CROP_IMAGE_EXTRA_BUNDLE, input)
-        }
+        return EditImageActivity.newIntent(context, input)
     }
 
     override fun parseResult(
@@ -33,7 +30,7 @@ class EditImageContract :
         intent: Intent?
     ): EditImageResult {
         val result = intent?.let {
-            IntentCompat.getParcelableExtra(it, CropImage.CROP_IMAGE_EXTRA_RESULT,EditImageResult::class.java )
+            IntentCompat.getParcelableExtra(it, EditImageActivity.CROP_IMAGE_EXTRA_RESULT,EditImageResult::class.java )
         }
 
         return if (result == null || resultCode == Activity.RESULT_CANCELED)
@@ -68,19 +65,5 @@ class EditImageOptions(
     val outputRequestWidth: Int = 0,
     val outputRequestHeight: Int = 0,
     //val outputCompressFormat: Bitmap.CompressFormat TODO
-    ) : Parcelable {
-
-    /**
-     * Validate all the options are withing valid range.
-     *
-     * @throws IllegalArgumentException if any of the options is not valid
-     */
-    fun validate() {
-        require(aspectRatioX > 0) { "Cannot set aspect ratio value to a number less than or equal to 0." }
-        require(aspectRatioY > 0) { "Cannot set aspect ratio value to a number less than or equal to 0." }
- require(outputRequestWidth >= 0) { "Cannot set request width value to a number < 0 " }
-        require(outputRequestHeight >= 0) { "Cannot set request height value to a number < 0 " }
-    }
-
-}
+    ) : Parcelable
 
