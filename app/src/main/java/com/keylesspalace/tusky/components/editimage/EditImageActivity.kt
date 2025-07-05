@@ -19,30 +19,33 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
-import android.os.PersistableBundle
 import android.view.Menu
 import android.view.MenuInflater
 import android.view.MenuItem
-import android.view.MenuItem.SHOW_AS_ACTION_NEVER
+import android.view.ViewGroup
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.IntentCompat
 import androidx.core.view.MenuProvider
-import androidx.core.view.forEach
-import androidx.core.view.isVisible
-import com.canhub.cropper.CropImage
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsCompat.Type.displayCutout
+import androidx.core.view.WindowInsetsCompat.Type.statusBars
+import androidx.core.view.updateLayoutParams
+import com.canhub.cropper.CropImageOptions
 import com.canhub.cropper.CropImageView
 import com.canhub.cropper.CropImageView.CropResult
+import com.google.android.material.R as materialR
+import com.google.android.material.color.MaterialColors
 import com.keylesspalace.tusky.BaseActivity
 import com.keylesspalace.tusky.R
-import com.keylesspalace.tusky.components.search.SearchActivity
 import com.keylesspalace.tusky.databinding.ActivityEditImageBinding
 import dagger.hilt.android.AndroidEntryPoint
 
 @AndroidEntryPoint
-class EditImageActivity: BaseActivity(),
+class EditImageActivity :
+    BaseActivity(),
     MenuProvider,
-    CropImageView.OnCropImageCompleteListener
-{
+    CropImageView.OnCropImageCompleteListener {
 
     private lateinit var binding: ActivityEditImageBinding
 
@@ -50,7 +53,7 @@ class EditImageActivity: BaseActivity(),
 
     private val pickImage = registerForActivityResult(ActivityResultContracts.GetContent()) { uri ->
         when (uri) {
-            null ->  {} // setResultCancel() TODO
+            null -> cancel()
             else -> {
                 binding.cropImageView.setImageUriAsync(uri)
             }
@@ -75,9 +78,15 @@ class EditImageActivity: BaseActivity(),
         options = requireNotNull(IntentCompat.getParcelableExtra(intent, EDIT_IMAGE_EXTRA_OPTIONS, EditImageOptions::class.java))
         val input = options.input
 
-        if (options.aspectRatioX > 0 && options.aspectRatioY > 0) {
-        binding.cropImageView.setAspectRatio(options.aspectRatioX, options.aspectRatioY)
-            }
+        if (options.requiredWidth > 0 && options.requiredHeight > 0) {
+            binding.cropImageView.setAspectRatio(options.requiredWidth, options.requiredHeight)
+        }
+
+        binding.cropImageView.setImageCropOptions(
+            CropImageOptions(
+                progressBarColor = MaterialColors.getColor(binding.root, materialR.attr.colorPrimary)
+            )
+        )
 
         if (savedInstanceState == null) {
             if (input == null || input == Uri.EMPTY) {
@@ -85,6 +94,19 @@ class EditImageActivity: BaseActivity(),
             } else {
                 binding.cropImageView.setImageUriAsync(input)
             }
+        }
+
+        binding.cropImageView.setOnCropImageCompleteListener(this)
+
+        ViewCompat.setOnApplyWindowInsetsListener(binding.cropImageView) { view, insets ->
+            val safeDrawingInsets = insets.getInsets(statusBars() or displayCutout())
+            view.updateLayoutParams<ViewGroup.MarginLayoutParams> {
+                // top is handled by the toolbar
+                leftMargin = safeDrawingInsets.left
+                rightMargin = safeDrawingInsets.right
+                bottomMargin = safeDrawingInsets.bottom
+            }
+            WindowInsetsCompat.CONSUMED
         }
     }
 
@@ -102,33 +124,27 @@ class EditImageActivity: BaseActivity(),
                 binding.cropImageView.rotateImage(-90)
                 true
             }
-
-          /*  R.id.ic_rotate_right_24 -> {
-                rotateImage(cropImageOptions.rotationDegrees)
-                true
-            }*/
-
+            /*  R.id.ic_rotate_right_24 -> {
+                  rotateImage(cropImageOptions.rotationDegrees)
+                  true
+              }*/
             R.id.editImageFlipHorizontally -> {
                 binding.cropImageView.flipImageHorizontally()
                 true
             }
-
             R.id.editImageFlipVertically -> {
                 binding.cropImageView.flipImageVertically()
                 true
             }
-
             android.R.id.home -> {
-                // setResultCancel()
+                cancel()
                 true
             }
-
             else -> super.onOptionsItemSelected(item)
         }
     }
 
     override fun onCropImageComplete(view: CropImageView, result: CropResult) {
-
         val error = result.error
         val uri = result.uriContent
 
@@ -145,38 +161,40 @@ class EditImageActivity: BaseActivity(),
                         EditImageResult.Success(uri!!)
                     } else {
                         EditImageResult.Error(error)
-
                     }
-                    )
-
-            }
-
-        )
-
-
-    }
-
-        private fun cropImage() {
-            binding.cropImageView.croppedImageAsync(
-                   // saveCompressFormat = options.outputCompressFormat,
-                   // saveCompressQuality = options.outputCompressQuality,
-                    reqWidth = options.outputRequestWidth,
-                    reqHeight = options.outputRequestHeight,
-                    customOutputUri = options.outputUri,
                 )
             }
-
-
-    companion object {
-        private const val EDIT_IMAGE_EXTRA_OPTIONS = "options"
-        const val EDIT_IMAGE_EXTRA_RESULT = "result"
-        const val RESULT_ERROR = 2
-
-        fun newIntent(context: Context, options: EditImageOptions)
-            = Intent(context, EditImageActivity::class.java).apply {
-            putExtra(EDIT_IMAGE_EXTRA_OPTIONS, options)
-        }
+        )
+        finish()
     }
 
+    private fun cropImage() {
+        binding.cropImageView.croppedImageAsync(
+            saveCompressFormat = options.outputCompressFormat,
+            reqWidth = options.requiredWidth,
+            reqHeight = options.requiredHeight,
+            customOutputUri = options.outputUri,
+        )
+    }
 
+    private fun cancel() {
+        setResult(
+            RESULT_CANCELED,
+            Intent().apply {
+                putExtra(EDIT_IMAGE_EXTRA_RESULT, EditImageResult.Cancelled)
+            }
+        )
+        finish()
+    }
+
+    companion object {
+        const val RESULT_ERROR = 2
+        const val EDIT_IMAGE_EXTRA_RESULT = "result"
+        private const val EDIT_IMAGE_EXTRA_OPTIONS = "options"
+
+        fun newIntent(context: Context, options: EditImageOptions) =
+            Intent(context, EditImageActivity::class.java).apply {
+                putExtra(EDIT_IMAGE_EXTRA_OPTIONS, options)
+            }
+    }
 }

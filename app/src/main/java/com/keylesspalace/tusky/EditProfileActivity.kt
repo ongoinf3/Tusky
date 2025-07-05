@@ -16,6 +16,7 @@
 package com.keylesspalace.tusky
 
 import android.content.Intent
+import android.graphics.Bitmap
 import android.net.Uri
 import android.os.Bundle
 import android.util.Log
@@ -315,21 +316,19 @@ class EditProfileActivity : BaseActivity() {
                 cropImage.launch(
                     EditImageOptions(
                         outputUri = viewModel.getAvatarUri(),
-                        aspectRatioX = AVATAR_SIZE,
-                        aspectRatioY = AVATAR_SIZE,
-                        outputRequestWidth = AVATAR_SIZE,
-                        outputRequestHeight = AVATAR_SIZE,
+                        requiredWidth = AVATAR_SIZE,
+                        requiredHeight = AVATAR_SIZE,
+                        outputCompressFormat = Bitmap.CompressFormat.PNG
                     )
                 )
             }
             PickType.HEADER -> {
                 cropImage.launch(
                     EditImageOptions(
-                        outputUri = viewModel.getAvatarUri(),
-                        aspectRatioX = HEADER_WIDTH,
-                        aspectRatioY = HEADER_HEIGHT,
-                        outputRequestWidth = HEADER_WIDTH,
-                        outputRequestHeight = HEADER_HEIGHT,
+                        outputUri = viewModel.getHeaderUri(),
+                        requiredWidth = HEADER_WIDTH,
+                        requiredHeight = HEADER_HEIGHT,
+                        outputCompressFormat = Bitmap.CompressFormat.PNG
                     )
                 )
             }

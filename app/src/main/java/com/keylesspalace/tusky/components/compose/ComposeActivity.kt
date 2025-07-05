@@ -239,7 +239,6 @@ class ComposeActivity :
             }
             is EditImageResult.Cancelled -> {
                 Log.w(TAG, "Edit image cancelled by user")
-
             }
         }
         viewModel.cropImageItemOld = null
@@ -1178,7 +1177,8 @@ class ComposeActivity :
         editImage.launch(
             EditImageOptions(
                 input = item.uri,
-                outputUri = uriNew
+                outputUri = uriNew,
+                outputCompressFormat = if (isPng) Bitmap.CompressFormat.PNG else Bitmap.CompressFormat.JPEG
             )
         )
     }
