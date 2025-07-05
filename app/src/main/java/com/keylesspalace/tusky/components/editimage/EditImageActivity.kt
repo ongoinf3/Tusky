@@ -17,13 +17,11 @@ package com.keylesspalace.tusky.components.editimage
 
 import android.content.Context
 import android.content.Intent
-import android.net.Uri
 import android.os.Bundle
 import android.view.Menu
 import android.view.MenuInflater
 import android.view.MenuItem
 import android.view.ViewGroup
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.IntentCompat
 import androidx.core.view.MenuProvider
 import androidx.core.view.ViewCompat
@@ -50,15 +48,6 @@ class EditImageActivity :
     private lateinit var binding: ActivityEditImageBinding
 
     private lateinit var options: EditImageOptions
-
-    private val pickImage = registerForActivityResult(ActivityResultContracts.GetContent()) { uri ->
-        when (uri) {
-            null -> cancel()
-            else -> {
-                binding.cropImageView.setImageUriAsync(uri)
-            }
-        }
-    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -89,11 +78,7 @@ class EditImageActivity :
         )
 
         if (savedInstanceState == null) {
-            if (input == null || input == Uri.EMPTY) {
-                pickImage.launch("image/*")
-            } else {
-                binding.cropImageView.setImageUriAsync(input)
-            }
+            binding.cropImageView.setImageUriAsync(input)
         }
 
         binding.cropImageView.setOnCropImageCompleteListener(this)
@@ -121,13 +106,9 @@ class EditImageActivity :
                 true
             }
             R.id.editImageRotate -> {
-                binding.cropImageView.rotateImage(-90)
+                binding.cropImageView.rotateImage(90)
                 true
             }
-            /*  R.id.ic_rotate_right_24 -> {
-                  rotateImage(cropImageOptions.rotationDegrees)
-                  true
-              }*/
             R.id.editImageFlipHorizontally -> {
                 binding.cropImageView.flipImageHorizontally()
                 true

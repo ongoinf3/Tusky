@@ -15,7 +15,6 @@
 
 package com.keylesspalace.tusky
 
-import android.content.Intent
 import android.graphics.Bitmap
 import android.net.Uri
 import android.os.Bundle
@@ -25,6 +24,7 @@ import android.view.MenuItem
 import android.view.View
 import android.widget.ImageView
 import androidx.activity.OnBackPressedCallback
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.appcompat.app.AlertDialog
 import androidx.core.graphics.Insets
@@ -78,9 +78,38 @@ class EditProfileActivity : BaseActivity() {
 
     private var maxAccountFields = InstanceInfoRepository.DEFAULT_MAX_ACCOUNT_FIELDS
 
-    private enum class PickType {
+    enum class PickType {
         AVATAR,
         HEADER
+    }
+
+    private val pickImage = registerForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        viewModel.picking?.let { pickType ->
+            if (uri != null) {
+                cropImage.launch(
+                    when (pickType) {
+                        PickType.AVATAR -> {
+                            EditImageOptions(
+                                input = uri,
+                                outputUri = viewModel.getAvatarUri(),
+                                requiredWidth = AVATAR_SIZE,
+                                requiredHeight = AVATAR_SIZE,
+                                outputCompressFormat = Bitmap.CompressFormat.PNG
+                            )
+                        }
+                        PickType.HEADER -> {
+                            EditImageOptions(
+                                input = uri,
+                                outputUri = viewModel.getHeaderUri(),
+                                requiredWidth = HEADER_WIDTH,
+                                requiredHeight = HEADER_HEIGHT,
+                                outputCompressFormat = Bitmap.CompressFormat.PNG
+                            )
+                        }
+                    }
+                )
+            }
+        }
     }
 
     private val cropImage = registerForActivityResult(EditImageContract()) { result ->
@@ -308,31 +337,8 @@ class EditProfileActivity : BaseActivity() {
     }
 
     private fun pickMedia(pickType: PickType) {
-        val intent = Intent(Intent.ACTION_GET_CONTENT)
-        intent.addCategory(Intent.CATEGORY_OPENABLE)
-        intent.type = "image/*"
-        when (pickType) {
-            PickType.AVATAR -> {
-                cropImage.launch(
-                    EditImageOptions(
-                        outputUri = viewModel.getAvatarUri(),
-                        requiredWidth = AVATAR_SIZE,
-                        requiredHeight = AVATAR_SIZE,
-                        outputCompressFormat = Bitmap.CompressFormat.PNG
-                    )
-                )
-            }
-            PickType.HEADER -> {
-                cropImage.launch(
-                    EditImageOptions(
-                        outputUri = viewModel.getHeaderUri(),
-                        requiredWidth = HEADER_WIDTH,
-                        requiredHeight = HEADER_HEIGHT,
-                        outputCompressFormat = Bitmap.CompressFormat.PNG
-                    )
-                )
-            }
-        }
+        viewModel.picking = pickType
+        pickImage.launch("image/*")
     }
 
     override fun onCreateOptionsMenu(menu: Menu): Boolean {

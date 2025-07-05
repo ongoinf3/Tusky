@@ -57,7 +57,7 @@ sealed class EditImageResult : Parcelable {
 
 @Parcelize
 class EditImageOptions(
-    val input: Uri? = null,
+    val input: Uri,
     val outputUri: Uri? = null,
     val requiredWidth: Int = 0,
     val requiredHeight: Int = 0,
