@@ -39,6 +39,10 @@ import com.keylesspalace.tusky.R
 import com.keylesspalace.tusky.databinding.ActivityEditImageBinding
 import dagger.hilt.android.AndroidEntryPoint
 
+/**
+ * Activity for rotating, flipping and cropping images.
+ * Use [EditImageContract] to launch it.
+ */
 @AndroidEntryPoint
 class EditImageActivity :
     BaseActivity(),
@@ -126,11 +130,10 @@ class EditImageActivity :
     }
 
     override fun onCropImageComplete(view: CropImageView, result: CropResult) {
-        val error = result.error
         val uri = result.uriContent
 
         setResult(
-            if (error == null) {
+            if (uri != null) {
                 RESULT_OK
             } else {
                 RESULT_ERROR
@@ -138,10 +141,10 @@ class EditImageActivity :
             Intent().apply {
                 putExtra(
                     EDIT_IMAGE_EXTRA_RESULT,
-                    if (error == null) {
-                        EditImageResult.Success(uri!!)
+                    if (uri != null) {
+                        EditImageResult.Success(uri)
                     } else {
-                        EditImageResult.Error(error)
+                        EditImageResult.Error(result.error ?: Exception("Unknown error"))
                     }
                 )
             }
