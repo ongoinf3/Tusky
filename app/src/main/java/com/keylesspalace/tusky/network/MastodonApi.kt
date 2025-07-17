@@ -88,9 +88,7 @@ interface MastodonApi {
     suspend fun getCustomEmojis(): NetworkResult<List<Emoji>>
 
     @GET("api/v1/instance")
-    suspend fun getInstanceV1(
-        @Header(DOMAIN_HEADER) domain: String? = null
-    ): NetworkResult<InstanceV1>
+    suspend fun getInstanceV1(): NetworkResult<InstanceV1>
 
     @GET("api/v2/instance")
     suspend fun getInstance(): NetworkResult<Instance>
