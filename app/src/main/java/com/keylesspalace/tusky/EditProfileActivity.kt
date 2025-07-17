@@ -115,11 +115,7 @@ class EditProfileActivity : BaseActivity() {
     private val cropImage = registerForActivityResult(EditImageContract()) { result ->
         when (result) {
             is EditImageResult.Success -> {
-                if (result.outputUri == viewModel.getAvatarUri()) {
-                    viewModel.newAvatarPicked()
-                } else {
-                    viewModel.newHeaderPicked()
-                }
+                viewModel.newImagePicked(result.outputUri)
             }
             is EditImageResult.Error -> {
                 onPickFailure(result.exception)

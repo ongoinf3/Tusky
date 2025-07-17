@@ -116,12 +116,12 @@ class EditProfileViewModel @Inject constructor(
 
     fun getHeaderUri() = getCacheFileForName(HEADER_FILE_NAME).toUri()
 
-    fun newAvatarPicked() {
-        _avatarData.value = getAvatarUri()
-    }
-
-    fun newHeaderPicked() {
-        _headerData.value = getHeaderUri()
+    fun newImagePicked(uri: Uri) {
+        if (uri == getAvatarUri()) {
+            _avatarData.value = uri
+        } else {
+            _headerData.value = uri
+        }
     }
 
     internal fun dataChanged(newProfileData: ProfileDataInUi) {
