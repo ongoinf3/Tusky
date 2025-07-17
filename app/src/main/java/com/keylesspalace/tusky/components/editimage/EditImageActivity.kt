@@ -69,20 +69,20 @@ class EditImageActivity :
         addMenuProvider(this)
 
         options = requireNotNull(IntentCompat.getParcelableExtra(intent, EDIT_IMAGE_EXTRA_OPTIONS, EditImageOptions::class.java))
-        val input = options.input
+
+        binding.cropImageView.setImageCropOptions(
+            CropImageOptions(
+                progressBarColor = MaterialColors.getColor(binding.root, materialR.attr.colorPrimary),
+                initialCropWindowPaddingRatio = 0.075f,
+            )
+        )
 
         if (options.requiredWidth > 0 && options.requiredHeight > 0) {
             binding.cropImageView.setAspectRatio(options.requiredWidth, options.requiredHeight)
         }
 
-        binding.cropImageView.setImageCropOptions(
-            CropImageOptions(
-                progressBarColor = MaterialColors.getColor(binding.root, materialR.attr.colorPrimary)
-            )
-        )
-
         if (savedInstanceState == null) {
-            binding.cropImageView.setImageUriAsync(input)
+            binding.cropImageView.setImageUriAsync(options.input)
         }
 
         binding.cropImageView.setOnCropImageCompleteListener(this)
