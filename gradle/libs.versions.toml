@@ -32,16 +32,16 @@ filemoji-compat = "3.2.7"
 glide = "4.16.0"
 glide-animation-plugin = "3.0.4"
 hilt = "2.56.2"
-kotlin = "2.1.21"
-image-cropper = "4.3.2"
+kotlin = "2.2.0"
+image-cropper = "4.6.0"
 material = "1.12.0"
 material-drawer = "9.0.2"
 mockito-inline = "5.2.0"
 mockito-kotlin = "5.4.0"
 moshi = "1.15.2"
 networkresult-calladapter = "1.2.0"
-okhttp = "4.12.0"
-okio = "3.11.0"
+okhttp = "5.0.0"
+okio = "3.15.0"
 retrofit = "3.0.0"
 robolectric = "4.14.1"
 sparkbutton = "4.2.0"
@@ -53,7 +53,7 @@ xmlwriter = "1.0.4"
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }
-google-ksp = "com.google.devtools.ksp:2.1.21-2.0.1"
+google-ksp = "com.google.devtools.ksp:2.2.0-2.0.2"
 hilt-android = { id = "com.google.dagger.hilt.android", version.ref = "hilt" }
 kotlin-android = { id = "org.jetbrains.kotlin.android", version.ref = "kotlin" }
 kotlin-parcelize = { id = "org.jetbrains.kotlin.plugin.parcelize", version.ref = "kotlin" }
@@ -110,12 +110,12 @@ glide-core = { module = "com.github.bumptech.glide:glide", version.ref = "glide"
 glide-okhttp3-integration = { module = "com.github.bumptech.glide:okhttp3-integration", version.ref = "glide" }
 kotlinx-coroutines-android = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-android", version.ref = "coroutines" }
 kotlinx-coroutines-test = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-test", version.ref = "coroutines" }
-image-cropper = { module = "com.github.CanHub:Android-Image-Cropper", version.ref = "image-cropper" }
+image-cropper = { module = "com.vanniktech:android-image-cropper", version.ref = "image-cropper" }
 material-drawer-core = { module = "com.mikepenz:materialdrawer", version.ref = "material-drawer" }
 material-drawer-iconics = { module = "com.mikepenz:materialdrawer-iconics", version.ref = "material-drawer" }
 mockito-kotlin = { module = "org.mockito.kotlin:mockito-kotlin", version.ref = "mockito-kotlin" }
 mockito-inline = { module = "org.mockito:mockito-inline", version.ref = "mockito-inline" }
-mockwebserver = { module = "com.squareup.okhttp3:mockwebserver", version.ref = "okhttp" }
+mockwebserver = { module = "com.squareup.okhttp3:mockwebserver3", version.ref = "okhttp" }
 moshi-core = { module = "com.squareup.moshi:moshi", version.ref = "moshi" }
 moshi-adapters = { module = "com.squareup.moshi:moshi-adapters", version.ref = "moshi" }
 moshi-kotlin-codegen = { module = "com.squareup.moshi:moshi-kotlin-codegen", version.ref = "moshi" }

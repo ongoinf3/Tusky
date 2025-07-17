@@ -4,9 +4,9 @@ import at.connyduck.calladapter.networkresult.NetworkResultCallAdapterFactory
 import com.keylesspalace.tusky.db.entity.AccountEntity
 import com.squareup.moshi.Moshi
 import kotlinx.coroutines.test.runTest
+import mockwebserver3.MockResponse
+import mockwebserver3.MockWebServer
 import okhttp3.OkHttpClient
-import okhttp3.mockwebserver.MockResponse
-import okhttp3.mockwebserver.MockWebServer
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -29,7 +29,7 @@ class ApiFactoryTest {
 
     @After
     fun teardown() {
-        mockWebServer.shutdown()
+        mockWebServer.close()
     }
 
     private fun retrofit() = Retrofit.Builder()
@@ -58,7 +58,7 @@ class ApiFactoryTest {
         val instanceResponse = api.getInstanceRules()
 
         assertTrue(instanceResponse.isSuccess)
-        assertEquals("Bearer fakeToken", mockWebServer.takeRequest().getHeader("Authorization"))
+        assertEquals("Bearer fakeToken", mockWebServer.takeRequest().headers["Authorization"])
     }
 
     @Test
@@ -80,7 +80,7 @@ class ApiFactoryTest {
         val instanceResponse = api.getInstanceRules(domain = mockWebServer.hostName)
 
         assertTrue(instanceResponse.isSuccess)
-        assertNull(mockWebServer.takeRequest().getHeader("Authorization"))
+        assertNull(mockWebServer.takeRequest().headers["Authorization"])
     }
 
     @Test
@@ -93,7 +93,7 @@ class ApiFactoryTest {
         val instanceResponse = api.getInstanceRules(domain = mockWebServer.hostName)
 
         assertTrue(instanceResponse.isSuccess)
-        assertNull(mockWebServer.takeRequest().getHeader("Authorization"))
+        assertNull(mockWebServer.takeRequest().headers["Authorization"])
     }
 
     @Test
@@ -111,7 +111,9 @@ class ApiFactoryTest {
 
     private fun mockInstanceResponse() {
         mockWebServer.enqueue(
-            MockResponse().setBody("[]")
+            MockResponse(
+                body = "[]"
+            )
         )
     }
 }
