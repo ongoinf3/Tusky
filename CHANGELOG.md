@@ -16,6 +16,7 @@
 - Tusky can now be used with onion services https://codeberg.org/tusky/Tusky/issues/5170
 - A dialog has been added that prevents accidentally dismissing the poll composer https://codeberg.org/tusky/Tusky/issues/5131
 - The UnifiedPush connector has been updated, which should improve reliability of pushes https://codeberg.org/tusky/Tusky/issues/5040
+- Tusky now supports 16KB page sizes https://codeberg.org/tusky/Tusky/pulls/5193
 
 ### Significant bug fixes
 - Fixes a bug where sometimes clicking a post would open the wrong thread https://codeberg.org/tusky/Tusky/issues/5142
