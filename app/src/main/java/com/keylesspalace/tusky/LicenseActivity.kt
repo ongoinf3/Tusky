@@ -17,17 +17,44 @@ package com.keylesspalace.tusky
 
 import android.os.Bundle
 import android.util.Log
-import android.widget.TextView
+import androidx.activity.compose.setContent
 import androidx.annotation.RawRes
-import androidx.core.view.ViewCompat
-import androidx.core.view.WindowInsetsCompat.Type.systemBars
-import androidx.core.view.updatePadding
-import androidx.lifecycle.lifecycleScope
-import com.keylesspalace.tusky.databinding.ActivityLicenseBinding
+import androidx.annotation.StringRes
+import androidx.compose.foundation.layout.Arrangement.Absolute.spacedBy
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsBottomHeight
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Card
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import com.keylesspalace.tusky.util.openLink
 import dagger.hilt.android.AndroidEntryPoint
 import java.io.IOException
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import okio.buffer
 import okio.source
@@ -35,39 +62,179 @@ import okio.source
 @AndroidEntryPoint
 class LicenseActivity : BaseActivity() {
 
+    @OptIn(ExperimentalMaterial3Api::class)
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val binding = ActivityLicenseBinding.inflate(layoutInflater)
-        setContentView(binding.root)
 
-        setSupportActionBar(binding.includedToolbar.toolbar)
-        supportActionBar?.run {
-            setDisplayHomeAsUpEnabled(true)
-            setDisplayShowHomeEnabled(true)
-        }
+        setContent {
+            Scaffold(
+                contentWindowInsets = WindowInsets(0, 0, 0, 0),
+                topBar = {
+                    TopAppBar(
+                        title = { Text(stringResource(R.string.title_licenses)) },
+                        navigationIcon = {
+                            IconButton(
+                                onClick = ::finish
+                            )  {
+                                Icon(painterResource(R.drawable.ic_arrow_back_24dp), "back")
+                            }
+                        }
+                    )
+                }
+            ) { contentPadding ->
+                Column(
+                    verticalArrangement = spacedBy(8.dp),
+                    modifier = Modifier
+                        .padding(contentPadding)
+                        .verticalScroll(rememberScrollState())
+                        .padding(horizontal = 12.dp, vertical = 8.dp)
+                        .width(IntrinsicSize.Max)
+                ) {
+                    Text(stringResource(R.string.license_description))
+                    LicenseCard(
+                        name = "Kotlin",
+                        license = R.string.license_apache_2,
+                        link = "https://kotlinlang.org/"
+                    )
+                    LicenseCard(
+                        name = "AndroidX",
+                        license = R.string.license_apache_2,
+                        link = "https://developer.android.com/jetpack/androidx"
+                    )
+                    LicenseCard(
+                        name = "Material Components for Android",
+                        license = R.string.license_apache_2,
+                        link = "https://github.com/material-components/material-components-android"
+                    )
+                    LicenseCard(
+                        name = "OkHttp",
+                        license = R.string.license_apache_2,
+                        link = "https://square.github.io/okhttp/"
+                    )
+                    LicenseCard(
+                        name = "Conscrypt",
+                        license = R.string.license_apache_2,
+                        link = "https://github.com/google/conscrypt"
+                    )
+                    LicenseCard(
+                        name = "Retrofit",
+                        license = R.string.license_apache_2,
+                        link = "https://square.github.io/retrofit/"
+                    )
+                    LicenseCard(
+                        name = "Moshi",
+                        license = R.string.license_apache_2,
+                        link = "https://github.com/square/moshi"
+                    )
+                    LicenseCard(
+                        name = "Glide",
+                        license = R.string.license_apache_2,
+                        link = "https://bumptech.github.io/glide/"
+                    )
+                    LicenseCard(
+                        name = "Dagger 2",
+                        license = R.string.license_apache_2,
+                        link = "https://dagger.dev"
+                    )
+                    LicenseCard(
+                        name = "MaterialDrawer",
+                        license = R.string.license_apache_2,
+                        link = "https://github.com/mikepenz/MaterialDrawer"
+                    )
+                    LicenseCard(
+                        name = "SparkButton",
+                        license = R.string.license_apache_2,
+                        link = "https://github.com/connyduck/SparkButton"
+                    )
+                    LicenseCard(
+                        name = "TouchImageView",
+                        license = R.string.license_apache_2,
+                        link = "https://github.com/MikeOrtiz/TouchImageView"
+                    )
+                    LicenseCard(
+                        name = "Android Image Cropper",
+                        license = R.string.license_apache_2,
+                        link = "https://github.com/CanHub/Android-Image-Cropper"
+                    )
+                    LicenseCard(
+                        name = "APNG4Android",
+                        license = R.string.license_apache_2,
+                        link = "https://github.com/penfeizhou/APNG4Android"
+                    )
+                    LicenseCard(
+                        name = "FileMojiCompat",
+                        license = R.string.license_apache_2,
+                        link = "https://github.com/C1710/FileMojiCompat"
+                    )
+                    LicenseCard(
+                        name = "UnifiedPush",
+                        license = R.string.license_apache_2,
+                        link = "https://unifiedpush.org/"
+                    )
+                    LicenseCard(
+                        name = "Twemoji",
+                        license = R.string.license_cc_by_4,
+                        link = "https://github.com/twitter/twemoji"
+                    )
+                    LicenseCard(
+                        name = "Blobmoji",
+                        license = R.string.license_cc_by_4,
+                        link = "https://github.com/c1710/blobmoji"
+                    )
+                    LicenseCard(
+                        name = "Tusky elephant artwork",
+                        license = R.string.license_cc_by_sa_4,
+                        link = "https://codeberg.org/tusky/artwork"
+                    )
 
-        setTitle(R.string.title_licenses)
+                    var apache2License by remember { mutableStateOf("") }
 
-        ViewCompat.setOnApplyWindowInsetsListener(binding.scrollView) { scrollView, insets ->
-            val systemBarInsets = insets.getInsets(systemBars())
-            scrollView.updatePadding(bottom = systemBarInsets.bottom)
+                    LaunchedEffect(Unit) {
+                        apache2License = loadFileContent(R.raw.apache)
+                    }
 
-            insets.inset(0, 0, 0, systemBarInsets.bottom)
-        }
+                    if (!apache2License.isEmpty()) {
+                        Text(apache2License)
+                    }
 
-        loadFileIntoTextView(R.raw.apache, binding.licenseApacheTextView)
-    }
-
-    private fun loadFileIntoTextView(@RawRes fileId: Int, textView: TextView) {
-        lifecycleScope.launch {
-            textView.text = withContext(Dispatchers.IO) {
-                try {
-                    resources.openRawResource(fileId).source().buffer().use { it.readUtf8() }
-                } catch (e: IOException) {
-                    Log.w("LicenseActivity", e)
-                    ""
+                    Spacer(Modifier.windowInsetsBottomHeight(WindowInsets.systemBars))
                 }
             }
+        }
+    }
+
+    @Composable
+    private fun LicenseCard(
+        name: String,
+        @StringRes license: Int,
+        link: String
+    ) {
+        val context = LocalContext.current
+        Card(
+            onClick = {
+                context.openLink(link)
+            },
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Column(
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+            ) {
+                Text(
+                    name,
+                    fontWeight = FontWeight.Medium
+                )
+                Text(stringResource(license))
+                Text(link)
+            }
+        }
+    }
+
+    private suspend fun loadFileContent(@RawRes fileId: Int): String = withContext(Dispatchers.IO) {
+        try {
+            resources.openRawResource(fileId).source().buffer().use { it.readUtf8() }
+        } catch (e: IOException) {
+            Log.w("LicenseActivity", e)
+            ""
         }
     }
 }
