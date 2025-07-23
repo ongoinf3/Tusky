@@ -118,3 +118,21 @@ fun TuskyTheme(
         )
     }
 }
+
+// for use in Previews, doesn't support the black theme or provide LocalPreferences
+@Composable
+fun TuskyPreviewTheme(
+    useDarkTheme: Boolean = isSystemInDarkTheme(),
+    content: @Composable () -> Unit
+) {
+    val colors = if (!useDarkTheme) {
+        LightColorScheme
+    } else {
+        DarkColorScheme
+    }
+    MaterialTheme(
+        colorScheme = colors,
+        typography = TuskyTypography,
+        content = content
+    )
+}
