@@ -21,17 +21,19 @@ import androidx.activity.compose.setContent
 import androidx.annotation.RawRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement.Absolute.spacedBy
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBars
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsBottomHeight
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridScope
+import androidx.compose.foundation.lazy.staggeredgrid.LazyVerticalStaggeredGrid
+import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells
+import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridItemSpan
 import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -46,6 +48,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -92,133 +95,153 @@ class LicenseActivity : BaseActivity() {
                 )
             }
         ) { contentPadding ->
-            Column(
-                verticalArrangement = spacedBy(8.dp),
-                modifier = Modifier
-                    .padding(contentPadding)
-                    .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 12.dp, vertical = 8.dp)
-                    .width(IntrinsicSize.Max)
-            ) {
-                Text(stringResource(R.string.license_description))
-
-                LicenseCard(
-                    name = "Kotlin",
-                    license = R.string.license_apache_2,
-                    link = "https://kotlinlang.org/"
-                )
-                LicenseCard(
-                    name = "AndroidX",
-                    license = R.string.license_apache_2,
-                    link = "https://developer.android.com/jetpack/androidx"
-                )
-                LicenseCard(
-                    name = "Material Components for Android",
-                    license = R.string.license_apache_2,
-                    link = "https://github.com/material-components/material-components-android"
-                )
-                LicenseCard(
-                    name = "OkHttp",
-                    license = R.string.license_apache_2,
-                    link = "https://square.github.io/okhttp/"
-                )
-                LicenseCard(
-                    name = "Conscrypt",
-                    license = R.string.license_apache_2,
-                    link = "https://github.com/google/conscrypt"
-                )
-                LicenseCard(
-                    name = "Retrofit",
-                    license = R.string.license_apache_2,
-                    link = "https://square.github.io/retrofit/"
-                )
-                LicenseCard(
-                    name = "Moshi",
-                    license = R.string.license_apache_2,
-                    link = "https://github.com/square/moshi"
-                )
-                LicenseCard(
-                    name = "Glide",
-                    license = R.string.license_apache_2,
-                    link = "https://bumptech.github.io/glide/"
-                )
-                LicenseCard(
-                    name = "Dagger 2",
-                    license = R.string.license_apache_2,
-                    link = "https://dagger.dev"
-                )
-                LicenseCard(
-                    name = "MaterialDrawer",
-                    license = R.string.license_apache_2,
-                    link = "https://github.com/mikepenz/MaterialDrawer"
-                )
-                LicenseCard(
-                    name = "SparkButton",
-                    license = R.string.license_apache_2,
-                    link = "https://github.com/connyduck/SparkButton"
-                )
-                LicenseCard(
-                    name = "TouchImageView",
-                    license = R.string.license_apache_2,
-                    link = "https://github.com/MikeOrtiz/TouchImageView"
-                )
-                LicenseCard(
-                    name = "Android Image Cropper",
-                    license = R.string.license_apache_2,
-                    link = "https://github.com/CanHub/Android-Image-Cropper"
-                )
-                LicenseCard(
-                    name = "APNG4Android",
-                    license = R.string.license_apache_2,
-                    link = "https://github.com/penfeizhou/APNG4Android"
-                )
-                LicenseCard(
-                    name = "FileMojiCompat",
-                    license = R.string.license_apache_2,
-                    link = "https://github.com/C1710/FileMojiCompat"
-                )
-                LicenseCard(
-                    name = "UnifiedPush",
-                    license = R.string.license_apache_2,
-                    link = "https://unifiedpush.org/"
-                )
-                LicenseCard(
-                    name = "Twemoji",
-                    license = R.string.license_cc_by_4,
-                    link = "https://github.com/twitter/twemoji"
-                )
-                LicenseCard(
-                    name = "Blobmoji",
-                    license = R.string.license_cc_by_4,
-                    link = "https://github.com/c1710/blobmoji"
-                )
-                LicenseCard(
-                    name = "Tusky elephant artwork",
-                    license = R.string.license_cc_by_sa_4,
-                    link = "https://codeberg.org/tusky/artwork"
-                )
-
+            BoxWithConstraints {
                 var apache2License by remember { mutableStateOf("") }
 
                 LaunchedEffect(Unit) {
                     apache2License = loadFileContent(R.raw.apache)
                 }
 
-                if (!apache2License.isEmpty()) {
-                    Text(apache2License)
+                val columns = if (maxWidth < 480.dp) {
+                    StaggeredGridCells.Fixed(1)
+                } else {
+                    StaggeredGridCells.FixedSize(320.dp)
                 }
 
-                Spacer(Modifier.windowInsetsBottomHeight(WindowInsets.systemBars))
+                LazyVerticalStaggeredGrid(
+                    verticalItemSpacing = 8.dp,
+                    horizontalArrangement = spacedBy(8.dp, Alignment.CenterHorizontally),
+                    columns = columns,
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+                    modifier = Modifier.padding(contentPadding)
+                ) {
+                    item(
+                        key = "text",
+                        span = StaggeredGridItemSpan.FullLine
+                    ) {
+                        Text(stringResource(R.string.license_description))
+                    }
+                    licenseCard(
+                        name = "Kotlin",
+                        license = R.string.license_apache_2,
+                        link = "https://kotlinlang.org/"
+                    )
+                    licenseCard(
+                        name = "AndroidX",
+                        license = R.string.license_apache_2,
+                        link = "https://developer.android.com/jetpack/androidx"
+                    )
+                    licenseCard(
+                        name = "Material Components for Android",
+                        license = R.string.license_apache_2,
+                        link = "https://github.com/material-components/material-components-android"
+                    )
+                    licenseCard(
+                        name = "OkHttp",
+                        license = R.string.license_apache_2,
+                        link = "https://square.github.io/okhttp/"
+                    )
+                    licenseCard(
+                        name = "Conscrypt",
+                        license = R.string.license_apache_2,
+                        link = "https://github.com/google/conscrypt"
+                    )
+                    licenseCard(
+                        name = "Retrofit",
+                        license = R.string.license_apache_2,
+                        link = "https://square.github.io/retrofit/"
+                    )
+                    licenseCard(
+                        name = "Moshi",
+                        license = R.string.license_apache_2,
+                        link = "https://github.com/square/moshi"
+                    )
+                    licenseCard(
+                        name = "Glide",
+                        license = R.string.license_apache_2,
+                        link = "https://bumptech.github.io/glide/"
+                    )
+                    licenseCard(
+                        name = "Dagger 2",
+                        license = R.string.license_apache_2,
+                        link = "https://dagger.dev"
+                    )
+                    licenseCard(
+                        name = "MaterialDrawer",
+                        license = R.string.license_apache_2,
+                        link = "https://github.com/mikepenz/MaterialDrawer"
+                    )
+                    licenseCard(
+                        name = "SparkButton",
+                        license = R.string.license_apache_2,
+                        link = "https://github.com/connyduck/SparkButton"
+                    )
+                    licenseCard(
+                        name = "TouchImageView",
+                        license = R.string.license_apache_2,
+                        link = "https://github.com/MikeOrtiz/TouchImageView"
+                    )
+                    licenseCard(
+                        name = "Android Image Cropper",
+                        license = R.string.license_apache_2,
+                        link = "https://github.com/CanHub/Android-Image-Cropper"
+                    )
+                    licenseCard(
+                        name = "APNG4Android",
+                        license = R.string.license_apache_2,
+                        link = "https://github.com/penfeizhou/APNG4Android"
+                    )
+                    licenseCard(
+                        name = "FileMojiCompat",
+                        license = R.string.license_apache_2,
+                        link = "https://github.com/C1710/FileMojiCompat"
+                    )
+                    licenseCard(
+                        name = "UnifiedPush",
+                        license = R.string.license_apache_2,
+                        link = "https://unifiedpush.org/"
+                    )
+                    licenseCard(
+                        name = "Twemoji",
+                        license = R.string.license_cc_by_4,
+                        link = "https://github.com/twitter/twemoji"
+                    )
+                    licenseCard(
+                        name = "Blobmoji",
+                        license = R.string.license_cc_by_4,
+                        link = "https://github.com/c1710/blobmoji"
+                    )
+                    licenseCard(
+                        name = "Tusky elephant artwork",
+                        license = R.string.license_cc_by_sa_4,
+                        link = "https://codeberg.org/tusky/artwork"
+                    )
+
+                    if (!apache2License.isEmpty()) {
+                        item(
+                            key = "apache",
+                            span = StaggeredGridItemSpan.FullLine
+                        ) {
+                            Text(apache2License)
+                        }
+                    }
+
+                    item(
+                        key = "bottomSpacer",
+                        span = StaggeredGridItemSpan.FullLine
+                    ) {
+                        Spacer(Modifier.windowInsetsBottomHeight(WindowInsets.systemBars))
+                    }
+                }
             }
         }
     }
 
-    @Composable
-    private fun LicenseCard(
+    private fun LazyStaggeredGridScope.licenseCard(
         name: String,
         @StringRes license: Int,
         link: String
-    ) {
+    ) = item(key = name) {
         val context = LocalContext.current
         Card(
             onClick = {

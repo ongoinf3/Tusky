@@ -14,7 +14,6 @@ fun PreferencesProvider(
     viewModel: PreferencesProviderViewModel = viewModel(),
     content: @Composable () -> Unit
 ) {
-
     val preferences by viewModel.tuskyPreferences.collectAsState()
 
     CompositionLocalProvider(LocalPreferences provides preferences, content)

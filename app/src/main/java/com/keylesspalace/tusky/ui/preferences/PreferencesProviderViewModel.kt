@@ -1,7 +1,6 @@
 package com.keylesspalace.tusky.ui.preferences
 
 import android.content.SharedPreferences
-import androidx.appcompat.app.AppCompatDelegate
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.keylesspalace.tusky.settings.AppTheme
@@ -18,7 +17,7 @@ import kotlinx.coroutines.flow.stateIn
 @HiltViewModel
 class PreferencesProviderViewModel @Inject constructor(
     private val sharedPreferences: SharedPreferences
-): ViewModel() {
+) : ViewModel() {
 
     val tuskyPreferences: StateFlow<TuskyPreferences> = callbackFlow {
 
@@ -29,16 +28,13 @@ class PreferencesProviderViewModel @Inject constructor(
         sharedPreferences.registerOnSharedPreferenceChangeListener(listener)
 
         awaitClose { sharedPreferences.unregisterOnSharedPreferenceChangeListener(listener) }
-
     }.stateIn(viewModelScope, SharingStarted.Lazily, sharedPreferences.toTuskyPreferences())
 
     private fun SharedPreferences.toTuskyPreferences(): TuskyPreferences {
-
         val tuskyTheme = this.getNonNullString(APP_THEME, AppTheme.DEFAULT.value)
 
         return TuskyPreferences(
             theme = AppTheme.of(tuskyTheme)
         )
     }
-
 }
