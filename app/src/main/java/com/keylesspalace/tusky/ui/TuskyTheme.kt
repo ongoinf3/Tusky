@@ -9,6 +9,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.sp
+import com.keylesspalace.tusky.settings.AppTheme
+import com.keylesspalace.tusky.ui.preferences.LocalPreferences
+import com.keylesspalace.tusky.ui.preferences.PreferencesProvider
 
 val tuskyBlueLight = Color(0xFF3C9ADD)
 val tuskyBlueDark = Color(0xFF217ABA)
@@ -74,6 +77,18 @@ private val DarkColorScheme = darkColorScheme(
     outlineVariant = tuskyGrey40
 )
 
+private val BlackColorScheme = DarkColorScheme.copy(
+    onPrimary = Color.Black,
+    background = Color.Black,
+    surface = tuskyGrey10,
+    surfaceContainer = tuskyGrey10,
+    surfaceContainerLowest = tuskyGrey10,
+    surfaceContainerLow = tuskyGrey10,
+    surfaceContainerHigh = tuskyGrey10,
+    surfaceContainerHighest = tuskyGrey10,
+    surfaceVariant = tuskyGrey10
+)
+
 private val TuskyTypography = Typography(
     bodyLarge = TextStyle(fontSize = 14.sp, lineHeight = 18.sp),
     bodyMedium = TextStyle(fontSize = 16.sp, lineHeight = 20.sp),
@@ -85,15 +100,21 @@ fun TuskyTheme(
     useDarkTheme: Boolean = isSystemInDarkTheme(),
     content: @Composable () -> Unit
 ) {
-    val colors = if (!useDarkTheme) {
-        LightColorScheme
-    } else {
-        DarkColorScheme
-    }
+    PreferencesProvider {
+        val colors = if (!useDarkTheme) {
+            LightColorScheme
+        } else {
+            if (LocalPreferences.current.theme == AppTheme.BLACK) {
+                BlackColorScheme
+            } else {
+                DarkColorScheme
+            }
+        }
 
-    MaterialTheme(
-        colorScheme = colors,
-        typography = TuskyTypography,
-        content = content
-    )
+        MaterialTheme(
+            colorScheme = colors,
+            typography = TuskyTypography,
+            content = content
+        )
+    }
 }
