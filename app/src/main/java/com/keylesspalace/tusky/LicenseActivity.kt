@@ -1,4 +1,4 @@
-/* Copyright 2018 Conny Duck
+/* Copyright 2025 Tusky Contributors
  *
  * This file is a part of Tusky.
  *
