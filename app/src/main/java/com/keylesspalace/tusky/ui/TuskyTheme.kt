@@ -1,0 +1,99 @@
+package com.keylesspalace.tusky.ui
+
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Typography
+import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.lightColorScheme
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.unit.sp
+
+val tuskyBlueLight = Color(0xFF3C9ADD)
+val tuskyBlueDark = Color(0xFF217ABA)
+val tuskyBlueLighter = Color(0xFF56A7E1)
+val tuskyOrange = Color(0xFFCA8F04)
+val tuskyOrangeLight = Color(0xFFFAB207)
+val tuskyGreenDark = Color(0xFF00731B)
+val tuskyGreen = Color(0xFF19A341)
+val tuskyGreenLight = Color(0xFF25D069)
+val tuskyGreenLighter = Color(0xFFCCFFD8)
+val tuskyRed = Color(0xFFDF1553)
+val tuskyRedLighter = Color(0xFFFF7287)
+
+val tuskyGreyBlueLight = Color(0xFF94BADA)
+val tuskyGreyBlueDark = Color(0xFF305879)
+
+val tuskyGrey05 = Color(0xFF070B14)
+val tuskyGrey10 = Color(0xFF16191F)
+val tuskyGrey15 = Color(0xFF21222C)
+val tuskyGrey20 = Color(0xFF282C37)
+val tuskyGrey25 = Color(0xFF313543)
+val tuskyGrey30 = Color(0xFF444B5D)
+val tuskyGrey40 = Color(0xFF596378)
+val tuskyGrey50 = Color(0xFF6E7B92)
+val tuskyGrey70 = Color(0xFF9BAEC8)
+val tuskyGrey80 = Color(0xFFB9C8D8)
+val tuskyGrey90 = Color(0xFFD9E1E8)
+val tuskyGrey95 = Color(0xFFEBEFF4)
+
+private val LightColorScheme = lightColorScheme(
+    primary = tuskyBlueDark,
+    onPrimary = Color.White,
+    secondary = tuskyBlueDark,
+    onSecondary = Color.White,
+    surface = tuskyGrey95,
+    background = Color.White,
+    surfaceContainer = tuskyGrey95,
+    surfaceContainerLowest = tuskyGrey95,
+    surfaceContainerLow = tuskyGrey95,
+    surfaceContainerHigh = tuskyGrey95,
+    surfaceContainerHighest = tuskyGrey95,
+    surfaceVariant = tuskyGrey95,
+    secondaryContainer = tuskyGreyBlueLight,
+    outline = tuskyGrey50,
+    outlineVariant = tuskyGrey70,
+)
+
+private val DarkColorScheme = darkColorScheme(
+    primary = tuskyBlueLight,
+    onPrimary = tuskyGrey90,
+    secondary = tuskyBlueLight,
+    onSecondary = tuskyGrey90,
+    surface = tuskyGrey30,
+    background = tuskyGrey20,
+    surfaceContainer = tuskyGrey30,
+    surfaceContainerLowest = tuskyGrey30,
+    surfaceContainerLow = tuskyGrey30,
+    surfaceContainerHigh = tuskyGrey30,
+    surfaceContainerHighest = tuskyGrey30,
+    surfaceVariant = tuskyGrey30,
+    secondaryContainer = tuskyGreyBlueDark,
+    outline = tuskyGrey70,
+    outlineVariant = tuskyGrey40
+)
+
+private val TuskyTypography = Typography(
+    bodyLarge = TextStyle(fontSize = 14.sp, lineHeight = 18.sp),
+    bodyMedium = TextStyle(fontSize = 16.sp, lineHeight = 20.sp),
+    bodySmall = TextStyle(fontSize = 18.sp, lineHeight = 24.sp)
+)
+
+@Composable
+fun TuskyTheme(
+    useDarkTheme: Boolean = isSystemInDarkTheme(),
+    content: @Composable () -> Unit
+) {
+    val colors = if (!useDarkTheme) {
+        LightColorScheme
+    } else {
+        DarkColorScheme
+    }
+
+    MaterialTheme(
+        colorScheme = colors,
+        typography = TuskyTypography,
+        content = content
+    )
+}
