@@ -25,6 +25,11 @@
         <attr name="iconEnd" format="reference" />
     </declare-styleable>
 
+    <declare-styleable name="ReportCategoryRadioButton">
+        <attr name="categoryTitle" format="string|reference" />
+        <attr name="categoryDescription" format="string|reference" />
+    </declare-styleable>
+
     <!--Themed Attributes-->
     <attr name="colorBackgroundAccent" format="reference|color" />
     <attr name="colorBackgroundHighlight" format="reference|color" />
