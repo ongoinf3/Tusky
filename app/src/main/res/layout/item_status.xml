@@ -20,7 +20,6 @@
         android:drawablePadding="@dimen/status_info_drawable_padding_small"
         android:gravity="start"
         android:importantForAccessibility="no"
-        android:paddingStart="@dimen/status_info_padding_small"
         android:textColor="?android:textColorTertiary"
         android:textSize="?attr/status_text_medium"
         app:drawableStartCompat="@drawable/ic_repeat_18dp"
@@ -84,14 +83,20 @@
         android:ellipsize="end"
         android:importantForAccessibility="no"
         android:maxLines="1"
-        android:paddingStart="@dimen/status_display_name_padding_end"
-        android:paddingEnd="@dimen/status_display_name_padding_end"
+        android:layout_marginEnd="@dimen/status_display_name_padding_end"
         android:textColor="?android:textColorSecondary"
         android:textSize="?attr/status_text_medium"
-        app:layout_constraintEnd_toStartOf="@id/status_meta_info"
-        app:layout_constraintStart_toEndOf="@id/status_display_name"
-        app:layout_constraintTop_toTopOf="@id/status_display_name"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="@id/status_display_name"
+        app:layout_constraintTop_toBottomOf="@id/status_display_name"
         tools:text="\@Entenhausen@birbsarecooooooooooool.site" />
+
+    <androidx.constraintlayout.widget.Barrier
+        android:id="@+id/status_top_barrier"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        app:barrierDirection="bottom"
+        app:constraint_referenced_ids="status_avatar, status_username" />
 
     <TextView
         android:id="@+id/status_meta_info"
@@ -117,8 +122,8 @@
         android:maxLines="4"
         android:visibility="gone"
         app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="@id/status_display_name"
-        app:layout_constraintTop_toBottomOf="@id/status_username"
+        app:layout_constraintStart_toStartOf="@id/status_avatar"
+        app:layout_constraintTop_toBottomOf="@id/status_top_barrier"
         tools:text="Translated from Lang by Service"
         tools:visibility="visible" />
 
@@ -132,7 +137,7 @@
         android:paddingHorizontal="0dp"
         android:text="@string/action_show_original"
         android:visibility="gone"
-        app:layout_constraintStart_toStartOf="@id/status_display_name"
+        app:layout_constraintStart_toStartOf="@id/status_avatar"
         app:layout_constraintTop_toBottomOf="@id/status_translation_status"
         tools:visibility="visible" />
 
@@ -140,6 +145,7 @@
         android:id="@+id/status_content_warning_description"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
+        android:paddingVertical="4dp"
         android:layout_marginEnd="14dp"
         android:hyphenationFrequency="full"
         android:importantForAccessibility="no"
@@ -148,7 +154,7 @@
         android:textSize="?attr/status_text_medium"
         android:visibility="gone"
         app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="@id/status_display_name"
+        app:layout_constraintStart_toStartOf="@id/status_avatar"
         app:layout_constraintTop_toBottomOf="@id/status_button_untranslate"
         tools:text="content warning which is very long and it doesn't fit"
         tools:visibility="visible" />
@@ -171,7 +177,7 @@
         android:textOn="@string/post_content_warning_show_less"
         android:textSize="?attr/status_text_medium"
         android:visibility="gone"
-        app:layout_constraintStart_toStartOf="@id/status_display_name"
+        app:layout_constraintStart_toStartOf="@id/status_avatar"
         app:layout_constraintTop_toBottomOf="@id/status_content_warning_description"
         tools:text="@string/post_content_warning_show_more"
         tools:visibility="visible" />
@@ -189,7 +195,7 @@
         android:textColor="?android:textColorPrimary"
         android:textSize="?attr/status_text_medium"
         app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="@id/status_content_warning_button"
+        app:layout_constraintStart_toStartOf="@id/status_avatar"
         app:layout_constraintTop_toBottomOf="@id/status_content_warning_button"
         tools:text="This is a status" />
 
@@ -219,7 +225,7 @@
         android:paddingBottom="4dp"
         android:textSize="?attr/status_text_medium"
         android:visibility="gone"
-        app:layout_constraintStart_toStartOf="@id/status_display_name"
+        app:layout_constraintStart_toStartOf="@id/status_avatar"
         app:layout_constraintTop_toBottomOf="@id/status_content"
         tools:text="@string/post_content_show_less"
         tools:visibility="visible" />
@@ -233,7 +239,7 @@
         android:background="@drawable/media_preview_outline"
         android:importantForAccessibility="noHideDescendants"
         app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="@id/status_display_name"
+        app:layout_constraintStart_toStartOf="@id/status_avatar"
         app:layout_constraintTop_toBottomOf="@id/status_card_view"
         tools:visibility="visible">
 
@@ -250,7 +256,7 @@
         android:layout_marginBottom="4dp"
         android:nestedScrollingEnabled="false"
         app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="@id/status_display_name"
+        app:layout_constraintStart_toStartOf="@id/status_avatar"
         app:layout_constraintTop_toBottomOf="@id/status_media_preview_container" />
 
     <LinearLayout
@@ -261,7 +267,7 @@
         android:layout_marginEnd="14dp"
         android:orientation="horizontal"
         app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="@id/status_display_name"
+        app:layout_constraintStart_toStartOf="@id/status_avatar"
         app:layout_constraintTop_toBottomOf="@id/status_poll_options">
 
         <Button
@@ -305,7 +311,7 @@
         android:layout_marginEnd="14dp"
         android:textSize="?attr/status_text_medium"
         app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="@id/status_display_name"
+        app:layout_constraintStart_toStartOf="@id/status_avatar"
         app:layout_constraintTop_toBottomOf="@id/status_poll_button_container"
         tools:text="7 votes • 7 hours remaining" />
 
@@ -323,7 +329,7 @@
         android:textIsSelectable="true"
         android:textSize="?attr/status_text_medium"
         app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="@id/status_display_name"
+        app:layout_constraintStart_toStartOf="@id/status_avatar"
         app:layout_constraintTop_toBottomOf="@id/status_poll_description"
         tools:text="#one #two #three #four #five #six #seven #eight #nine #ten" />
 
@@ -339,7 +345,7 @@
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toStartOf="@id/status_inset"
         app:layout_constraintHorizontal_chainStyle="spread_inside"
-        app:layout_constraintStart_toStartOf="@id/status_display_name"
+        app:layout_constraintStart_toStartOf="@id/status_avatar"
         app:layout_constraintTop_toBottomOf="@id/status_trailing_hashtags_content"
         app:srcCompat="@drawable/ic_reply_24dp"
         tools:ignore="NegativeMargin" />
