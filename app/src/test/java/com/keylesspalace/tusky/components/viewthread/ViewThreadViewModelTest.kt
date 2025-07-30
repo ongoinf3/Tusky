@@ -39,8 +39,11 @@ import org.robolectric.annotation.Config
 @RunWith(AndroidJUnit4::class)
 class ViewThreadViewModelTest {
 
-    private lateinit var api: MastodonApi
-    private lateinit var eventHub: EventHub
+    private val api: MastodonApi = mock {
+        onBlocking { getFilters() } doReturn NetworkResult.success(emptyList())
+    }
+    private val eventHub: EventHub = EventHub()
+    
     private lateinit var viewModel: ViewThreadViewModel
     private lateinit var db: AppDatabase
 
@@ -75,17 +78,12 @@ class ViewThreadViewModelTest {
     @get:Rule
     val instantTaskRule = InstantTaskExecutorRule()
 
-    @Before
     fun setup() {
         shadowOf(getMainLooper()).idle()
 
-        api = mock {
-            onBlocking { getFilters() } doReturn NetworkResult.success(emptyList())
-        }
         val instanceInfoRepo: InstanceInfoRepository = mock {
             onBlocking { isFilterV2Supported() } doReturn false
         }
-        eventHub = EventHub()
         val filterModel = FilterModel(instanceInfoRepo, api)
         val timelineCases = TimelineCases(api, eventHub)
         val accountManager: AccountManager = mock {
@@ -104,7 +102,7 @@ class ViewThreadViewModelTest {
             .allowMainThreadQueries()
             .build()
 
-        viewModel = ViewThreadViewModel(api, filterModel, timelineCases, db, eventHub, accountManager)
+        viewModel = ViewThreadViewModel(api, filterModel, timelineCases, db, eventHub, accountManager, threadId)
     }
 
     @After
@@ -116,7 +114,7 @@ class ViewThreadViewModelTest {
     fun `should emit status and context when both load`() = runTest {
         mockSuccessResponses()
 
-        viewModel.loadThread(threadId)
+        setup()
 
         assertEquals(
             ThreadUiState.Success(
@@ -139,7 +137,7 @@ class ViewThreadViewModelTest {
             onBlocking { statusContext(threadId) } doReturn NetworkResult.failure(IOException())
         }
 
-        viewModel.loadThread(threadId)
+        setup()
 
         assertEquals(
             ThreadUiState.Success(
@@ -160,7 +158,7 @@ class ViewThreadViewModelTest {
             onBlocking { statusContext(threadId) } doReturn NetworkResult.failure(IOException())
         }
 
-        viewModel.loadThread(threadId)
+        setup()
 
         assertEquals(
             ThreadUiState.Error::class.java,
@@ -180,7 +178,7 @@ class ViewThreadViewModelTest {
             )
         }
 
-        viewModel.loadThread(threadId)
+        setup()
 
         assertEquals(
             ThreadUiState.Error::class.java,
@@ -192,7 +190,7 @@ class ViewThreadViewModelTest {
     fun `should update state when reveal button is toggled`() = runTest {
         mockSuccessResponses()
 
-        viewModel.loadThread(threadId)
+        setup()
         viewModel.toggleRevealButton()
 
         assertEquals(
@@ -213,7 +211,7 @@ class ViewThreadViewModelTest {
     fun `should handle status changed event`() = runTest {
         mockSuccessResponses()
 
-        viewModel.loadThread(threadId)
+        setup()
 
         eventHub.dispatch(StatusChangedEvent(fakeStatus(id = "1", spoilerText = "Test", favourited = false)))
 
@@ -235,7 +233,7 @@ class ViewThreadViewModelTest {
     fun `should remove status`() = runTest {
         mockSuccessResponses()
 
-        viewModel.loadThread(threadId)
+        setup()
 
         viewModel.removeStatus(fakeStatusViewData(id = "3", inReplyToId = "2", inReplyToAccountId = "1", spoilerText = "Test"))
 
@@ -256,7 +254,7 @@ class ViewThreadViewModelTest {
     fun `should change status expanded state`() = runTest {
         mockSuccessResponses()
 
-        viewModel.loadThread(threadId)
+        setup()
 
         viewModel.changeExpanded(
             true,
@@ -281,7 +279,7 @@ class ViewThreadViewModelTest {
     fun `should change content collapsed state`() = runTest {
         mockSuccessResponses()
 
-        viewModel.loadThread(threadId)
+        setup()
 
         viewModel.changeContentCollapsed(
             true,
@@ -306,7 +304,7 @@ class ViewThreadViewModelTest {
     fun `should change content showing state`() = runTest {
         mockSuccessResponses()
 
-        viewModel.loadThread(threadId)
+        setup()
 
         viewModel.changeContentShowing(
             true,
