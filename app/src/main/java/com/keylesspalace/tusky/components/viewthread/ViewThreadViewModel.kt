@@ -107,8 +107,18 @@ class ViewThreadViewModel @AssistedInject constructor(
     }
 
     fun refresh() {
-        _uiState.value = ThreadUiState.Refreshing
-        loadThread()
+        _uiState.update { uiState ->
+            if (uiState is ThreadUiState.Success) {
+                loadThread()
+                ThreadUiState.Refreshing(
+                    statusViewData = uiState.statusViewData,
+                    revealButton = uiState.revealButton,
+                    detailedStatusPosition = uiState.detailedStatusPosition
+                )
+            } else {
+                uiState
+            }
+        }
     }
 
     private fun loadThread() {
@@ -127,7 +137,8 @@ class ViewThreadViewModel @AssistedInject constructor(
                     isShowingContent = statusAndAccount.first.contentShowing,
                     isCollapsed = statusAndAccount.first.contentCollapsed,
                     isDetailed = true,
-                    // NOTE repliedToAccount is null here: this avoids showing "in reply to" over every post
+                    // don't show "in reply to" over the post
+                    repliedToAccount = null,
                     translation = null
                 )
             } else {
@@ -431,7 +442,7 @@ class ViewThreadViewModel @AssistedInject constructor(
     }
 
     private fun Status.toViewData(isDetailed: Boolean = false): StatusViewData.Concrete {
-        val oldStatus = (_uiState.value as? ThreadUiState.Success)?.statusViewData?.find {
+        val oldStatus = _uiState.value.statusViewData()?.find {
             it.id == this.id
         }
         return toViewData(
@@ -497,14 +508,20 @@ class ViewThreadViewModel @AssistedInject constructor(
 }
 
 sealed interface ThreadUiState {
+
+    /** returns this state's viewData, if available */
+    fun statusViewData(): List<StatusViewData.Concrete>? = null
+
     /** The initial load of the detailed status for this thread */
     data object Loading : ThreadUiState
 
     /** Loading the detailed status has completed, now loading ancestors/descendants */
     data class LoadingThread(
-        val statusViewDatum: StatusViewData.Concrete?,
+        val statusViewDatum: StatusViewData.Concrete,
         val revealButton: RevealButtonState
-    ) : ThreadUiState
+    ) : ThreadUiState {
+        override fun statusViewData() = listOf(statusViewDatum)
+    }
 
     /** An error occurred at any point */
     class Error(val throwable: Throwable) : ThreadUiState
@@ -514,10 +531,18 @@ sealed interface ThreadUiState {
         val statusViewData: List<StatusViewData.Concrete>,
         val revealButton: RevealButtonState,
         val detailedStatusPosition: Int
-    ) : ThreadUiState
+    ) : ThreadUiState {
+        override fun statusViewData() = statusViewData
+    }
 
     /** Refreshing the thread with a swipe */
-    data object Refreshing : ThreadUiState
+    data class Refreshing(
+        val statusViewData: List<StatusViewData.Concrete>,
+        val revealButton: RevealButtonState,
+        val detailedStatusPosition: Int
+    ) : ThreadUiState {
+        override fun statusViewData() = statusViewData
+    }
 }
 
 enum class RevealButtonState {
