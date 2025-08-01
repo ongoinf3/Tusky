@@ -107,9 +107,10 @@ class ViewThreadViewModel @AssistedInject constructor(
     }
 
     fun refresh() {
+        var refreshable = false
         _uiState.update { uiState ->
             if (uiState is ThreadUiState.Success) {
-                loadThread()
+                refreshable = true
                 ThreadUiState.Refreshing(
                     statusViewData = uiState.statusViewData,
                     revealButton = uiState.revealButton,
@@ -118,6 +119,9 @@ class ViewThreadViewModel @AssistedInject constructor(
             } else {
                 uiState
             }
+        }
+        if (refreshable) {
+            loadThread()
         }
     }
 

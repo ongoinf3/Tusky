@@ -9,8 +9,10 @@ import at.connyduck.calladapter.networkresult.NetworkResult
 import com.keylesspalace.tusky.appstore.EventHub
 import com.keylesspalace.tusky.appstore.StatusChangedEvent
 import com.keylesspalace.tusky.components.instanceinfo.InstanceInfoRepository
+import com.keylesspalace.tusky.components.timeline.fakeAccount
 import com.keylesspalace.tusky.components.timeline.fakeStatus
 import com.keylesspalace.tusky.components.timeline.fakeStatusViewData
+import com.keylesspalace.tusky.components.timeline.toEntity
 import com.keylesspalace.tusky.db.AccountManager
 import com.keylesspalace.tusky.db.AppDatabase
 import com.keylesspalace.tusky.db.Converters
@@ -25,7 +27,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -43,11 +44,11 @@ class ViewThreadViewModelTest {
         onBlocking { getFilters() } doReturn NetworkResult.success(emptyList())
     }
     private val eventHub: EventHub = EventHub()
-    
+
     private lateinit var viewModel: ViewThreadViewModel
     private lateinit var db: AppDatabase
 
-    private val threadId = "1234"
+    private val threadId = "2"
     private val moshi = NetworkModule.providesMoshi()
 
     /**
@@ -78,7 +79,7 @@ class ViewThreadViewModelTest {
     @get:Rule
     val instantTaskRule = InstantTaskExecutorRule()
 
-    fun setup() {
+    suspend fun setup(dbInit: suspend () -> Unit = {}) {
         shadowOf(getMainLooper()).idle()
 
         val instanceInfoRepo: InstanceInfoRepository = mock {
@@ -102,6 +103,8 @@ class ViewThreadViewModelTest {
             .allowMainThreadQueries()
             .build()
 
+        dbInit()
+
         viewModel = ViewThreadViewModel(api, filterModel, timelineCases, db, eventHub, accountManager, threadId)
     }
 
@@ -120,8 +123,8 @@ class ViewThreadViewModelTest {
             ThreadUiState.Success(
                 statusViewData = listOf(
                     fakeStatusViewData(id = "1", spoilerText = "Test"),
-                    fakeStatusViewData(id = "2", inReplyToId = "1", inReplyToAccountId = "1", isDetailed = true, spoilerText = "Test"),
-                    fakeStatusViewData(id = "3", inReplyToId = "2", inReplyToAccountId = "1", spoilerText = "Test")
+                    fakeStatusViewData(id = threadId, inReplyToId = "1", inReplyToAccountId = "1", isDetailed = true, spoilerText = "Test"),
+                    fakeStatusViewData(id = "3", inReplyToId = threadId, inReplyToAccountId = "1", spoilerText = "Test")
                 ),
                 detailedStatusPosition = 1,
                 revealButton = RevealButtonState.REVEAL
@@ -133,7 +136,7 @@ class ViewThreadViewModelTest {
     @Test
     fun `should emit status even if context fails to load`() = runTest {
         api.stub {
-            onBlocking { status(threadId) } doReturn NetworkResult.success(fakeStatus(id = "2", inReplyToId = "1", inReplyToAccountId = "1"))
+            onBlocking { status(threadId) } doReturn NetworkResult.success(fakeStatus(id = threadId, inReplyToId = "1", inReplyToAccountId = "1"))
             onBlocking { statusContext(threadId) } doReturn NetworkResult.failure(IOException())
         }
 
@@ -142,7 +145,7 @@ class ViewThreadViewModelTest {
         assertEquals(
             ThreadUiState.Success(
                 statusViewData = listOf(
-                    fakeStatusViewData(id = "2", inReplyToId = "1", inReplyToAccountId = "1", isDetailed = true)
+                    fakeStatusViewData(id = threadId, inReplyToId = "1", inReplyToAccountId = "1", isDetailed = true)
                 ),
                 detailedStatusPosition = 0,
                 revealButton = RevealButtonState.NO_BUTTON
@@ -173,7 +176,7 @@ class ViewThreadViewModelTest {
             onBlocking { statusContext(threadId) } doReturn NetworkResult.success(
                 StatusContext(
                     ancestors = listOf(fakeStatus(id = "1")),
-                    descendants = listOf(fakeStatus(id = "3", inReplyToId = "2", inReplyToAccountId = "1"))
+                    descendants = listOf(fakeStatus(id = "3", inReplyToId = threadId, inReplyToAccountId = "1"))
                 )
             )
         }
@@ -197,8 +200,8 @@ class ViewThreadViewModelTest {
             ThreadUiState.Success(
                 statusViewData = listOf(
                     fakeStatusViewData(id = "1", spoilerText = "Test", isExpanded = true),
-                    fakeStatusViewData(id = "2", inReplyToId = "1", inReplyToAccountId = "1", isDetailed = true, spoilerText = "Test", isExpanded = true),
-                    fakeStatusViewData(id = "3", inReplyToId = "2", inReplyToAccountId = "1", spoilerText = "Test", isExpanded = true)
+                    fakeStatusViewData(id = threadId, inReplyToId = "1", inReplyToAccountId = "1", isDetailed = true, spoilerText = "Test", isExpanded = true),
+                    fakeStatusViewData(id = "3", inReplyToId = threadId, inReplyToAccountId = "1", spoilerText = "Test", isExpanded = true)
                 ),
                 detailedStatusPosition = 1,
                 revealButton = RevealButtonState.HIDE
@@ -219,8 +222,8 @@ class ViewThreadViewModelTest {
             ThreadUiState.Success(
                 statusViewData = listOf(
                     fakeStatusViewData(id = "1", spoilerText = "Test", favourited = false),
-                    fakeStatusViewData(id = "2", inReplyToId = "1", inReplyToAccountId = "1", isDetailed = true, spoilerText = "Test"),
-                    fakeStatusViewData(id = "3", inReplyToId = "2", inReplyToAccountId = "1", spoilerText = "Test")
+                    fakeStatusViewData(id = threadId, inReplyToId = "1", inReplyToAccountId = "1", isDetailed = true, spoilerText = "Test"),
+                    fakeStatusViewData(id = "3", inReplyToId = threadId, inReplyToAccountId = "1", spoilerText = "Test")
                 ),
                 detailedStatusPosition = 1,
                 revealButton = RevealButtonState.REVEAL
@@ -235,13 +238,13 @@ class ViewThreadViewModelTest {
 
         setup()
 
-        viewModel.removeStatus(fakeStatusViewData(id = "3", inReplyToId = "2", inReplyToAccountId = "1", spoilerText = "Test"))
+        viewModel.removeStatus(fakeStatusViewData(id = "3", inReplyToId = threadId, inReplyToAccountId = "1", spoilerText = "Test"))
 
         assertEquals(
             ThreadUiState.Success(
                 statusViewData = listOf(
                     fakeStatusViewData(id = "1", spoilerText = "Test"),
-                    fakeStatusViewData(id = "2", inReplyToId = "1", inReplyToAccountId = "1", isDetailed = true, spoilerText = "Test")
+                    fakeStatusViewData(id = threadId, inReplyToId = "1", inReplyToAccountId = "1", isDetailed = true, spoilerText = "Test")
                 ),
                 detailedStatusPosition = 1,
                 revealButton = RevealButtonState.REVEAL
@@ -258,15 +261,15 @@ class ViewThreadViewModelTest {
 
         viewModel.changeExpanded(
             true,
-            fakeStatusViewData(id = "2", inReplyToId = "1", inReplyToAccountId = "1", isDetailed = true, spoilerText = "Test")
+            fakeStatusViewData(id = threadId, inReplyToId = "1", inReplyToAccountId = "1", isDetailed = true, spoilerText = "Test")
         )
 
         assertEquals(
             ThreadUiState.Success(
                 statusViewData = listOf(
                     fakeStatusViewData(id = "1", spoilerText = "Test"),
-                    fakeStatusViewData(id = "2", inReplyToId = "1", inReplyToAccountId = "1", isDetailed = true, spoilerText = "Test", isExpanded = true),
-                    fakeStatusViewData(id = "3", inReplyToId = "2", inReplyToAccountId = "1", spoilerText = "Test")
+                    fakeStatusViewData(id = threadId, inReplyToId = "1", inReplyToAccountId = "1", isDetailed = true, spoilerText = "Test", isExpanded = true),
+                    fakeStatusViewData(id = "3", inReplyToId = threadId, inReplyToAccountId = "1", spoilerText = "Test")
                 ),
                 detailedStatusPosition = 1,
                 revealButton = RevealButtonState.REVEAL
@@ -283,15 +286,15 @@ class ViewThreadViewModelTest {
 
         viewModel.changeContentCollapsed(
             true,
-            fakeStatusViewData(id = "2", inReplyToId = "1", inReplyToAccountId = "1", isDetailed = true, spoilerText = "Test")
+            fakeStatusViewData(id = threadId, inReplyToId = "1", inReplyToAccountId = "1", isDetailed = true, spoilerText = "Test")
         )
 
         assertEquals(
             ThreadUiState.Success(
                 statusViewData = listOf(
                     fakeStatusViewData(id = "1", spoilerText = "Test"),
-                    fakeStatusViewData(id = "2", inReplyToId = "1", inReplyToAccountId = "1", isDetailed = true, spoilerText = "Test", isCollapsed = true),
-                    fakeStatusViewData(id = "3", inReplyToId = "2", inReplyToAccountId = "1", spoilerText = "Test")
+                    fakeStatusViewData(id = threadId, inReplyToId = "1", inReplyToAccountId = "1", isDetailed = true, spoilerText = "Test", isCollapsed = true),
+                    fakeStatusViewData(id = "3", inReplyToId = threadId, inReplyToAccountId = "1", spoilerText = "Test")
                 ),
                 detailedStatusPosition = 1,
                 revealButton = RevealButtonState.REVEAL
@@ -308,15 +311,65 @@ class ViewThreadViewModelTest {
 
         viewModel.changeContentShowing(
             true,
-            fakeStatusViewData(id = "2", inReplyToId = "1", inReplyToAccountId = "1", isDetailed = true, spoilerText = "Test")
+            fakeStatusViewData(id = threadId, inReplyToId = "1", inReplyToAccountId = "1", isDetailed = true, spoilerText = "Test")
         )
 
         assertEquals(
             ThreadUiState.Success(
                 statusViewData = listOf(
                     fakeStatusViewData(id = "1", spoilerText = "Test"),
-                    fakeStatusViewData(id = "2", inReplyToId = "1", inReplyToAccountId = "1", isDetailed = true, spoilerText = "Test", isShowingContent = true),
-                    fakeStatusViewData(id = "3", inReplyToId = "2", inReplyToAccountId = "1", spoilerText = "Test")
+                    fakeStatusViewData(id = threadId, inReplyToId = "1", inReplyToAccountId = "1", isDetailed = true, spoilerText = "Test", isShowingContent = true),
+                    fakeStatusViewData(id = "3", inReplyToId = threadId, inReplyToAccountId = "1", spoilerText = "Test")
+                ),
+                detailedStatusPosition = 1,
+                revealButton = RevealButtonState.REVEAL
+            ),
+            viewModel.uiState.first()
+        )
+    }
+
+    @Test
+    fun `should not change expanded state when status is refreshed`() = runTest {
+        mockSuccessResponses()
+
+        setup()
+
+        viewModel.changeExpanded(
+            true,
+            fakeStatusViewData(id = threadId, inReplyToId = "1", inReplyToAccountId = "1", isDetailed = true, spoilerText = "Test")
+        )
+
+        viewModel.refresh()
+
+        assertEquals(
+            ThreadUiState.Success(
+                statusViewData = listOf(
+                    fakeStatusViewData(id = "1", spoilerText = "Test"),
+                    fakeStatusViewData(id = threadId, inReplyToId = "1", inReplyToAccountId = "1", isDetailed = true, spoilerText = "Test", isExpanded = true),
+                    fakeStatusViewData(id = "3", inReplyToId = threadId, inReplyToAccountId = "1", spoilerText = "Test")
+                ),
+                detailedStatusPosition = 1,
+                revealButton = RevealButtonState.REVEAL
+            ),
+            viewModel.uiState.first()
+        )
+    }
+
+    @Test
+    fun `should not change collapsed state of cached status on load`() = runTest {
+        mockSuccessResponses()
+
+        setup {
+            db.timelineAccountDao().insert(fakeAccount().toEntity(1))
+            db.timelineStatusDao().insert(fakeStatus(id = threadId).toEntity(1, expanded = true, contentShowing = true, contentCollapsed = false))
+        }
+
+        assertEquals(
+            ThreadUiState.Success(
+                statusViewData = listOf(
+                    fakeStatusViewData(id = "1", spoilerText = "Test"),
+                    fakeStatusViewData(id = threadId, inReplyToId = "1", inReplyToAccountId = "1", isDetailed = true, spoilerText = "Test", isExpanded = true, isShowingContent = true),
+                    fakeStatusViewData(id = "3", inReplyToId = threadId, inReplyToAccountId = "1", spoilerText = "Test")
                 ),
                 detailedStatusPosition = 1,
                 revealButton = RevealButtonState.REVEAL
@@ -327,11 +380,11 @@ class ViewThreadViewModelTest {
 
     private fun mockSuccessResponses() {
         api.stub {
-            onBlocking { status(threadId) } doReturn NetworkResult.success(fakeStatus(id = "2", inReplyToId = "1", inReplyToAccountId = "1", spoilerText = "Test"))
+            onBlocking { status(threadId) } doReturn NetworkResult.success(fakeStatus(id = threadId, inReplyToId = "1", inReplyToAccountId = "1", spoilerText = "Test"))
             onBlocking { statusContext(threadId) } doReturn NetworkResult.success(
                 StatusContext(
                     ancestors = listOf(fakeStatus(id = "1", spoilerText = "Test")),
-                    descendants = listOf(fakeStatus(id = "3", inReplyToId = "2", inReplyToAccountId = "1", spoilerText = "Test"))
+                    descendants = listOf(fakeStatus(id = "3", inReplyToId = threadId, inReplyToAccountId = "1", spoilerText = "Test"))
                 )
             )
         }
