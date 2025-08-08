@@ -30,7 +30,6 @@ import com.keylesspalace.tusky.components.timeline.util.ifExpected
 import com.keylesspalace.tusky.db.AccountManager
 import com.keylesspalace.tusky.entity.Filter
 import com.keylesspalace.tusky.entity.Status
-import com.keylesspalace.tusky.network.FilterModel
 import com.keylesspalace.tusky.settings.PrefKeys
 import com.keylesspalace.tusky.usecase.TimelineCases
 import com.keylesspalace.tusky.viewdata.StatusViewData
@@ -42,8 +41,7 @@ abstract class TimelineViewModel(
     protected val timelineCases: TimelineCases,
     private val eventHub: EventHub,
     val accountManager: AccountManager,
-    private val sharedPreferences: SharedPreferences,
-    private val filterModel: FilterModel
+    private val sharedPreferences: SharedPreferences
 ) : ViewModel() {
 
     val activeAccountFlow = accountManager.activeAccount(viewModelScope)
@@ -92,19 +90,11 @@ abstract class TimelineViewModel(
                         }
                         is FilterUpdatedEvent -> {
                             if (filterContextMatchesKind(this@TimelineViewModel.kind, event.filterContext)) {
-                                filterModel.init(kind.toFilterKind())
                                 invalidate()
                             }
                         }
                     }
                 }
-        }
-
-        viewModelScope.launch {
-            val needsRefresh = filterModel.init(kind.toFilterKind())
-            if (needsRefresh) {
-                fullReload()
-            }
         }
     }
 
@@ -190,7 +180,7 @@ abstract class TimelineViewModel(
             // Mastodon filters don't apply for own posts
             null
         } else {
-            filterModel.shouldFilterStatus(status.actionableStatus)
+            status.actionableStatus.getApplicableFilter(this.kind.toFilterKind())
         }
     }
 

@@ -40,8 +40,6 @@ import com.keylesspalace.tusky.db.AccountManager
 import com.keylesspalace.tusky.db.AppDatabase
 import com.keylesspalace.tusky.db.entity.HomeTimelineData
 import com.keylesspalace.tusky.db.entity.HomeTimelineEntity
-import com.keylesspalace.tusky.entity.Filter
-import com.keylesspalace.tusky.network.FilterModel
 import com.keylesspalace.tusky.network.MastodonApi
 import com.keylesspalace.tusky.usecase.TimelineCases
 import com.keylesspalace.tusky.viewdata.StatusViewData
@@ -65,14 +63,12 @@ class CachedTimelineViewModel @Inject constructor(
     eventHub: EventHub,
     accountManager: AccountManager,
     sharedPreferences: SharedPreferences,
-    filterModel: FilterModel,
     private val db: AppDatabase
 ) : TimelineViewModel(
     timelineCases,
     eventHub,
     accountManager,
-    sharedPreferences,
-    filterModel
+    sharedPreferences
 ) {
 
     private var currentPagingSource: PagingSource<Int, HomeTimelineData>? = null
@@ -106,8 +102,6 @@ class CachedTimelineViewModel @Inject constructor(
                 )
                 viewData.filter = shouldFilterStatus(viewData)
                 viewData
-            }.filter { statusViewData ->
-                statusViewData.filter?.action != Filter.Action.HIDE
             }
         }
         .flowOn(Dispatchers.Default)

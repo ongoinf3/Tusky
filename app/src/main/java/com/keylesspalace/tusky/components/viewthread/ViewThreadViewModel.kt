@@ -36,7 +36,6 @@ import com.keylesspalace.tusky.db.AccountManager
 import com.keylesspalace.tusky.db.AppDatabase
 import com.keylesspalace.tusky.entity.Filter
 import com.keylesspalace.tusky.entity.Status
-import com.keylesspalace.tusky.network.FilterModel
 import com.keylesspalace.tusky.network.MastodonApi
 import com.keylesspalace.tusky.usecase.TimelineCases
 import com.keylesspalace.tusky.util.toViewData
@@ -61,7 +60,6 @@ import kotlinx.coroutines.launch
 @HiltViewModel(assistedFactory = ViewThreadViewModel.Factory::class)
 class ViewThreadViewModel @AssistedInject constructor(
     private val api: MastodonApi,
-    private val filterModel: FilterModel,
     private val timelineCases: TimelineCases,
     private val db: AppDatabase,
     eventHub: EventHub,
@@ -128,7 +126,6 @@ class ViewThreadViewModel @AssistedInject constructor(
     private fun loadThread() {
         viewModelScope.launch {
             Log.d(TAG, "Finding status with: $threadId")
-            val filterCall = async { filterModel.init(Filter.Kind.THREAD) }
 
             val contextCall = async { api.statusContext(threadId) }
             val statusAndAccount = db.timelineStatusDao().getStatusWithAccount(activeAccount.id, threadId)
@@ -170,14 +167,13 @@ class ViewThreadViewModel @AssistedInject constructor(
                 }
             }
 
-            filterCall.await() // make sure FilterModel is initialized before using it
             val contextResult = contextCall.await()
 
             contextResult.fold({ statusContext ->
-                val ancestors =
-                    statusContext.ancestors.map { status -> status.toViewData() }.filter()
-                val descendants =
-                    statusContext.descendants.map { status -> status.toViewData() }.filter()
+                val ancestors = statusContext.ancestors
+                    .map { status -> status.toViewData() }
+                val descendants = statusContext.descendants
+                    .map { status -> status.toViewData() }
                 val statuses = ancestors + detailedStatus + descendants
 
                 _uiState.value = ThreadUiState.Success(
@@ -432,17 +428,6 @@ class ViewThreadViewModel @AssistedInject constructor(
         }
 
         return RevealButtonState.NO_BUTTON
-    }
-
-    private fun List<StatusViewData.Concrete>.filter(): List<StatusViewData.Concrete> {
-        return filter { status ->
-            if (status.isDetailed || status.status.account.id == activeAccount.accountId) {
-                true
-            } else {
-                status.filter = filterModel.shouldFilterStatus(status.status)
-                status.filter?.action != Filter.Action.HIDE
-            }
-        }
     }
 
     private fun Status.toViewData(isDetailed: Boolean = false): StatusViewData.Concrete {

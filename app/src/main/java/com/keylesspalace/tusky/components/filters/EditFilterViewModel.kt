@@ -23,7 +23,6 @@ import com.keylesspalace.tusky.R
 import com.keylesspalace.tusky.entity.Filter
 import com.keylesspalace.tusky.entity.FilterKeyword
 import com.keylesspalace.tusky.network.MastodonApi
-import com.keylesspalace.tusky.util.isHttpNotFound
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -146,11 +145,7 @@ class EditFilterViewModel @Inject constructor(val api: MastodonApi) : ViewModel(
                 }.none { it.isFailure }
             },
             { throwable ->
-                return (
-                    throwable.isHttpNotFound() &&
-                        // Endpoint not found, fall back to v1 api
-                        createFilterV1(contexts.map(Filter.Kind::kind), expiration)
-                    )
+                return false
             }
         )
     }
@@ -187,47 +182,10 @@ class EditFilterViewModel @Inject constructor(val api: MastodonApi) : ViewModel(
                 return results.none { it.isFailure }
             },
             { throwable ->
-                if (throwable.isHttpNotFound()) {
-                    // Endpoint not found, fall back to v1 api
-                    if (updateFilterV1(contexts.map(Filter.Kind::kind), expiration)) {
-                        return true
-                    }
-                }
+
                 return false
             }
         )
-    }
-
-    private suspend fun createFilterV1(context: List<String>, expiration: FilterExpiration?): Boolean {
-        return _keywords.value.map { keyword ->
-            api.createFilterV1(keyword.keyword, context, false, keyword.wholeWord, expiration)
-        }.none { it.isFailure }
-    }
-
-    private suspend fun updateFilterV1(context: List<String>, expiration: FilterExpiration?): Boolean {
-        val results = _keywords.value.map { keyword ->
-            if (originalFilter == null) {
-                api.createFilterV1(
-                    phrase = keyword.keyword,
-                    context = context,
-                    irreversible = false,
-                    wholeWord = keyword.wholeWord,
-                    expiresIn = expiration
-                )
-            } else {
-                api.updateFilterV1(
-                    id = originalFilter!!.id,
-                    phrase = keyword.keyword,
-                    context = context,
-                    irreversible = false,
-                    wholeWord = keyword.wholeWord,
-                    expiresIn = expiration
-                )
-            }
-        }
-        // Don't handle deleted keywords here because there's only one keyword per v1 filter anyway
-
-        return results.none { it.isFailure }
     }
 
     companion object {

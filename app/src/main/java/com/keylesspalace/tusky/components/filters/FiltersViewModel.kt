@@ -11,7 +11,6 @@ import com.keylesspalace.tusky.appstore.EventHub
 import com.keylesspalace.tusky.appstore.FilterUpdatedEvent
 import com.keylesspalace.tusky.entity.Filter
 import com.keylesspalace.tusky.network.MastodonApi
-import com.keylesspalace.tusky.util.isHttpNotFound
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -58,22 +57,8 @@ class FiltersViewModel @Inject constructor(
                     _state.value = State(filters, LoadingState.LOADED)
                 },
                 { throwable ->
-                    if (throwable.isHttpNotFound()) {
-                        Log.i(TAG, "failed loading filters v2, falling back to v1", throwable)
-
-                        api.getFiltersV1().fold(
-                            { filters ->
-                                _state.value = State(filters.map { it.toFilter() }, LoadingState.LOADED)
-                            },
-                            { t ->
-                                Log.w(TAG, "failed loading filters v1", t)
-                                _state.value = State(emptyList(), LoadingState.ERROR_OTHER)
-                            }
-                        )
-                    } else {
-                        Log.w(TAG, "failed loading filters v2", throwable)
-                        _state.update { it.copy(loadingState = LoadingState.ERROR_NETWORK) }
-                    }
+                    Log.w(TAG, "failed loading filters v2", throwable)
+                    _state.update { it.copy(loadingState = LoadingState.ERROR_NETWORK) }
                 }
             )
         }
@@ -98,31 +83,11 @@ class FiltersViewModel @Inject constructor(
                 eventHub.dispatch(FilterUpdatedEvent(filter.context))
             },
             { throwable ->
-                if (throwable.isHttpNotFound()) {
-                    api.deleteFilterV1(filter.id).fold(
-                        {
-                            _state.update { currentState ->
-                                State(
-                                    currentState.filters.filter { it.id != filter.id },
-                                    LoadingState.LOADED
-                                )
-                            }
-                        },
-                        {
-                            Snackbar.make(
-                                parent,
-                                parent.context.getString(R.string.error_deleting_filter, filter.title),
-                                Snackbar.LENGTH_SHORT
-                            ).show()
-                        }
-                    )
-                } else {
-                    Snackbar.make(
-                        parent,
-                        parent.context.getString(R.string.error_deleting_filter, filter.title),
-                        Snackbar.LENGTH_SHORT
-                    ).show()
-                }
+                Snackbar.make(
+                    parent,
+                    parent.context.getString(R.string.error_deleting_filter, filter.title),
+                    Snackbar.LENGTH_SHORT
+                ).show()
             }
         )
     }

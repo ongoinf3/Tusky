@@ -46,7 +46,6 @@ import com.keylesspalace.tusky.db.entity.NotificationPolicyEntity
 import com.keylesspalace.tusky.entity.Filter
 import com.keylesspalace.tusky.entity.Notification
 import com.keylesspalace.tusky.entity.Status
-import com.keylesspalace.tusky.network.FilterModel
 import com.keylesspalace.tusky.network.MastodonApi
 import com.keylesspalace.tusky.settings.PrefKeys
 import com.keylesspalace.tusky.usecase.NotificationPolicyUsecase
@@ -78,7 +77,6 @@ class NotificationsViewModel @Inject constructor(
     eventHub: EventHub,
     private val accountManager: AccountManager,
     private val preferences: SharedPreferences,
-    private val filterModel: FilterModel,
     private val db: AppDatabase,
     private val notificationPolicyUsecase: NotificationPolicyUsecase
 ) : ViewModel() {
@@ -132,15 +130,8 @@ class NotificationsViewModel @Inject constructor(
                     onPreferenceChanged(event.preferenceKey)
                 }
                 if (event is FilterUpdatedEvent && event.filterContext.contains(Filter.Kind.NOTIFICATIONS)) {
-                    filterModel.init(Filter.Kind.NOTIFICATIONS)
                     refreshTrigger.value += 1
                 }
-            }
-        }
-        viewModelScope.launch {
-            val needsRefresh = filterModel.init(Filter.Kind.NOTIFICATIONS)
-            if (needsRefresh) {
-                refreshTrigger.value++
             }
         }
         loadNotificationPolicy()
@@ -173,7 +164,7 @@ class NotificationsViewModel @Inject constructor(
                     if (statusViewData.status.account.id == account?.accountId) {
                         return null
                     }
-                    statusViewData.filter = filterModel.shouldFilterStatus(statusViewData.actionable)
+                    statusViewData.filter = statusViewData.actionable.getApplicableFilter(Filter.Kind.NOTIFICATIONS)
                     return statusViewData.filter
                 }
                 null

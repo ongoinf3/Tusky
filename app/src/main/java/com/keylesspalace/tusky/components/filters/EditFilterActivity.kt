@@ -42,7 +42,6 @@ import com.keylesspalace.tusky.entity.Filter
 import com.keylesspalace.tusky.entity.FilterKeyword
 import com.keylesspalace.tusky.network.MastodonApi
 import com.keylesspalace.tusky.util.getParcelableExtraCompat
-import com.keylesspalace.tusky.util.isHttpNotFound
 import com.keylesspalace.tusky.util.viewBinding
 import com.keylesspalace.tusky.util.visible
 import dagger.hilt.android.AndroidEntryPoint
@@ -329,26 +328,11 @@ class EditFilterActivity : BaseActivity() {
                         finish()
                     },
                     { throwable ->
-                        if (throwable.isHttpNotFound()) {
-                            api.deleteFilterV1(filter.id).fold(
-                                {
-                                    finish()
-                                },
-                                {
-                                    Snackbar.make(
-                                        binding.root,
-                                        getString(R.string.error_deleting_filter, filter.title),
-                                        Snackbar.LENGTH_SHORT
-                                    ).show()
-                                }
-                            )
-                        } else {
-                            Snackbar.make(
-                                binding.root,
-                                getString(R.string.error_deleting_filter, filter.title),
-                                Snackbar.LENGTH_SHORT
-                            ).show()
-                        }
+                        Snackbar.make(
+                            binding.root,
+                            getString(R.string.error_deleting_filter, filter.title),
+                            Snackbar.LENGTH_SHORT
+                        ).show()
                     }
                 )
             }
