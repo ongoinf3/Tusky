@@ -96,12 +96,12 @@ class CachedTimelineViewModel @Inject constructor(
         .combine(translations) { pagingData, translations ->
             pagingData.map { timelineData ->
                 val translation = translations[timelineData.status?.serverId]
-                val viewData = timelineData.toViewData(
+                timelineData.toViewData(
                     isDetailed = false,
                     translation = translation
                 )
-                viewData.filter = shouldFilterStatus(viewData)
-                viewData
+            }.filter { statusViewData ->
+                !shouldHideStatus(statusViewData)
             }
         }
         .flowOn(Dispatchers.Default)
@@ -127,9 +127,10 @@ class CachedTimelineViewModel @Inject constructor(
         }
     }
 
-    override fun clearWarning(status: StatusViewData.Concrete) {
+    override fun changeFilter(filtered: Boolean, status: StatusViewData.Concrete) {
         viewModelScope.launch {
-            db.timelineStatusDao().clearWarning(accountId, status.actionableId)
+            println("changing filter: $filtered")
+            db.timelineStatusDao().changeFilter(accountId, status.actionableId, filtered)
         }
     }
 

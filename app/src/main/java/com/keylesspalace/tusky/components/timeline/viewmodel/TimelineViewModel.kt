@@ -160,7 +160,7 @@ abstract class TimelineViewModel(
 
     abstract fun fullReload()
 
-    abstract fun clearWarning(status: StatusViewData.Concrete)
+    abstract fun changeFilter(filtered: Boolean, status: StatusViewData.Concrete)
 
     /** Saves the user's reading position so it can be restored later */
     abstract fun saveReadingPosition(statusId: String)
@@ -168,19 +168,20 @@ abstract class TimelineViewModel(
     /** Triggered when currently displayed data must be reloaded. */
     protected abstract suspend fun invalidate()
 
-    protected fun shouldFilterStatus(statusViewData: StatusViewData): Filter? {
-        val status = statusViewData.asStatusOrNull()?.status ?: return null
+    protected fun shouldHideStatus(statusViewData: StatusViewData): Boolean {
+        val concrete = statusViewData.asStatusOrNull() ?: return false
+        val status = concrete.status
         return if (
             (status.isReply && filterRemoveReplies) ||
             (status.reblog != null && filterRemoveReblogs) ||
             (status.account.id == status.reblog?.account?.id && filterRemoveSelfReblogs)
         ) {
-            Filter(context = listOf(kind.toFilterKind()), action = Filter.Action.HIDE)
+            true
         } else if (status.actionableStatus.account.id == activeAccountFlow.value?.accountId) {
             // Mastodon filters don't apply for own posts
-            null
+            false
         } else {
-            status.actionableStatus.getApplicableFilter(this.kind.toFilterKind())
+            concrete.isFilterHide
         }
     }
 

@@ -115,7 +115,9 @@ class NotificationsViewModel @Inject constructor(
                     val translation = translations[notification.status?.serverId]
                     notification.toViewData(translation = translation)
                 }.filter { notificationViewData ->
-                    shouldFilterStatus(notificationViewData)?.action != Filter.Action.HIDE
+                    val x = !shouldHideStatus(notificationViewData)
+                    println("$x ${notificationViewData.asStatusOrNull()?.status?.content}")
+                    x
                 }
             }
     }
@@ -156,21 +158,19 @@ class NotificationsViewModel @Inject constructor(
         }
     }
 
-    private fun shouldFilterStatus(notificationViewData: NotificationViewData): Filter? {
+    private fun shouldHideStatus(notificationViewData: NotificationViewData): Boolean {
         return when ((notificationViewData as? NotificationViewData.Concrete)?.type) {
             Notification.Type.Mention, Notification.Type.Poll, Notification.Type.Status, Notification.Type.Update -> {
                 val account = activeAccountFlow.value
                 notificationViewData.statusViewData?.let { statusViewData ->
                     if (statusViewData.status.account.id == account?.accountId) {
-                        return null
+                        return false
                     }
-                    statusViewData.filter = statusViewData.actionable.getApplicableFilter(Filter.Kind.NOTIFICATIONS)
-                    return statusViewData.filter
+                    return statusViewData.isFilterHide
                 }
-                null
+                false
             }
-
-            else -> null
+            else -> false
         }
     }
 
@@ -263,9 +263,9 @@ class NotificationsViewModel @Inject constructor(
         }
     }
 
-    fun clearWarning(status: StatusViewData.Concrete) {
+    fun changeFilter(filtered: Boolean, status: StatusViewData.Concrete) {
         viewModelScope.launch {
-            db.timelineStatusDao().clearWarning(accountId, status.actionableId)
+            db.timelineStatusDao().changeFilter(accountId, status.actionableId, filtered)
         }
     }
 

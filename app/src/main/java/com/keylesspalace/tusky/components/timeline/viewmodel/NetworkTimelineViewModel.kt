@@ -22,6 +22,7 @@ import androidx.paging.ExperimentalPagingApi
 import androidx.paging.Pager
 import androidx.paging.PagingConfig
 import androidx.paging.cachedIn
+import androidx.paging.filter
 import at.connyduck.calladapter.networkresult.NetworkResult
 import at.connyduck.calladapter.networkresult.map
 import at.connyduck.calladapter.networkresult.onFailure
@@ -51,7 +52,9 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import java.io.IOException
 import javax.inject.Inject
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.asExecutor
 import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import retrofit2.HttpException
 import retrofit2.Response
@@ -93,6 +96,11 @@ class NetworkTimelineViewModel @Inject constructor(
         },
         remoteMediator = NetworkTimelineRemoteMediator(this)
     ).flow
+        .map { pagingData ->
+            pagingData.filter(Dispatchers.Default.asExecutor()) { statusViewData ->
+                !shouldHideStatus(statusViewData)
+            }
+        }
         .flowOn(Dispatchers.Default)
         .cachedIn(viewModelScope)
 
@@ -212,7 +220,7 @@ class NetworkTimelineViewModel @Inject constructor(
                         isShowingContent = status.shouldShowContent(activeAccount.alwaysShowSensitiveMedia, kind.toFilterKind()),
                         isExpanded = activeAccount.alwaysOpenSpoiler,
                         isCollapsed = true,
-                        filter = status.getApplicableFilter(kind.toFilterKind()),
+                        filterKind = kind.toFilterKind(),
                     )
                 }.toMutableList()
 
@@ -302,10 +310,8 @@ class NetworkTimelineViewModel @Inject constructor(
         currentSource?.invalidate()
     }
 
-    override fun clearWarning(status: StatusViewData.Concrete) {
-        updateStatusByActionableId(status.actionableId) {
-            it.copy(filtered = emptyList())
-        }
+    override fun changeFilter(filtered: Boolean, status: StatusViewData.Concrete) {
+        status.copy(filterActive = filtered).update()
     }
 
     override fun saveReadingPosition(statusId: String) {

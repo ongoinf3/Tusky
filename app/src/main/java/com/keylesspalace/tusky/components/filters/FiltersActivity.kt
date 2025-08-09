@@ -40,7 +40,6 @@ class FiltersActivity : BaseActivity(), FiltersListener {
         setContentView(binding.root)
         setSupportActionBar(binding.includedToolbar.toolbar)
         supportActionBar?.run {
-            // Back button
             setDisplayHomeAsUpEnabled(true)
             setDisplayShowHomeEnabled(true)
         }

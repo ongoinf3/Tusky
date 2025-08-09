@@ -140,7 +140,8 @@ class ViewThreadViewModel @AssistedInject constructor(
                     isDetailed = true,
                     // don't show "in reply to" over the post
                     repliedToAccount = null,
-                    translation = null
+                    translation = null,
+                    filterActive = true
                 )
             } else {
                 Log.d(TAG, "Loaded status from network")
@@ -170,10 +171,10 @@ class ViewThreadViewModel @AssistedInject constructor(
             val contextResult = contextCall.await()
 
             contextResult.fold({ statusContext ->
-                val ancestors = statusContext.ancestors
-                    .map { status -> status.toViewData() }
-                val descendants = statusContext.descendants
-                    .map { status -> status.toViewData() }
+                val ancestors =
+                    statusContext.ancestors.map { status -> status.toViewData() }.filter()
+                val descendants =
+                    statusContext.descendants.map { status -> status.toViewData() }.filter()
                 val statuses = ancestors + detailedStatus + descendants
 
                 _uiState.value = ThreadUiState.Success(
@@ -325,7 +326,7 @@ class ViewThreadViewModel @AssistedInject constructor(
                 isCollapsed = viewData.isCollapsed,
                 isDetailed = viewData.isDetailed,
                 translation = viewData.translation,
-                filter = viewData.filter,
+                filterKind = Filter.Kind.THREAD,
             )
         }
     }
@@ -430,6 +431,16 @@ class ViewThreadViewModel @AssistedInject constructor(
         return RevealButtonState.NO_BUTTON
     }
 
+    private fun List<StatusViewData.Concrete>.filter(): List<StatusViewData.Concrete> {
+        return filter { status ->
+            if (status.isDetailed || status.status.account.id == activeAccount.accountId) {
+                true
+            } else {
+                !status.isFilterHide
+            }
+        }
+    }
+    
     private fun Status.toViewData(isDetailed: Boolean = false): StatusViewData.Concrete {
         val oldStatus = _uiState.value.statusViewData()?.find {
             it.id == this.id
@@ -439,7 +450,7 @@ class ViewThreadViewModel @AssistedInject constructor(
             isExpanded = oldStatus?.isExpanded ?: alwaysOpenSpoiler,
             isCollapsed = oldStatus?.isCollapsed ?: !isDetailed,
             isDetailed = oldStatus?.isDetailed ?: isDetailed,
-            filter = oldStatus?.filter ?: actionableStatus.getApplicableFilter(Filter.Kind.THREAD),
+            filterKind = Filter.Kind.THREAD,
         )
     }
 
@@ -478,9 +489,11 @@ class ViewThreadViewModel @AssistedInject constructor(
         }
     }
 
-    fun clearWarning(viewData: StatusViewData.Concrete) {
-        updateStatus(viewData.id) { status ->
-            status.copy(filtered = emptyList())
+    fun changeFilter(filtered: Boolean, viewData: StatusViewData.Concrete) {
+        updateStatusViewData(viewData.id) { viewData ->
+            viewData.copy(
+                filterActive = filtered
+            )
         }
     }
 

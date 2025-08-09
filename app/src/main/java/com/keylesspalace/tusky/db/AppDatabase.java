@@ -79,7 +79,7 @@ import java.io.File;
         @AutoMigration(from = 68, to = 70), // added mastodonApiVersion to InstanceEntity,
         @AutoMigration(from = 70, to = 72, spec = AppDatabase.MIGRATION_70_72.class), // added vapidKey to InstanceEntity, removed push keys from AccountEntity
         @AutoMigration(from = 72, to = 74), // added mediaDescriptionLimit to InstanceEntity
-        @AutoMigration(from = 74, to = 76, spec = AppDatabase.MIGRATION_74_76.class), // removed filterV2Supported from InstanceEntity
+        @AutoMigration(from = 74, to = 76, spec = AppDatabase.MIGRATION_74_76.class), // removed filterV2Supported from InstanceEntity, added filterCleared to TimelineStatusEntity
     }
 )
 public abstract class AppDatabase extends RoomDatabase {
