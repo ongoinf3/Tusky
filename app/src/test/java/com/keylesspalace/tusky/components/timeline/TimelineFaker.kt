@@ -97,7 +97,8 @@ fun fakeStatusViewData(
     isExpanded = isExpanded,
     isShowingContent = isShowingContent,
     isCollapsed = isCollapsed,
-    isDetailed = isDetailed
+    isDetailed = isDetailed,
+    filterActive = true
 )
 
 fun fakeHomeTimelineData(
