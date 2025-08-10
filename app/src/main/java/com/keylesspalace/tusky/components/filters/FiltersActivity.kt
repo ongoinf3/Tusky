@@ -1,3 +1,18 @@
+/* Copyright 2025 Tusky Contributors
+ *
+ * This file is a part of Tusky.
+ *
+ * This program is free software; you can redistribute it and/or modify it under the terms of the
+ * GNU General Public License as published by the Free Software Foundation; either version 3 of the
+ * License, or (at your option) any later version.
+ *
+ * Tusky is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even
+ * the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU General
+ * Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License along with Tusky; if not,
+ * see <http://www.gnu.org/licenses>. */
+
 package com.keylesspalace.tusky.components.filters
 
 import android.content.Intent
@@ -47,6 +62,7 @@ import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.keylesspalace.tusky.BaseActivity
 import com.keylesspalace.tusky.R
@@ -55,6 +71,8 @@ import com.keylesspalace.tusky.ui.MessageViewMode
 import com.keylesspalace.tusky.ui.TuskyMessageView
 import com.keylesspalace.tusky.ui.TuskyPullToRefreshBox
 import com.keylesspalace.tusky.ui.TuskyTheme
+import com.keylesspalace.tusky.ui.primaryTextColor
+import com.keylesspalace.tusky.ui.tertiaryTextColor
 import com.keylesspalace.tusky.util.getRelativeTimeSpanString
 import com.keylesspalace.tusky.util.withSlideInAnimation
 import dagger.hilt.android.AndroidEntryPoint
@@ -88,17 +106,6 @@ class FiltersActivity : BaseActivity() {
         var showDeleteConfirmation by remember { mutableStateOf<Filter?>(null) }
 
         val snackbarHostState = remember { SnackbarHostState() }
-
-        val snackBarMessage = state.deletionError?.let { filterWithError ->
-            stringResource(R.string.error_deleting_filter, filterWithError.title)
-        }
-
-        LaunchedEffect(state.deletionError) {
-            if (snackBarMessage != null) {
-                snackbarHostState.showSnackbar(snackBarMessage)
-                viewModel.clearDeletionError()
-            }
-        }
 
         Scaffold(
             contentWindowInsets = WindowInsets(0, 0, 0, 0),
@@ -134,36 +141,6 @@ class FiltersActivity : BaseActivity() {
                 SnackbarHost(snackbarHostState)
             }
         ) { contentPadding ->
-            showDeleteConfirmation?.let { filterToDelete ->
-                AlertDialog(
-                    text = { Text(stringResource(R.string.dialog_delete_filter_text, filterToDelete.title)) },
-                    onDismissRequest = {
-                        showDeleteConfirmation = null
-                    },
-                    confirmButton = {
-                        TextButton(
-                            onClick = {
-                                viewModel.deleteFilter(filterToDelete)
-                                showDeleteConfirmation = null
-                            }
-                        ) {
-                            Text(stringResource(R.string.dialog_delete_filter_positive_action))
-                        }
-                    },
-                    dismissButton = {
-                        TextButton(
-                            onClick = {
-                                showDeleteConfirmation = null
-                            }
-                        ) {
-                            Text(stringResource(android.R.string.cancel))
-                        }
-                    },
-                    shape = RoundedCornerShape(16.dp),
-                    containerColor = colorScheme.background,
-                    tonalElevation = 6.dp
-                )
-            }
 
             TuskyPullToRefreshBox(
                 isRefreshing = state.loading,
@@ -210,6 +187,48 @@ class FiltersActivity : BaseActivity() {
                 }
             }
         }
+
+        val snackBarMessage = state.deletionError?.let { filterWithError ->
+            stringResource(R.string.error_deleting_filter, filterWithError.title)
+        }
+
+        LaunchedEffect(state.deletionError) {
+            if (snackBarMessage != null) {
+                snackbarHostState.showSnackbar(snackBarMessage)
+                viewModel.clearDeletionError()
+            }
+        }
+
+        showDeleteConfirmation?.let { filterToDelete ->
+            AlertDialog(
+                text = { Text(stringResource(R.string.dialog_delete_filter_text, filterToDelete.title)) },
+                onDismissRequest = {
+                    showDeleteConfirmation = null
+                },
+                confirmButton = {
+                    TextButton(
+                        onClick = {
+                            viewModel.deleteFilter(filterToDelete)
+                            showDeleteConfirmation = null
+                        }
+                    ) {
+                        Text(stringResource(R.string.dialog_delete_filter_positive_action))
+                    }
+                },
+                dismissButton = {
+                    TextButton(
+                        onClick = {
+                            showDeleteConfirmation = null
+                        }
+                    ) {
+                        Text(stringResource(android.R.string.cancel))
+                    }
+                },
+                shape = RoundedCornerShape(16.dp),
+                containerColor = colorScheme.background,
+                tonalElevation = 6.dp
+            )
+        }
     }
 
     @Composable
@@ -247,9 +266,15 @@ class FiltersActivity : BaseActivity() {
                     Text(
                         text = title,
                         fontWeight = FontWeight.Medium,
+                        color = colorScheme.primaryTextColor,
+                        fontSize = 16.sp
                     )
                     Spacer(Modifier.height(4.dp))
-                    Text(description)
+                    Text(
+                        text = description,
+                        color = colorScheme.tertiaryTextColor,
+                        fontSize = 14.sp
+                    )
                 }
                 Spacer(modifier = Modifier.width(8.dp))
                 IconButton(
