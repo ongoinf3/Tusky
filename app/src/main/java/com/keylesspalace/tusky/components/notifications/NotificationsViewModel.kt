@@ -115,9 +115,7 @@ class NotificationsViewModel @Inject constructor(
                     val translation = translations[notification.status?.serverId]
                     notification.toViewData(translation = translation)
                 }.filter { notificationViewData ->
-                    val x = !shouldHideStatus(notificationViewData)
-                    println("$x ${notificationViewData.asStatusOrNull()?.status?.content}")
-                    x
+                    !shouldHideStatus(notificationViewData)
                 }
             }
     }

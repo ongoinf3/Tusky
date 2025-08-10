@@ -129,7 +129,6 @@ class CachedTimelineViewModel @Inject constructor(
 
     override fun changeFilter(filtered: Boolean, status: StatusViewData.Concrete) {
         viewModelScope.launch {
-            println("changing filter: $filtered")
             db.timelineStatusDao().changeFilter(accountId, status.actionableId, filtered)
         }
     }

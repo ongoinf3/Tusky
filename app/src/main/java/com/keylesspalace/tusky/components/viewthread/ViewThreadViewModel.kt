@@ -440,7 +440,7 @@ class ViewThreadViewModel @AssistedInject constructor(
             }
         }
     }
-    
+
     private fun Status.toViewData(isDetailed: Boolean = false): StatusViewData.Concrete {
         val oldStatus = _uiState.value.statusViewData()?.find {
             it.id == this.id

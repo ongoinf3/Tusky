@@ -76,7 +76,7 @@ private val LightColorScheme = lightColorScheme(
 
 private val DarkColorScheme = darkColorScheme(
     primary = tuskyBlueLight,
-    onPrimary = tuskyGrey90,
+    onPrimary = tuskyGrey10,
     secondary = tuskyBlueLight,
     onSecondary = tuskyGrey90,
     surface = tuskyGrey30,
