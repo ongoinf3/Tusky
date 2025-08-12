@@ -368,7 +368,8 @@ class NotificationsViewModel @Inject constructor(
                                     tuskyAccountId = accountId,
                                     expanded = account.alwaysOpenSpoiler,
                                     contentShowing = account.alwaysShowSensitiveMedia || !status.sensitive,
-                                    contentCollapsed = true
+                                    contentCollapsed = true,
+                                    filterActive = true
                                 )
                             )
                         }

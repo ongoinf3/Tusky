@@ -355,7 +355,7 @@ class ViewThreadViewModelTest {
 
         setup {
             db.timelineAccountDao().insert(fakeAccount().toEntity(1))
-            db.timelineStatusDao().insert(fakeStatus(id = threadId).toEntity(1, expanded = true, contentShowing = true, contentCollapsed = false))
+            db.timelineStatusDao().insert(fakeStatus(id = threadId).toEntity(1, expanded = true, contentShowing = true, contentCollapsed = false, filterActive = true))
         }
 
         assertEquals(

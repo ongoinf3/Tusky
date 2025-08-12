@@ -122,7 +122,8 @@ fun fakeHomeTimelineData(
             tuskyAccountId = tuskyAccountId,
             expanded = expanded,
             contentShowing = false,
-            contentCollapsed = true
+            contentCollapsed = true,
+            filterActive = true
         ),
         account = mockedStatus.account.toEntity(
             tuskyAccountId = tuskyAccountId,

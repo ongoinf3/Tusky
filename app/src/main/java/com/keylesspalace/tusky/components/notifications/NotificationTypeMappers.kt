@@ -72,6 +72,7 @@ fun Notification.toViewData(
         isExpanded = isExpanded,
         isCollapsed = isCollapsed,
         filterKind = filterKind,
+        filterActive = true
     ),
     report = report,
     moderationWarning = moderationWarning,

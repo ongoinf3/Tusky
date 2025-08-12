@@ -77,12 +77,14 @@ class NetworkTimelineRemoteMediator(
                 val contentShowing = oldStatus?.isShowingContent ?: status.shouldShowContent(activeAccount.alwaysShowSensitiveMedia, viewModel.kind.toFilterKind())
                 val expanded = oldStatus?.isExpanded ?: activeAccount.alwaysOpenSpoiler
                 val contentCollapsed = oldStatus?.isCollapsed != false
+                val filterActive = oldStatus?.filterActive ?: true
 
                 status.toViewData(
                     isShowingContent = contentShowing,
                     isExpanded = expanded,
                     isCollapsed = contentCollapsed,
-                    filterKind = viewModel.kind.toFilterKind()
+                    filterKind = viewModel.kind.toFilterKind(),
+                    filterActive = filterActive
                 )
             }
 

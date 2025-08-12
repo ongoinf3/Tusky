@@ -205,6 +205,7 @@ class CachedTimelineViewModel @Inject constructor(
                                 expanded = account.alwaysOpenSpoiler,
                                 contentShowing = status.shouldShowContent(account.alwaysShowSensitiveMedia, kind.toFilterKind()),
                                 contentCollapsed = true,
+                                filterActive = true
                             )
                         )
                         timelineDao.insertHomeTimelineItem(

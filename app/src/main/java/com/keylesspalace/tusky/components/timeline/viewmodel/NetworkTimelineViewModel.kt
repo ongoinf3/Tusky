@@ -221,6 +221,7 @@ class NetworkTimelineViewModel @Inject constructor(
                         isExpanded = activeAccount.alwaysOpenSpoiler,
                         isCollapsed = true,
                         filterKind = kind.toFilterKind(),
+                        filterActive = true
                     )
                 }.toMutableList()
 

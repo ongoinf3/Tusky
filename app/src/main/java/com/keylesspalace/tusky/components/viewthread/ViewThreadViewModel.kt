@@ -327,6 +327,7 @@ class ViewThreadViewModel @AssistedInject constructor(
                 isDetailed = viewData.isDetailed,
                 translation = viewData.translation,
                 filterKind = Filter.Kind.THREAD,
+                filterActive = viewData.filterActive
             )
         }
     }
@@ -451,6 +452,7 @@ class ViewThreadViewModel @AssistedInject constructor(
             isCollapsed = oldStatus?.isCollapsed ?: !isDetailed,
             isDetailed = oldStatus?.isDetailed ?: isDetailed,
             filterKind = Filter.Kind.THREAD,
+            filterActive = oldStatus?.filterActive ?: true
         )
     }
 

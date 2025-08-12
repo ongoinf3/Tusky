@@ -74,7 +74,8 @@ fun Status.toEntity(
     tuskyAccountId: Long,
     expanded: Boolean,
     contentShowing: Boolean,
-    contentCollapsed: Boolean
+    contentCollapsed: Boolean,
+    filterActive: Boolean
 ) = TimelineStatusEntity(
     serverId = id,
     url = actionableStatus.url,
@@ -108,7 +109,7 @@ fun Status.toEntity(
     repliesCount = actionableStatus.repliesCount,
     language = actionableStatus.language,
     filtered = actionableStatus.filtered.orEmpty(),
-    filterActive = true
+    filterActive = filterActive
 )
 
 fun TimelineStatusEntity.toStatus(

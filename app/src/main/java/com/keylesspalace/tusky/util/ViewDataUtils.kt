@@ -50,6 +50,7 @@ fun Status.toViewData(
     isDetailed: Boolean = false,
     filterKind: Filter.Kind,
     translation: TranslationViewData? = null,
+    filterActive: Boolean
 ) = StatusViewData.Concrete(
     status = this,
     isShowingContent = isShowingContent,
@@ -58,7 +59,7 @@ fun Status.toViewData(
     isDetailed = isDetailed,
     translation = translation,
     filter = this.getApplicableFilter(filterKind),
-    filterActive = true
+    filterActive = filterActive
 )
 
 fun List<TrendingTag>.toViewData(): List<TrendingViewData.Tag> {
