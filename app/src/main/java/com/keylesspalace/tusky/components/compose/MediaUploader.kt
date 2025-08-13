@@ -321,6 +321,9 @@ class MediaUploader @Inject constructor(
 
     private fun shouldResizeMedia(media: QueuedMedia, instanceInfo: InstanceInfo): Boolean {
         return media.type == QueuedMedia.Type.IMAGE &&
-            (media.mediaSize > instanceInfo.imageSizeLimit || getImageSquarePixels(context.contentResolver, media.uri) > instanceInfo.imageMatrixLimit)
+            (
+                media.mediaSize > instanceInfo.imageSizeLimit ||
+                    getImageSquarePixels(context.contentResolver, media.uri) > instanceInfo.imageMatrixLimit
+                )
     }
 }
