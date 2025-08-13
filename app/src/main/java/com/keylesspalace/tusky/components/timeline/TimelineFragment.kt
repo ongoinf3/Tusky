@@ -538,7 +538,8 @@ class TimelineFragment :
     }
 
     override fun onViewTag(tag: String) {
-        if (viewModel.kind == TimelineViewModel.Kind.TAG && viewModel.tags.size == 1 &&
+        if (viewModel.kind == TimelineViewModel.Kind.TAG &&
+            viewModel.tags.size == 1 &&
             viewModel.tags.contains(tag)
         ) {
             // If already viewing a tag page, then ignore any request to view that tag again.
