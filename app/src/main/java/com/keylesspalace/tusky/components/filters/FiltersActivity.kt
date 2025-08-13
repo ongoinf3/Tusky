@@ -21,6 +21,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -28,6 +29,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsBottomHeight
@@ -126,14 +128,18 @@ class FiltersActivity : BaseActivity() {
             },
             floatingActionButton = {
                 if (state.error == null && !(state.loading && state.filters.isEmpty())) {
-                    FloatingActionButton(
-                        onClick = ::launchEditFilterActivity,
-                        containerColor = colorScheme.primary
+                    Box(
+                        modifier = Modifier.safeDrawingPadding()
                     ) {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_add_24dp),
-                            contentDescription = stringResource(R.string.filter_addition_title)
-                        )
+                        FloatingActionButton(
+                            onClick = ::launchEditFilterActivity,
+                            containerColor = colorScheme.primary
+                        ) {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_add_24dp),
+                                contentDescription = stringResource(R.string.filter_addition_title)
+                            )
+                        }
                     }
                 }
             },
