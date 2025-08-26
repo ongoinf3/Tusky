@@ -80,8 +80,8 @@ fun TuskyMessageView(
 fun TuskyMessageView(
     message: String,
     mode: MessageViewMode,
-    onRetry: (() -> Unit)?,
     modifier: Modifier = Modifier,
+    onRetry: (() -> Unit)? = null,
 ) {
     val image = when (mode) {
         MessageViewMode.EMPTY -> R.drawable.elephant_friend_empty
@@ -102,6 +102,7 @@ fun TuskyMessageView(
             text = message,
             fontSize = 16.sp,
             textAlign = TextAlign.Center,
+            color = tuskyColors.primaryTextColor,
             modifier = Modifier.padding(
                 start = 16.dp,
                 top = 16.dp,

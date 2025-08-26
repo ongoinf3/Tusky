@@ -957,4 +957,23 @@
 
     <string name="filter_context_home">Home and Lists</string>
 
+    <plurals name="minutes">
+        <item quantity="one">%1$d minute</item>
+        <item quantity="other">%1$d minutes</item>
+    </plurals>
+    <plurals name="hours">
+        <item quantity="one">%1$d hour</item>
+        <item quantity="other">%1$d hours</item>
+    </plurals>
+    <plurals name="days">
+        <item quantity="one">%1$d day</item>
+        <item quantity="other">%1$d days</item>
+    </plurals>
+
+    <!-- text shown above a scheduled post to indicate it is a reply -->
+    <string name="scheduled_post_reply">Reply</string>
+
+    <string name="scheduled_posts_not_supported">Your server %1$s does not support scheduled posts</string>
+
+    <string name="scheduled_post_deletion_error">Failed to delete scheduled post.</string>
 </resources>
