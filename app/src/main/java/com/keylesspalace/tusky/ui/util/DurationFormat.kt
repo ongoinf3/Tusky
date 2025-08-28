@@ -18,25 +18,33 @@ package com.keylesspalace.tusky.ui.util
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.pluralStringResource
 import com.keylesspalace.tusky.R
+import java.text.NumberFormat
+
+private val numberFormat = NumberFormat.getNumberInstance()
 
 @Composable
 fun Int.formatDuration() = buildString {
     val days = div(SECONDS_PER_DAY)
     val hours = mod(SECONDS_PER_DAY).div(SECONDS_PER_HOUR)
     val minutes = mod(SECONDS_PER_DAY).mod(SECONDS_PER_HOUR).div(SECONDS_PER_MINUTE)
+    val seconds = mod(SECONDS_PER_DAY).mod(SECONDS_PER_HOUR).mod(SECONDS_PER_MINUTE)
 
     if (days != 0) {
-        append(pluralStringResource(R.plurals.days, days, days))
+        append(pluralStringResource(R.plurals.days, days, numberFormat.format(days)))
         append(" ")
     }
     if (hours != 0) {
-        append(pluralStringResource(R.plurals.hours, hours, hours))
+        append(pluralStringResource(R.plurals.hours, hours, numberFormat.format(hours)))
+        append(" ")
     }
     if (minutes != 0) {
-        append(pluralStringResource(R.plurals.minutes, minutes, minutes))
+        append(pluralStringResource(R.plurals.minutes, minutes, numberFormat.format(minutes)))
+        append(" ")
     }
-    trim()
-}
+    if (seconds != 0) {
+        append(pluralStringResource(R.plurals.seconds, seconds, numberFormat.format(seconds)))
+    }
+}.trim()
 
 private const val SECONDS_PER_MINUTE = 60
 private const val SECONDS_PER_HOUR = 60 * 60

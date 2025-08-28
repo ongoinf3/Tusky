@@ -34,6 +34,7 @@ class StringOrBooleanAdapter private constructor() : JsonAdapter<Boolean>() {
     override fun fromJson(reader: JsonReader): Boolean? {
         return try {
             when (reader.peek()) {
+                JsonReader.Token.NULL -> reader.nextNull()
                 JsonReader.Token.BOOLEAN -> reader.nextBoolean()
                 JsonReader.Token.STRING -> reader.nextString().toBoolean()
                 else -> {
