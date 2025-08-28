@@ -82,7 +82,6 @@ import androidx.paging.compose.itemKey
 import com.keylesspalace.tusky.BaseActivity
 import com.keylesspalace.tusky.R
 import com.keylesspalace.tusky.ViewMediaActivity
-import com.keylesspalace.tusky.appstore.EventHub
 import com.keylesspalace.tusky.components.compose.ComposeActivity
 import com.keylesspalace.tusky.components.compose.view.ComposeScheduleView.Companion.formatDate
 import com.keylesspalace.tusky.entity.Status
@@ -104,15 +103,11 @@ import dagger.hilt.android.AndroidEntryPoint
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
-import javax.inject.Inject
 import kotlinx.coroutines.launch
 import retrofit2.HttpException
 
 @AndroidEntryPoint
 class ScheduledStatusActivity : BaseActivity() {
-
-    @Inject
-    lateinit var eventHub: EventHub
 
     private val viewModel: ScheduledStatusViewModel by viewModels()
 

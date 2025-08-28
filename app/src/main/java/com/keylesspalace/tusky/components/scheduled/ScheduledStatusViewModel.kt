@@ -23,41 +23,52 @@ import androidx.paging.Pager
 import androidx.paging.PagingConfig
 import androidx.paging.cachedIn
 import at.connyduck.calladapter.networkresult.fold
+import com.keylesspalace.tusky.appstore.EventHub
+import com.keylesspalace.tusky.appstore.StatusScheduledEvent
 import com.keylesspalace.tusky.db.AccountManager
 import com.keylesspalace.tusky.network.MastodonApi
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 @HiltViewModel
 class ScheduledStatusViewModel @Inject constructor(
     private val mastodonApi: MastodonApi,
+    private val eventHub: EventHub,
     accountManager: AccountManager
 ) : ViewModel() {
+
+    private val refreshTrigger = MutableStateFlow(0)
 
     private var currentPagingSource: ScheduledStatusPagingSource? = null
 
     val scheduledStatuses: MutableList<ScheduledStatusViewData> = mutableListOf()
     var nextKey: String? = null
 
-    @OptIn(ExperimentalPagingApi::class)
-    val data = Pager(
-        config = PagingConfig(
-            pageSize = 20,
-            initialLoadSize = 20
-        ),
-        pagingSourceFactory = {
-            ScheduledStatusPagingSource(this).also { newPagingSource ->
-                this.currentPagingSource = newPagingSource
-            }
-        },
-        remoteMediator = ScheduledStatusRemoteMediator(mastodonApi, accountManager, this)
-    ).flow
-        .cachedIn(viewModelScope)
+    @OptIn(ExperimentalPagingApi::class, ExperimentalCoroutinesApi::class)
+    val data = refreshTrigger.flatMapLatest {
+        Pager(
+            config = PagingConfig(
+                pageSize = 20,
+                initialLoadSize = 20
+            ),
+            pagingSourceFactory = {
+                ScheduledStatusPagingSource(this).also { newPagingSource ->
+                    this.currentPagingSource = newPagingSource
+                }
+            },
+            remoteMediator = ScheduledStatusRemoteMediator(mastodonApi, accountManager, this)
+        ).flow
+            .cachedIn(viewModelScope)
+    }
 
     private val _error = MutableSharedFlow<Throwable>(
         replay = 0,
@@ -65,6 +76,16 @@ class ScheduledStatusViewModel @Inject constructor(
         onBufferOverflow = BufferOverflow.DROP_OLDEST
     )
     val error: SharedFlow<Throwable> = _error.asSharedFlow()
+
+    init {
+        viewModelScope.launch {
+            eventHub.events.collect { event ->
+                if (event is StatusScheduledEvent) {
+                    refreshTrigger.update { it + 1 }
+                }
+            }
+        }
+    }
 
     fun invalidate() {
         currentPagingSource?.invalidate()
