@@ -53,6 +53,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme.colorScheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
@@ -73,6 +74,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.Hyphens
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -385,7 +387,8 @@ class ScheduledStatusActivity : BaseActivity() {
                         color = tuskyColors.primaryTextColor,
                         fontSize = 16.sp,
                         overflow = TextOverflow.Clip,
-                        maxLines = if (!status.hasLongText || status.overflowVisible) Int.MAX_VALUE else 4,
+                        maxLines = if (!status.hasLongText || status.overflowVisible) Int.MAX_VALUE else 10,
+                        style = LocalTextStyle.current.copy(hyphens = Hyphens.Auto),
                         modifier = Modifier.padding(top = 8.dp, start = 16.dp, end = 16.dp)
                     )
                     if (status.hasLongText && !status.overflowVisible) {
