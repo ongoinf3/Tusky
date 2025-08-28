@@ -26,6 +26,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -140,7 +141,10 @@ class ScheduledStatusActivity : BaseActivity() {
                     title = {
                         Text(
                             text = stringResource(R.string.title_scheduled_posts),
-                            modifier = Modifier.clickable {
+                            modifier = Modifier.clickable(
+                                interactionSource = remember { MutableInteractionSource() },
+                                indication = null
+                            ) {
                                 coroutineScope.launch {
                                     listState.scrollToItem(0)
                                 }
@@ -330,12 +334,12 @@ class ScheduledStatusActivity : BaseActivity() {
         Column(
             modifier = modifier
         ) {
-            Spacer(modifier = Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(4.dp))
 
             if (status.inReplyToId != null) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.padding(horizontal = 16.dp),
+                    modifier = Modifier.padding(top = 8.dp, start = 16.dp, end = 16.dp),
                 ) {
                     Icon(
                         painter = painterResource(R.drawable.ic_reply_18dp),
@@ -349,7 +353,6 @@ class ScheduledStatusActivity : BaseActivity() {
                         fontSize = 16.sp,
                     )
                 }
-                Spacer(modifier = Modifier.height(4.dp))
             }
 
             if (!status.spoilerText.isNullOrBlank()) {
@@ -357,7 +360,7 @@ class ScheduledStatusActivity : BaseActivity() {
                     text = status.spoilerText,
                     color = tuskyColors.primaryTextColor,
                     fontSize = 16.sp,
-                    modifier = Modifier.padding(horizontal = 16.dp),
+                    modifier = Modifier.padding(top = 8.dp, start = 16.dp, end = 16.dp)
                 )
                 TuskyOutlinedButton(
                     text = if (status.spoilerExpanded) {
@@ -449,29 +452,13 @@ class ScheduledStatusActivity : BaseActivity() {
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                val iconRes = when (status.visibility) {
-                    Status.Visibility.PUBLIC -> R.drawable.ic_public_24dp
-                    Status.Visibility.PRIVATE -> R.drawable.ic_lock_24dp
-                    Status.Visibility.DIRECT -> R.drawable.ic_mail_24dp
-                    Status.Visibility.UNLISTED -> R.drawable.ic_lock_open_24dp
-                    else -> R.drawable.ic_lock_open_24dp
-                }
-
-                val textRes = when (status.visibility) {
-                    Status.Visibility.PUBLIC -> R.string.post_privacy_public
-                    Status.Visibility.PRIVATE -> R.string.post_privacy_followers_only
-                    Status.Visibility.DIRECT -> R.string.post_privacy_direct
-                    Status.Visibility.UNLISTED -> R.string.post_privacy_unlisted
-                    else -> R.string.post_privacy_unlisted
-                }
-
                 Badge(status.scheduledAt.format(), R.drawable.ic_schedule_24dp)
-                Badge(stringResource(textRes), iconRes)
+                Badge(stringResource(status.visibility.text()), status.visibility.icon())
 
                 Badge(status.language.uppercase())
             }
             Row(
-                Modifier.padding(top = 12.dp, start = 16.dp, end = 16.dp, bottom = 16.dp),
+                modifier = Modifier.padding(top = 12.dp, start = 16.dp, end = 16.dp, bottom = 16.dp),
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 TuskyOutlinedButton(
@@ -518,6 +505,22 @@ class ScheduledStatusActivity : BaseActivity() {
                 color = colorScheme.primary
             )
         }
+    }
+
+    private fun Status.Visibility.icon() = when (this) {
+        Status.Visibility.PUBLIC -> R.drawable.ic_public_24dp
+        Status.Visibility.PRIVATE -> R.drawable.ic_lock_24dp
+        Status.Visibility.DIRECT -> R.drawable.ic_mail_24dp
+        Status.Visibility.UNLISTED -> R.drawable.ic_lock_open_24dp
+        else -> R.drawable.ic_lock_open_24dp
+    }
+
+    private fun Status.Visibility.text() = when (this) {
+        Status.Visibility.PUBLIC -> R.string.post_privacy_public
+        Status.Visibility.PRIVATE -> R.string.post_privacy_followers_only
+        Status.Visibility.DIRECT -> R.string.post_privacy_direct
+        Status.Visibility.UNLISTED -> R.string.post_privacy_unlisted
+        else -> R.string.post_privacy_unlisted
     }
 
     private fun Date.format(): String {
