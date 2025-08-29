@@ -16,6 +16,7 @@
 package com.keylesspalace.tusky.ui.util
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.res.pluralStringResource
 import com.keylesspalace.tusky.R
 import java.text.NumberFormat
@@ -23,6 +24,7 @@ import java.text.NumberFormat
 private val numberFormat = NumberFormat.getNumberInstance()
 
 @Composable
+@ReadOnlyComposable
 fun Int.formatDuration() = buildString {
     val days = div(SECONDS_PER_DAY)
     val hours = mod(SECONDS_PER_DAY).div(SECONDS_PER_HOUR)

@@ -79,6 +79,7 @@ data class Attachment(
      */
     @JsonClass(generateAdapter = true)
     @Parcelize
+    @Stable
     data class Focus(
         val x: Float?,
         val y: Float?
@@ -91,6 +92,7 @@ data class Attachment(
      */
     @JsonClass(generateAdapter = true)
     @Parcelize
+    @Stable
     data class Size(
         val width: Int = 0,
         val height: Int = 0,
