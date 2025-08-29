@@ -15,6 +15,8 @@
 
 package com.keylesspalace.tusky.ui.statuscomponents
 
+import android.content.res.Configuration.UI_MODE_NIGHT_YES
+import android.content.res.Configuration.UI_MODE_TYPE_NORMAL
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -50,11 +52,13 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import com.keylesspalace.tusky.R
 import com.keylesspalace.tusky.entity.Attachment
+import com.keylesspalace.tusky.ui.TuskyPreviewTheme
 import com.keylesspalace.tusky.ui.tuskyColors
 import com.keylesspalace.tusky.util.BlurHashDecoder
 import com.keylesspalace.tusky.util.getFormattedDescription
@@ -115,11 +119,11 @@ private fun AttachmentPreviewGrid(
                 showMedia = showMedia,
                 showBlurhash = showBlurhash,
                 modifier = Modifier
-                    .aspectRatio(attachment.aspectRatio())
+                    .aspectRatio(attachment.limitedAspectRatio())
             )
         } else if (attachments.size == 2) {
-            val aspect1 = attachments[0].aspectRatio()
-            val aspect2 = attachments[1].aspectRatio()
+            val aspect1 = attachments[0].limitedAspectRatio()
+            val aspect2 = attachments[1].limitedAspectRatio()
             if (aspect1 * aspect2 > 1) {
                 // show above each other
                 Column(
@@ -151,7 +155,9 @@ private fun AttachmentPreviewGrid(
                         onOpenAttachment = { onOpenAttachment(0) },
                         showMedia = showMedia,
                         showBlurhash = showBlurhash,
-                        modifier = Modifier.weight(1f).aspectRatio(aspect1.coerceAtLeast(0.6f))
+                        modifier = Modifier
+                            .weight(1f)
+                            .aspectRatio(aspect1.coerceAtLeast(0.6f))
                     )
                     MediaItem(
                         attachment = attachments[1],
@@ -163,8 +169,8 @@ private fun AttachmentPreviewGrid(
                 }
             }
         } else if (attachments.size == 3) {
-            val aspect0 = attachments[0].aspectRatio()
-            val aspect1 = attachments[1].aspectRatio()
+            val aspect0 = attachments[0].limitedAspectRatio()
+            val aspect1 = attachments[1].limitedAspectRatio()
             if (aspect0 >= 1) {
                 // |     1     |
                 // -------------
@@ -191,14 +197,18 @@ private fun AttachmentPreviewGrid(
                             onOpenAttachment = { onOpenAttachment(1) },
                             showMedia = showMedia,
                             showBlurhash = showBlurhash,
-                            modifier = Modifier.weight(1f).aspectRatio(aspectRatio)
+                            modifier = Modifier
+                                .weight(1f)
+                                .aspectRatio(aspectRatio)
                         )
                         MediaItem(
                             attachment = attachments[2],
                             onOpenAttachment = { onOpenAttachment(2) },
                             showMedia = showMedia,
                             showBlurhash = showBlurhash,
-                            modifier = Modifier.weight(1f).aspectRatio(aspectRatio)
+                            modifier = Modifier
+                                .weight(1f)
+                                .aspectRatio(aspectRatio)
                         )
                     }
                 }
@@ -216,7 +226,9 @@ private fun AttachmentPreviewGrid(
                         onOpenAttachment = { onOpenAttachment(0) },
                         showMedia = showMedia,
                         showBlurhash = showBlurhash,
-                        modifier = Modifier.weight(1f).aspectRatio(aspect0)
+                        modifier = Modifier
+                            .weight(1f)
+                            .aspectRatio(aspect0)
                     )
 
                     Column(
@@ -250,20 +262,24 @@ private fun AttachmentPreviewGrid(
                     modifier = Modifier.height(IntrinsicSize.Max)
                 ) {
                     // first image defines the aspect for both
-                    val aspectRatio = attachments[0].aspectRatio().coerceIn(0.75f, 1.6f)
+                    val aspectRatio = attachments[0].limitedAspectRatio().coerceIn(0.75f, 1.6f)
                     MediaItem(
                         attachment = attachments[0],
                         onOpenAttachment = { onOpenAttachment(0) },
                         showMedia = showMedia,
                         showBlurhash = showBlurhash,
-                        modifier = Modifier.weight(1f).aspectRatio(aspectRatio)
+                        modifier = Modifier
+                            .weight(1f)
+                            .aspectRatio(aspectRatio)
                     )
                     MediaItem(
                         attachment = attachments[1],
                         onOpenAttachment = { onOpenAttachment(1) },
                         showMedia = showMedia,
                         showBlurhash = showBlurhash,
-                        modifier = Modifier.weight(1f).aspectRatio(aspectRatio)
+                        modifier = Modifier
+                            .weight(1f)
+                            .aspectRatio(aspectRatio)
                     )
                 }
                 Row(
@@ -271,13 +287,15 @@ private fun AttachmentPreviewGrid(
                     modifier = Modifier.height(IntrinsicSize.Max)
                 ) {
                     // first image defines the aspect for both
-                    val aspectRatio = attachments[2].aspectRatio().coerceIn(0.75f, 1.6f)
+                    val aspectRatio = attachments[2].limitedAspectRatio().coerceIn(0.75f, 1.6f)
                     MediaItem(
                         attachment = attachments[2],
                         onOpenAttachment = { onOpenAttachment(2) },
                         showMedia = showMedia,
                         showBlurhash = showBlurhash,
-                        modifier = Modifier.weight(1f).aspectRatio(aspectRatio)
+                        modifier = Modifier
+                            .weight(1f)
+                            .aspectRatio(aspectRatio)
                     )
                     MediaItem(
                         attachment = attachments[3],
@@ -285,7 +303,9 @@ private fun AttachmentPreviewGrid(
                         showMedia = showMedia,
                         showBlurhash = showBlurhash,
                         additionalCount = attachments.size - 4,
-                        modifier = Modifier.weight(1f).aspectRatio(aspectRatio)
+                        modifier = Modifier
+                            .weight(1f)
+                            .aspectRatio(aspectRatio)
                     )
                 }
             }
@@ -358,9 +378,9 @@ private fun MediaItem(
                 if (showBlurhash && attachment.blurhash != null) {
                     // Render blurhashes in similar aspect ratio as the preview image.
                     // Otherwise they might get cropped differently and look very differently.
-                    val aspectRatio = attachment.aspectRatio1()
-                    val height = sqrt(64 / aspectRatio).roundToInt().coerceIn(2, 128)
-                    val width = (height * aspectRatio).roundToInt().coerceIn(2, 128)
+                    val aspectRatio = attachment.aspectRatio()
+                    val height = sqrt(128 / aspectRatio).roundToInt().coerceIn(16, 256)
+                    val width = (height * aspectRatio).roundToInt().coerceIn(16, 256)
                     BlurHashDecoder.decode(attachment.blurhash, width, height, 1f)?.let { blurhashBitmap ->
                         BitmapPainter(blurhashBitmap.asImageBitmap())
                     } ?: ColorPainter(backgroundAccent)
@@ -388,13 +408,15 @@ private fun MediaItem(
                     },
                     tint = tuskyColors.tertiaryTextColor,
                     contentDescription = attachment.description ?: stringResource(R.string.description_post_media_no_description_placeholder),
-                    modifier = Modifier.fillMaxSize()
+                    modifier = Modifier
+                        .fillMaxSize()
                         .background(backgroundAccent)
                         .padding(16.dp)
                 )
             } else {
                 Box(
-                    modifier = Modifier.fillMaxSize()
+                    modifier = Modifier
+                        .fillMaxSize()
                         .background(backgroundAccent)
                 )
             }
@@ -509,16 +531,131 @@ private fun Attachment.Focus?.asAlignment(): Alignment {
     }
 }
 
-private fun Attachment.aspectRatio1(): Float {
+private fun Attachment.aspectRatio(): Float {
     val size = (meta?.small ?: meta?.original) ?: return 1.7778f
     if (size.aspect > 0) return size.aspect
     if (size.width == 0 || size.height == 0) return 1.7778f
     return (size.width.toFloat() / size.height)
 }
 
-private fun Attachment.aspectRatio(): Float {
-    val size = (meta?.small ?: meta?.original) ?: return 1.7778f
-    if (size.aspect > 0) return size.aspect.coerceIn(0.5f, 2.0f)
-    if (size.width == 0 || size.height == 0) return 1.7778f
-    return (size.width.toFloat() / size.height).coerceIn(0.5f, 2.0f)
+private fun Attachment.limitedAspectRatio(): Float {
+    return aspectRatio().coerceIn(0.5f, 2.0f)
+}
+
+@Preview(name = "Light", heightDp = 1500)
+@Preview(name = "Dark", uiMode = UI_MODE_NIGHT_YES or UI_MODE_TYPE_NORMAL, heightDp = 1500)
+@Composable
+fun MediaAttachmentsPreview() {
+    val fourAttachments = listOf(
+        Attachment(
+            id = "1",
+            url = "https://example.com/1",
+            previewUrl = "https://example.com/preview/1",
+            type = Attachment.Type.IMAGE,
+            description = "description 1",
+            blurhash = "U8EC~$^REK-:~Tt6Rjxv9FWYxbRlr{s=oxMz"
+        ),
+        Attachment(
+            id = "2",
+            url = "https://example.com/2",
+            previewUrl = null,
+            meta = Attachment.MetaData(
+                original = Attachment.Size(
+                    duration = 123f
+                )
+            ),
+            type = Attachment.Type.AUDIO,
+            description = "description 2",
+            blurhash = "U~Kd[4p#_%mN%MkQv~j1fQfQfQfQ%MkQv~j1"
+        ),
+        Attachment(
+            id = "3",
+            url = "https://example.com/3",
+            previewUrl = "https://example.com/preview/3",
+            type = Attachment.Type.IMAGE,
+            meta = Attachment.MetaData(
+                original = Attachment.Size(
+                    width = 3527,
+                    height = 2351,
+                    aspect = 1.5002127f
+                )
+            ),
+            description = null,
+            blurhash = "UDEfoh0L.3xupB%Kt6oIxmxZRWR\$t2t6R-n*"
+        ),
+        Attachment(
+            id = "4",
+            url = "https://example.com/4",
+            previewUrl = "https://example.com/preview/4",
+            type = Attachment.Type.IMAGE,
+            meta = Attachment.MetaData(
+                original = Attachment.Size(
+                    width = 2352,
+                    height = 3527,
+                    aspect = 0.6668557f
+                )
+            ),
+            description = "description 4",
+            blurhash = "UBB#%BxsI:%GxtWFj?WE0gf%-UIuNZV[tMbY"
+        )
+    )
+
+    TuskyPreviewTheme {
+        Column(
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier
+                .background(colorScheme.background)
+                .padding(8.dp)
+        ) {
+            MediaAttachments(
+                attachments = fourAttachments.take(1),
+                onOpenAttachment = { },
+                onMediaHiddenChanged = { },
+                sensitive = false,
+                showMedia = true,
+                downloadPreviews = true,
+                showBlurhash = true,
+            )
+
+            MediaAttachments(
+                attachments = fourAttachments.take(2),
+                onOpenAttachment = { },
+                onMediaHiddenChanged = { },
+                sensitive = true,
+                showMedia = false,
+                downloadPreviews = true,
+                showBlurhash = true,
+            )
+
+            MediaAttachments(
+                attachments = fourAttachments.take(3),
+                onOpenAttachment = { },
+                onMediaHiddenChanged = { },
+                sensitive = false,
+                showMedia = true,
+                downloadPreviews = true,
+                showBlurhash = false,
+            )
+
+            MediaAttachments(
+                attachments = fourAttachments,
+                onOpenAttachment = { },
+                onMediaHiddenChanged = { },
+                sensitive = false,
+                showMedia = true,
+                downloadPreviews = true,
+                showBlurhash = true,
+            )
+
+            MediaAttachments(
+                attachments = fourAttachments,
+                onOpenAttachment = { },
+                onMediaHiddenChanged = { },
+                sensitive = false,
+                showMedia = true,
+                downloadPreviews = false,
+                showBlurhash = true,
+            )
+        }
+    }
 }

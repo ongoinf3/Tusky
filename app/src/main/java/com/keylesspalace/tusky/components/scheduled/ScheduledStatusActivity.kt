@@ -76,6 +76,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.Hyphens
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -87,12 +88,14 @@ import com.keylesspalace.tusky.R
 import com.keylesspalace.tusky.ViewMediaActivity
 import com.keylesspalace.tusky.components.compose.ComposeActivity
 import com.keylesspalace.tusky.components.compose.view.ComposeScheduleView.Companion.formatDate
+import com.keylesspalace.tusky.entity.Attachment
 import com.keylesspalace.tusky.entity.Status
 import com.keylesspalace.tusky.ui.MessageViewMode
 import com.keylesspalace.tusky.ui.TuskyButton
 import com.keylesspalace.tusky.ui.TuskyButtonSize
 import com.keylesspalace.tusky.ui.TuskyMessageView
 import com.keylesspalace.tusky.ui.TuskyOutlinedButton
+import com.keylesspalace.tusky.ui.TuskyPreviewTheme
 import com.keylesspalace.tusky.ui.TuskyPullToRefreshBox
 import com.keylesspalace.tusky.ui.TuskyTextButton
 import com.keylesspalace.tusky.ui.TuskyTheme
@@ -552,5 +555,39 @@ class ScheduledStatusActivity : BaseActivity() {
 
     companion object {
         fun newIntent(context: Context) = Intent(context, ScheduledStatusActivity::class.java)
+    }
+
+    @PreviewLightDark
+    @Composable
+    fun PreviewScheduledStatus() {
+        TuskyPreviewTheme {
+            ScheduledStatus(
+                status = ScheduledStatusViewData(
+                    id = "0",
+                    scheduledAt = Date(1756467793000),
+                    text = "This is a scheduled status",
+                    spoilerText = "Some spoiler Text",
+                    visibility = Status.Visibility.PUBLIC,
+                    sensitive = false,
+                    inReplyToId = "X",
+                    language = "EN",
+                    attachments = listOf(
+                        Attachment(
+                            id = "1",
+                            url = "https://example.com/1",
+                            previewUrl = "https://example.com/preview/1",
+                            type = Attachment.Type.IMAGE,
+                            description = "description 1"
+                        )
+                    ),
+                    poll = null,
+                    spoilerExpanded = true,
+                    overflowVisible = true,
+                    mediaVisible = true,
+                ),
+                Modifier.background(colorScheme.background),
+                onDelete = {}
+            )
+        }
     }
 }
