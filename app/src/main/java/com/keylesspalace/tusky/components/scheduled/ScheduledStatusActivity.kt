@@ -74,6 +74,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.Hyphens
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewLightDark
@@ -344,7 +345,9 @@ class ScheduledStatusActivity : BaseActivity() {
             if (status.inReplyToId != null) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.padding(top = 8.dp, start = 16.dp, end = 16.dp),
+                    modifier = Modifier
+                        .padding(top = 8.dp, start = 16.dp, end = 16.dp)
+                        .semantics(mergeDescendants = true) { },
                 ) {
                     Icon(
                         painter = painterResource(R.drawable.ic_reply_18dp),
@@ -377,7 +380,7 @@ class ScheduledStatusActivity : BaseActivity() {
                     size = TuskyButtonSize.Small,
                     modifier = Modifier
                         .padding(top = 8.dp, start = 16.dp, end = 16.dp)
-                        .widthIn(min = 150.dp),
+                        .widthIn(min = 150.dp)
                 )
             }
 
@@ -495,6 +498,7 @@ class ScheduledStatusActivity : BaseActivity() {
                     RoundedCornerShape(6.dp)
                 )
                 .padding(start = 8.dp, end = 8.dp, top = 4.dp, bottom = 4.dp)
+                .semantics(mergeDescendants = true) { }
         ) {
             drawable?.let { drawableRes ->
                 Icon(
