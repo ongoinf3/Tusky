@@ -16,6 +16,7 @@
 package com.keylesspalace.tusky.components.compose
 
 import android.Manifest
+import android.annotation.SuppressLint
 import android.content.ClipData
 import android.content.Context
 import android.content.Intent
@@ -26,6 +27,7 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.os.Parcelable
+import android.os.ext.SdkExtensions.getExtensionVersion
 import android.provider.MediaStore
 import android.text.Spanned
 import android.text.style.URLSpan
@@ -219,7 +221,14 @@ class ComposeActivity :
             )
         }
     }
-    private val pickMediaMediaPicker = registerForActivityResult(PickMultipleVisualMedia()) { uris ->
+
+    private val mediaPicker = registerForActivityResult(PickVisualMedia()) { uri ->
+        if (uri != null) {
+            viewModel.pickMedia(listOf(ComposeViewModel.MediaData(uri)))
+        }
+    }
+
+    private val multipleMediaPicker = registerForActivityResult(PickMultipleVisualMedia()) { uris ->
         viewModel.pickMedia(
             uris.map { uri ->
                 ComposeViewModel.MediaData(uri)
@@ -968,13 +977,40 @@ class ComposeActivity :
     }
 
     private fun onMediaPick() {
-        pickMediaMediaPicker.launch(
-            PickVisualMediaRequest(
-                PickVisualMedia.ImageAndVideo,
-                maxUploadMediaNumber - viewModel.media.value.size
+        val maxPickableItems = maxUploadMediaNumber - viewModel.media.value.size
+
+        if (maxPickableItems == 1) {
+            mediaPicker.launch(
+                PickVisualMediaRequest(PickVisualMedia.ImageAndVideo)
             )
-        )
+        } else {
+            val pickImagesMaxLimit = if (isMediaStoreAvailable()) {
+                @SuppressLint("NewApi") // checked by isMediaStoreAvailable
+                MediaStore.getPickImagesMaxLimit()
+            } else {
+                Int.MAX_VALUE
+            }
+
+            multipleMediaPicker.launch(
+                PickVisualMediaRequest(
+                    PickVisualMedia.ImageAndVideo,
+                    maxItems = maxPickableItems.coerceAtMost(pickImagesMaxLimit),
+                    isOrderedSelection = true
+                )
+            )
+        }
+
         addMediaBehavior.setState(BottomSheetBehavior.STATE_HIDDEN)
+    }
+
+    private fun isMediaStoreAvailable(): Boolean {
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            true
+        } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            getExtensionVersion(Build.VERSION_CODES.R) >= 2
+        } else {
+            false
+        }
     }
 
     private fun onAudioPick() {
