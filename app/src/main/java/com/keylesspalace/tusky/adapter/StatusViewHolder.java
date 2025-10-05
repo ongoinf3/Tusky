@@ -157,8 +157,9 @@ public class StatusViewHolder<C extends ConcreteViewData> extends StatusBaseView
                                      final C viewData,
                                      final StatusActionListener<C> listener) {
         final StatusViewData.Concrete status = viewData.getViewData();
+        contentCollapseButton.setVisibility(View.GONE);
         /* input filter for TextViews have to be set before text */
-        if (status.isCollapsible() && (!sensitive || expanded)) {
+        /* if (status.isCollapsible() && (!sensitive || expanded)) {
             contentCollapseButton.setOnClickListener(view -> listener.onContentCollapsedChange(viewData, !status.isCollapsed()));
 
             contentCollapseButton.setVisibility(View.VISIBLE);
@@ -172,7 +173,7 @@ public class StatusViewHolder<C extends ConcreteViewData> extends StatusBaseView
         } else {
             contentCollapseButton.setVisibility(View.GONE);
             content.setFilters(NO_INPUT_FILTER);
-        }
+        }*/
     }
 
     public void showStatusContent(boolean show) {

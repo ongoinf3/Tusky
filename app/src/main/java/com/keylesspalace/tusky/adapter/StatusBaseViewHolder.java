@@ -1,6 +1,7 @@
 package com.keylesspalace.tusky.adapter;
 
 import static com.keylesspalace.tusky.util.AttachmentHelper.hasPreviewableAttachment;
+import static com.keylesspalace.tusky.util.LinkHelper.buildTrailingHashtagText;
 import static com.keylesspalace.tusky.viewdata.PollViewDataKt.buildDescription;
 
 import android.content.Context;
@@ -57,6 +58,7 @@ import com.keylesspalace.tusky.entity.Status;
 import com.keylesspalace.tusky.entity.TimelineAccount;
 import com.keylesspalace.tusky.entity.Translation;
 import com.keylesspalace.tusky.interfaces.StatusActionListener;
+import com.keylesspalace.tusky.ui.statuscomponents.text.MastodonHtmlTextView;
 import com.keylesspalace.tusky.util.AbsoluteTimeFormatter;
 import com.keylesspalace.tusky.util.AttachmentHelper;
 import com.keylesspalace.tusky.util.BlurhashDrawable;
@@ -64,7 +66,6 @@ import com.keylesspalace.tusky.util.CardViewMode;
 import com.keylesspalace.tusky.util.CompositeWithOpaqueBackground;
 import com.keylesspalace.tusky.util.CustomEmojiHelper;
 import com.keylesspalace.tusky.util.ImageLoadingHelper;
-import com.keylesspalace.tusky.util.LinkHelper;
 import com.keylesspalace.tusky.util.LocaleUtilsKt;
 import com.keylesspalace.tusky.util.NumberUtils;
 import com.keylesspalace.tusky.util.StatusDisplayOptions;
@@ -80,6 +81,7 @@ import com.keylesspalace.tusky.viewdata.StatusViewData;
 import com.keylesspalace.tusky.viewdata.TranslationViewData;
 
 import java.text.NumberFormat;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Date;
 import java.util.List;
@@ -116,7 +118,7 @@ public abstract class StatusBaseViewHolder<C extends ConcreteViewData> extends R
 
     public final ImageView avatar;
     public final TextView metaInfo;
-    public final TextView content;
+    public final MastodonHtmlTextView content;
     public final TextView contentWarningDescription;
 
     private final RecyclerView pollOptions;
@@ -302,15 +304,42 @@ public abstract class StatusBaseViewHolder<C extends ConcreteViewData> extends R
         final StatusViewData.Concrete status = concreteViewData.getViewData();
         Status actionable = status.getActionable();
         Spanned content = status.getContent();
-        List<Status.Mention> mentions = actionable.getMentions();
         List<HashTag> tags = actionable.getTags();
         List<Emoji> emojis = actionable.getEmojis();
 
+        this.content.setup(
+            concreteViewData,
+            userid -> {
+                listener.onViewAccount(userid);
+                return Unit.INSTANCE;
+            },
+            tag -> {
+                listener.onViewTag(tag);
+                return Unit.INSTANCE;
+            },
+            url -> {
+                listener.onViewUrl(url);
+                return Unit.INSTANCE;
+            },
+            (viewData, isCollapsed) -> {
+                listener.onContentCollapsedChange((C)viewData, isCollapsed);
+                return Unit.INSTANCE;
+            }
+        );
+
         if (expanded) {
-            CharSequence emojifiedText = CustomEmojiHelper.emojify(content, emojis, this.content, statusDisplayOptions.animateEmojis());
-            LinkHelper.setClickableText(this.content, emojifiedText, mentions, tags, listener, this.trailingHashtagView);
-            if (trailingHashtagView != null && status.isCollapsible() && status.isCollapsed()) {
-                trailingHashtagView.setVisibility(View.GONE);
+            //CharSequence emojifiedText = CustomEmojiHelper.emojify(content, emojis, this.content, statusDisplayOptions.animateEmojis());
+            //LinkHelper.setClickableText(this.content, emojifiedText, mentions, tags, listener, this.trailingHashtagView);
+
+            if (trailingHashtagView != null) {
+                if (status.isCollapsible() && status.isCollapsed()) {
+                    trailingHashtagView.setVisibility(View.GONE);
+                } else {
+
+                    Spanned trailingHashtags = buildTrailingHashtagText(tags, new ArrayList(), listener);
+                    trailingHashtagView.setVisibility(trailingHashtags.length() == 0 ? View.GONE : View.VISIBLE);
+                    trailingHashtagView.setText(trailingHashtags);
+                }
             }
             for (int i = 0; i < mediaLabels.length; ++i) {
                 updateMediaLabel(i, sensitive, true);
@@ -321,12 +350,6 @@ public abstract class StatusBaseViewHolder<C extends ConcreteViewData> extends R
             if (trailingHashtagView != null) {
                 trailingHashtagView.setVisibility(View.GONE);
             }
-            LinkHelper.setClickableMentions(this.content, mentions, listener);
-        }
-        if (TextUtils.isEmpty(this.content.getText())) {
-            this.content.setVisibility(View.GONE);
-        } else {
-            this.content.setVisibility(View.VISIBLE);
         }
     }
 

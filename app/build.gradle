@@ -231,6 +231,8 @@ dependencies {
 
     implementation libs.bundles.xmldiff
 
+    implementation(libs.ktxml)
+
     testImplementation libs.androidx.test.junit
     testImplementation libs.robolectric
     testImplementation libs.bundles.mockito
