@@ -97,46 +97,49 @@ class MastodonHtmlTextView @JvmOverloads constructor(
             TuskyTheme {
                 Column {
                     data?.viewData?.let { status ->
-                        if ((status.actionable.content.isNotEmpty() && (status.isExpanded || status.actionable.spoilerText.isEmpty())) || status.actionable.mentions.isNotEmpty()) {
-                            var isCollapsed by remember(status.isCollapsed) { mutableStateOf(status.isCollapsed) }
-                            Box {
-                                MastodonHtmlText(
-                                    status = status,
-                                    isCollapsed = isCollapsed,
-                                    onMentionClick = onMentionClick,
-                                    onHashtagClick = onHashtagClick,
-                                    onUrlClick = onUrlClick
-                                )
+                        
+                        if (status.actionable.content.isEmpty() || (!status.isExpanded && status.actionable.spoilerText.isNotEmpty() && status.actionable.mentions.isEmpty())) {
+                            return@TuskyTheme
+                        }
 
-                                if (status.isCollapsible && isCollapsed && !status.isDetailed) {
-                                    // Fading Edge overlay
-                                    Box(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .height(80.dp)
-                                            .align(Alignment.BottomCenter)
-                                            .background(
-                                                verticalGradient(
-                                                    colors = listOf(Color.Transparent, colorScheme.background)
-                                                )
+                        var isCollapsed by remember(status.isCollapsed) { mutableStateOf(status.isCollapsed) }
+                        Box {
+                            MastodonHtmlText(
+                                status = status,
+                                isCollapsed = isCollapsed,
+                                onMentionClick = onMentionClick,
+                                onHashtagClick = onHashtagClick,
+                                onUrlClick = onUrlClick
+                            )
+
+                            if (status.isCollapsible && isCollapsed && !status.isDetailed) {
+                                // Fading Edge overlay
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(80.dp)
+                                        .align(Alignment.BottomCenter)
+                                        .background(
+                                            verticalGradient(
+                                                colors = listOf(Color.Transparent, colorScheme.background)
                                             )
-                                    )
-                                }
-                            }
-                            if (status.isCollapsible && !status.isDetailed) {
-                                TuskyTextButton(
-                                    text = if (isCollapsed) {
-                                        stringResource(R.string.post_content_show_more)
-                                    } else {
-                                        stringResource(R.string.post_content_show_less)
-                                    },
-                                    onClick = {
-                                        isCollapsed = !isCollapsed
-                                        onContentCollapsedChange(data!!, isCollapsed)
-                                    },
-                                    modifier = Modifier.align(Alignment.CenterHorizontally)
+                                        )
                                 )
                             }
+                        }
+                        if (status.isCollapsible && !status.isDetailed) {
+                            TuskyTextButton(
+                                text = if (isCollapsed) {
+                                    stringResource(R.string.post_content_show_more)
+                                } else {
+                                    stringResource(R.string.post_content_show_less)
+                                },
+                                onClick = {
+                                    isCollapsed = !isCollapsed
+                                    onContentCollapsedChange(data!!, isCollapsed)
+                                },
+                                modifier = Modifier.align(Alignment.CenterHorizontally)
+                            )
                         }
                     }
                 }
