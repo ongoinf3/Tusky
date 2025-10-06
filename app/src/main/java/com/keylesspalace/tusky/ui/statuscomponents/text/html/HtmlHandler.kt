@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package com.keylesspalace.tusky.ui.statuscomponents.text.html;
+package com.keylesspalace.tusky.ui.statuscomponents.text.html
 
 /**
  * Custom parser implementations call methods of this interface to signal parsing events.

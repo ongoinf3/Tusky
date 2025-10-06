@@ -54,7 +54,6 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.withLink
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.bumptech.glide.integration.compose.ExperimentalGlideComposeApi
 import com.bumptech.glide.integration.compose.GlideImage
 import com.keylesspalace.tusky.R
@@ -75,7 +74,6 @@ import com.keylesspalace.tusky.viewdata.ConcreteViewData
 import com.keylesspalace.tusky.viewdata.StatusViewData
 import java.util.regex.Pattern
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.onCompletion
 
 class MastodonHtmlTextView @JvmOverloads constructor(
     context: Context,
@@ -139,7 +137,6 @@ class MastodonHtmlTextView @JvmOverloads constructor(
                                     modifier = Modifier.align(Alignment.CenterHorizontally)
                                 )
                             }
-
                         }
                     }
                 }

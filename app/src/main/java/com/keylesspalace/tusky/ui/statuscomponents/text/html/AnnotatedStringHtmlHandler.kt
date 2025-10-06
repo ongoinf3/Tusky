@@ -16,16 +16,9 @@ package com.keylesspalace.tusky.ui.statuscomponents.text.html
  * limitations under the License.
  */
 
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.appendInlineContent
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.drawscope.DrawStyle
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.Bullet
-import androidx.compose.ui.text.Bullet.Companion.DefaultPadding
-import androidx.compose.ui.text.Bullet.Companion.DefaultSize
 import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.LinkInteractionListener
 import androidx.compose.ui.text.ParagraphStyle
