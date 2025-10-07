@@ -97,7 +97,7 @@ class MastodonHtmlTextView @JvmOverloads constructor(
             TuskyTheme {
                 Column {
                     data?.viewData?.let { status ->
-                        
+
                         if (status.actionable.content.isEmpty() || (!status.isExpanded && status.actionable.spoilerText.isNotEmpty() && status.actionable.mentions.isEmpty())) {
                             return@TuskyTheme
                         }

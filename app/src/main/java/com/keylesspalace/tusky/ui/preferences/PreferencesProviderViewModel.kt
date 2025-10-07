@@ -96,5 +96,6 @@ class PreferencesProviderViewModel @Inject constructor(
         )
     }
 
+    // 1.5f = about the same as android:lineSpacingMultiplier="1.1"
     private fun textStyle(fontSize: TextUnit) = TextStyle(fontSize = fontSize, lineHeight = fontSize * 1.5f)
 }
