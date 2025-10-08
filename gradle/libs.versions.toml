@@ -24,7 +24,6 @@ androidx-testing = "2.2.0"
 androidx-viewpager2 = "1.1.0"
 androidx-work = "2.10.3"
 androidx-room = "2.7.2"
-coil = "3.3.0"
 conscrypt = "2.5.3"
 coroutines = "1.10.2"
 diffx = "1.1.2"
@@ -34,8 +33,9 @@ glide = "5.0.4"
 glide-compose = "1.0.0-beta07"
 glide-animation-plugin = "3.0.5"
 hilt = "2.57.1"
-kotlin = "2.2.10"
 image-cropper = "4.6.0"
+kotlin = "2.2.10"
+ktxml = "1.0.0"
 material = "1.13.0"
 material-drawer = "9.0.2"
 mockito-inline = "5.2.0"
@@ -144,6 +144,7 @@ turbine = { module = "app.cash.turbine:turbine", version.ref = "turbine" }
 unified-push-connector = { module = "org.unifiedpush.android:connector", version.ref = "unified-push-connector" }
 unified-push-connector-ui = { module = "org.unifiedpush.android:connector-ui", version.ref = "unified-push-connector-ui" }
 xmlwriter = { module = "org.pageseeder.xmlwriter:pso-xmlwriter", version.ref = "xmlwriter" }
+ktxml = { module = "org.kobjects.ktxml:core", version.ref = "ktxml" }
 
 [bundles]
 androidx = ["androidx-core-ktx", "androidx-appcompat", "androidx-fragment-ktx", "androidx-browser", "androidx-swiperefreshlayout",

@@ -177,14 +177,14 @@ public class ConversationViewHolder extends StatusBaseViewHolder<ConversationVie
             contentCollapseButton.setVisibility(View.VISIBLE);
             if (collapsed) {
                 contentCollapseButton.setText(R.string.post_content_warning_show_more);
-                content.setFilters(COLLAPSE_INPUT_FILTER);
+                //content.setFilters(COLLAPSE_INPUT_FILTER);
             } else {
                 contentCollapseButton.setText(R.string.post_content_warning_show_less);
-                content.setFilters(NO_INPUT_FILTER);
+               // content.setFilters(NO_INPUT_FILTER);
             }
         } else {
             contentCollapseButton.setVisibility(View.GONE);
-            content.setFilters(NO_INPUT_FILTER);
+           // content.setFilters(NO_INPUT_FILTER);
         }
     }
 }

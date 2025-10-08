@@ -16,6 +16,9 @@ package com.keylesspalace.tusky.ui.preferences
  * see <http://www.gnu.org/licenses>. */
 
 import android.content.SharedPreferences
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.unit.TextUnit
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.keylesspalace.tusky.db.AccountManager
@@ -53,9 +56,46 @@ class PreferencesProviderViewModel @Inject constructor(
     private fun SharedPreferences.toTuskyPreferences(): TuskyPreferences {
         val tuskyTheme = this.getNonNullString(APP_THEME, AppTheme.DEFAULT.value)
 
+        val statusTextStyles = when (this.getString(PrefKeys.STATUS_TEXT_SIZE, "medium")) {
+            "smallest" -> StatusTextStyles(
+                small = textStyle(fontSize = 10.sp),
+                medium = textStyle(fontSize = 12.sp),
+                large = textStyle(14.sp)
+            )
+            "small" -> StatusTextStyles(
+                small = textStyle(fontSize = 12.sp),
+                medium = textStyle(fontSize = 14.sp),
+                large = textStyle(16.sp)
+            )
+            "medium" -> StatusTextStyles(
+                small = textStyle(fontSize = 14.sp),
+                medium = textStyle(fontSize = 16.sp),
+                large = textStyle(18.sp)
+            )
+            "large" -> StatusTextStyles(
+                small = textStyle(fontSize = 16.sp),
+                medium = textStyle(fontSize = 18.sp),
+                large = textStyle(20.sp)
+            )
+            "largest" -> StatusTextStyles(
+                small = textStyle(fontSize = 18.sp),
+                medium = textStyle(fontSize = 20.sp),
+                large = textStyle(22.sp)
+            )
+            else -> StatusTextStyles(
+                small = textStyle(fontSize = 14.sp),
+                medium = textStyle(fontSize = 16.sp),
+                large = textStyle(18.sp)
+            )
+        }
+
         return TuskyPreferences(
             theme = AppTheme.of(tuskyTheme),
+            statusTextStyles = statusTextStyles,
             useBlurhash = this.getBoolean(PrefKeys.USE_BLURHASH, true)
         )
     }
+
+    // 1.5f = about the same as android:lineSpacingMultiplier="1.1"
+    private fun textStyle(fontSize: TextUnit) = TextStyle(fontSize = fontSize, lineHeight = fontSize * 1.5f)
 }

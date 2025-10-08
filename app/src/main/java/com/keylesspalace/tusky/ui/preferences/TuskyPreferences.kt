@@ -16,11 +16,21 @@
 package com.keylesspalace.tusky.ui.preferences
 
 import androidx.compose.runtime.Immutable
+import androidx.compose.ui.text.TextStyle
 import com.keylesspalace.tusky.settings.AppTheme
 
 @Immutable
 data class TuskyPreferences(
     val theme: AppTheme = AppTheme.DEFAULT,
 
+    val statusTextStyles: StatusTextStyles = StatusTextStyles(),
+
     val useBlurhash: Boolean = false
+)
+
+@Immutable
+data class StatusTextStyles(
+    val small: TextStyle = TextStyle.Default,
+    val medium: TextStyle = TextStyle.Default,
+    val large: TextStyle = TextStyle.Default
 )

@@ -74,6 +74,7 @@ sealed class StatusViewData {
         override val viewData: Concrete
             get() = this
 
+        // TODO
         val content: Spanned =
             (translation?.data?.content ?: actionable.content).parseAsMastodonHtml()
 

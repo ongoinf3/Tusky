@@ -71,49 +71,24 @@ fun getDomain(urlString: String?): String {
  * @param content containing text with mentions, links, or hashtags
  * @param mentions any '@' mentions which are known to be in the content
  * @param listener to notify about particular spans that are clicked
- * @param trailingHashtagView a text view to fill with trailing / out-of-band hashtags
  */
 fun setClickableText(
     view: TextView,
     content: CharSequence,
     mentions: List<Mention>,
     tags: List<HashTag>?,
-    listener: LinkListener,
-    trailingHashtagView: TextView? = null,
+    listener: LinkListener
 ) {
     val spannableContent = markupHiddenUrls(view, content)
-    val (endOfContent, trailingHashtags) = when {
-        trailingHashtagView == null || tags.isNullOrEmpty() -> Pair(spannableContent.length, emptyList())
-        else -> getTrailingHashtags(spannableContent)
-    }
-    val inlineHashtags = mutableSetOf<CharSequence>()
 
     view.text = spannableContent.apply {
         styleQuoteSpans(view)
-        getSpans(0, endOfContent, URLSpan::class.java).forEach { span ->
-            val start = getSpanStart(span)
-            if (get(start) == '#') {
-                inlineHashtags.add(normalizeToASCII(subSequence(start + 1, getSpanEnd(span))))
-            }
+        getSpans(0, spannableContent.length, URLSpan::class.java).forEach { span ->
             setClickableText(span, this, mentions, tags, listener)
         }
-    }.subSequence(0, endOfContent).trimEnd()
+    }.trimEnd()
 
     view.movementMethod = NoTrailingSpaceLinkMovementMethod
-
-    val showHashtagBar = (trailingHashtags.isNotEmpty() || inlineHashtags.size != tags?.size)
-    // I don't _love_ setting the visibility here, but the alternative is to duplicate the logic in other places
-    trailingHashtagView?.visible(showHashtagBar)
-
-    if (showHashtagBar) {
-        trailingHashtagView?.apply {
-            text = buildTrailingHashtagText(
-                tags?.filterNot { tag -> inlineHashtags.any { it.contentEquals(tag.name, ignoreCase = true) } },
-                trailingHashtags,
-                listener,
-            )
-        }
-    }
 }
 
 /**
@@ -122,7 +97,7 @@ fun setClickableText(
  * @param trailingHashtagsFromContent The list of trailing hashtags scraped from the post content
  * @param listener to notify about particular spans that are clicked
  */
-private fun buildTrailingHashtagText(
+fun buildTrailingHashtagText(
     tagsFromServer: List<HashTag>?,
     trailingHashtagsFromContent: List<HashTag>,
     listener: LinkListener
