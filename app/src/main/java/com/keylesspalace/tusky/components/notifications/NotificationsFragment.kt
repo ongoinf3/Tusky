@@ -43,6 +43,7 @@ import androidx.recyclerview.widget.SimpleItemAnimator
 import androidx.swiperefreshlayout.widget.SwipeRefreshLayout
 import at.connyduck.calladapter.networkresult.onFailure
 import at.connyduck.sparkbutton.SparkButton
+import at.connyduck.sparkbutton.compose.SparkButtonState
 import at.connyduck.sparkbutton.helpers.Utils
 import com.google.android.material.appbar.AppBarLayout
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
@@ -341,7 +342,8 @@ class NotificationsFragment :
         viewData: NotificationViewData.Concrete,
         reblog: Boolean,
         visibility: Status.Visibility?,
-        button: SparkButton?
+        button: SparkButton?,
+        state: SparkButtonState?
     ) {
         val status = viewData.asStatusOrNull() ?: return
         buttonToAnimate = button
@@ -351,11 +353,13 @@ class NotificationsFragment :
                 viewModel.reblog(true, status, visibility)
                 buttonToAnimate?.playAnimation()
                 buttonToAnimate?.isChecked = true
+                state?.animate()
             }
         } else {
             viewModel.reblog(reblog, status, visibility ?: Status.Visibility.PUBLIC)
             if (reblog) {
                 buttonToAnimate?.playAnimation()
+                state?.animate()
             }
             buttonToAnimate?.isChecked = reblog
         }
@@ -370,7 +374,7 @@ class NotificationsFragment :
             }
         }
 
-    private fun onTranslate(viewData: NotificationViewData.Concrete) {
+    override fun onTranslate(viewData: NotificationViewData.Concrete) {
         val status = viewData.asStatusOrNull() ?: return
         viewLifecycleOwner.lifecycleScope.launch {
             viewModel.translate(status)
@@ -389,7 +393,12 @@ class NotificationsFragment :
         viewModel.untranslate(status)
     }
 
-    override fun onFavourite(viewData: NotificationViewData.Concrete, favourite: Boolean, button: SparkButton?) {
+    override fun onFavourite(
+        viewData: NotificationViewData.Concrete,
+        favourite: Boolean,
+        button: SparkButton?,
+        state: SparkButtonState?
+    ) {
         val status = viewData.asStatusOrNull() ?: return
         buttonToAnimate = button
 
@@ -398,6 +407,7 @@ class NotificationsFragment :
                 viewModel.favorite(true, status)
                 buttonToAnimate?.playAnimation()
                 buttonToAnimate?.isChecked = true
+                state?.animate()
             }
         } else {
             viewModel.favorite(false, status)

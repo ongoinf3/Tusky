@@ -17,27 +17,32 @@ package com.keylesspalace.tusky.components.timeline
 
 import android.view.LayoutInflater
 import android.view.ViewGroup
+import androidx.compose.ui.platform.ComposeView
 import androidx.paging.PagingDataAdapter
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.RecyclerView
-import com.keylesspalace.tusky.R
 import com.keylesspalace.tusky.adapter.FilteredStatusViewHolder
 import com.keylesspalace.tusky.adapter.LoadMoreViewHolder
 import com.keylesspalace.tusky.adapter.PlaceholderViewHolder
 import com.keylesspalace.tusky.adapter.StatusBaseViewHolder
-import com.keylesspalace.tusky.adapter.StatusViewHolder
+import com.keylesspalace.tusky.components.instanceinfo.InstanceInfoRepository
 import com.keylesspalace.tusky.databinding.ItemLoadMoreBinding
 import com.keylesspalace.tusky.databinding.ItemPlaceholderBinding
 import com.keylesspalace.tusky.databinding.ItemStatusFilteredBinding
+import com.keylesspalace.tusky.db.AccountManager
 import com.keylesspalace.tusky.interfaces.LoadMoreActionListener
 import com.keylesspalace.tusky.interfaces.StatusActionListener
+import com.keylesspalace.tusky.ui.TuskyTheme
+import com.keylesspalace.tusky.ui.statuscomponents.Status
 import com.keylesspalace.tusky.util.StatusDisplayOptions
 import com.keylesspalace.tusky.viewdata.StatusViewData
 
 class TimelinePagingAdapter(
     private var statusDisplayOptions: StatusDisplayOptions,
     private val statusListener: StatusActionListener<StatusViewData.Concrete>,
-    private val loadMoreListener: LoadMoreActionListener<StatusViewData.LoadMore>
+    private val loadMoreListener: LoadMoreActionListener<StatusViewData.LoadMore>,
+    private val instanceInfoRepository: InstanceInfoRepository,
+    private val accountManager: AccountManager
 ) : PagingDataAdapter<StatusViewData, RecyclerView.ViewHolder>(TimelineDifferCallback) {
 
     var mediaPreviewEnabled: Boolean
@@ -74,7 +79,7 @@ class TimelinePagingAdapter(
                 )
             }
             else -> {
-                StatusViewHolder<StatusViewData.Concrete>(inflater.inflate(R.layout.item_status, parent, false))
+                ComposeViewHolder(ComposeView(parent.context))
             }
         }
     }
@@ -97,14 +102,18 @@ class TimelinePagingAdapter(
                 val holder = viewHolder as FilteredStatusViewHolder<StatusViewData.Concrete>
                 holder.bind(viewData)
             } else {
-                val holder = viewHolder as StatusViewHolder<StatusViewData.Concrete>
-                holder.setupWithStatus(
-                    viewData,
-                    statusListener,
-                    statusDisplayOptions,
-                    payloads,
-                    true
-                )
+                val holder = viewHolder as ComposeViewHolder
+                holder.composeView.setContent {
+                    TuskyTheme {
+                        Status(
+                            viewData = viewData,
+                            listener = statusListener,
+                            showStatusInfo = true,
+                            translationEnabled = instanceInfoRepository.cachedInstanceInfoOrFallback.translationEnabled == true,
+                            accounts = accountManager.accounts
+                        )
+                    }
+                }
             }
         }
     }
@@ -152,4 +161,8 @@ class TimelinePagingAdapter(
             }
         }
     }
+
+    class ComposeViewHolder(
+        val composeView: ComposeView
+    ) : RecyclerView.ViewHolder(composeView)
 }

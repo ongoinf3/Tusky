@@ -36,6 +36,7 @@ import androidx.lifecycle.lifecycleScope
 import at.connyduck.calladapter.networkresult.fold
 import at.connyduck.calladapter.networkresult.onFailure
 import at.connyduck.sparkbutton.SparkButton
+import at.connyduck.sparkbutton.compose.SparkButtonState
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.snackbar.Snackbar
 import com.keylesspalace.tusky.BaseActivity
@@ -78,7 +79,7 @@ import kotlinx.coroutines.launch
  * up what needs to be where. */
 abstract class SFragment<C : ConcreteViewData>(@LayoutRes contentLayoutId: Int) : Fragment(contentLayoutId) {
     protected abstract fun removeItem(viewData: C)
-    protected abstract fun onReblog(viewData: C, reblog: Boolean, visibility: Status.Visibility?, button: SparkButton?)
+    protected abstract fun onReblog(viewData: C, reblog: Boolean, visibility: Status.Visibility?, button: SparkButton?, state: SparkButtonState?)
     protected abstract fun changeFilter(filtered: Boolean, viewData: C)
 
     /** `null` if translation is not supported on this screen */
@@ -327,27 +328,27 @@ abstract class SFragment<C : ConcreteViewData>(@LayoutRes contentLayoutId: Int) 
                 }
 
                 R.id.status_unreblog_private -> {
-                    onReblog(viewData, false, Status.Visibility.PRIVATE, null)
+                    onReblog(viewData, false, Status.Visibility.PRIVATE, null, null)
                     return@setOnMenuItemClickListener true
                 }
 
                 R.id.status_reblog_private -> {
-                    onReblog(viewData, true, Status.Visibility.PRIVATE, null)
+                    onReblog(viewData, true, Status.Visibility.PRIVATE, null, null)
                     return@setOnMenuItemClickListener true
                 }
 
                 R.id.status_delete -> {
-                    showConfirmDeleteDialog(viewData)
+                    onDelete(viewData)
                     return@setOnMenuItemClickListener true
                 }
 
                 R.id.status_delete_and_redraft -> {
-                    showConfirmEditDialog(viewData)
+                    onRedraft(viewData)
                     return@setOnMenuItemClickListener true
                 }
 
                 R.id.status_edit -> {
-                    editStatus(id, status)
+                    onEdit(actionableStatus)
                     return@setOnMenuItemClickListener true
                 }
 
@@ -384,7 +385,7 @@ abstract class SFragment<C : ConcreteViewData>(@LayoutRes contentLayoutId: Int) 
         popup.show()
     }
 
-    private fun onMute(accountId: String, accountUsername: String) {
+    fun onMute(accountId: String, accountUsername: String) {
         showMuteAccountDialog(
             this.requireActivity(),
             accountUsername
@@ -395,7 +396,7 @@ abstract class SFragment<C : ConcreteViewData>(@LayoutRes contentLayoutId: Int) 
         }
     }
 
-    private fun onBlock(accountId: String, accountUsername: String) {
+    fun onBlock(accountId: String, accountUsername: String) {
         MaterialAlertDialogBuilder(requireContext())
             .setMessage(getString(R.string.dialog_block_warning, accountUsername))
             .setPositiveButton(android.R.string.ok) { _: DialogInterface?, _: Int ->
@@ -440,7 +441,7 @@ abstract class SFragment<C : ConcreteViewData>(@LayoutRes contentLayoutId: Int) 
         startActivity(getIntent(requireContext(), accountId, accountUsername, statusId))
     }
 
-    private fun showConfirmDeleteDialog(viewData: C) {
+    fun onDelete(viewData: C) {
         MaterialAlertDialogBuilder(requireActivity())
             .setMessage(R.string.dialog_delete_post_warning)
             .setPositiveButton(android.R.string.ok) { _: DialogInterface?, _: Int ->
@@ -462,7 +463,7 @@ abstract class SFragment<C : ConcreteViewData>(@LayoutRes contentLayoutId: Int) 
             .show()
     }
 
-    private fun showConfirmEditDialog(viewData: C) {
+    fun onRedraft(viewData: C) {
         val context = context ?: return
 
         MaterialAlertDialogBuilder(context)
@@ -503,9 +504,9 @@ abstract class SFragment<C : ConcreteViewData>(@LayoutRes contentLayoutId: Int) 
             .show()
     }
 
-    private fun editStatus(id: String, status: Status) {
+    fun onEdit(status: Status) {
         viewLifecycleOwner.lifecycleScope.launch {
-            mastodonApi.statusSource(id).fold(
+            mastodonApi.statusSource(status.id).fold(
                 { source ->
                     val composeOptions = ComposeOptions(
                         content = source.text,

@@ -428,6 +428,7 @@ class ScheduledStatusActivity : BaseActivity() {
 
             MediaAttachments(
                 attachments = status.attachments,
+                translatedDescriptions = null,
                 onOpenAttachment = { index ->
                     val attachmentViewData = status.attachments.map { attachment ->
                         AttachmentViewData(
@@ -448,6 +449,7 @@ class ScheduledStatusActivity : BaseActivity() {
                 showMedia = status.mediaVisible,
                 downloadPreviews = LocalAccount.current?.mediaPreviewEnabled ?: true,
                 showBlurhash = LocalPreferences.current.useBlurhash,
+                filter = null,
                 modifier = Modifier.padding(top = 12.dp, start = 16.dp, end = 16.dp)
             )
             status.poll?.let { poll ->

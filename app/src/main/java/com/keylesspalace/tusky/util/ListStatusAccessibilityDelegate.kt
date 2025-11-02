@@ -102,12 +102,12 @@ class ListStatusAccessibilityDelegate<C : ConcreteViewData>(
                     interrupt()
                     statusActionListener.onReply(viewData)
                 }
-                R.id.action_favourite -> statusActionListener.onFavourite(viewData, true)
-                R.id.action_unfavourite -> statusActionListener.onFavourite(viewData, false)
+                R.id.action_favourite -> statusActionListener.onFavourite(viewData, true, null, null)
+                R.id.action_unfavourite -> statusActionListener.onFavourite(viewData, false, null, null)
                 R.id.action_bookmark -> statusActionListener.onBookmark(viewData, true)
                 R.id.action_unbookmark -> statusActionListener.onBookmark(viewData, false)
-                R.id.action_reblog -> statusActionListener.onReblog(viewData, true, null)
-                R.id.action_unreblog -> statusActionListener.onReblog(viewData, false, null)
+                R.id.action_reblog -> statusActionListener.onReblog(viewData, true, null, null, null)
+                R.id.action_unreblog -> statusActionListener.onReblog(viewData, false, null, null, null)
                 R.id.action_open_profile -> {
                     interrupt()
                     statusActionListener.onViewAccount(status.actionable.account.id)

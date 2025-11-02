@@ -117,6 +117,13 @@ sealed class StatusViewData {
                 null
             }
 
+        val staticRebloggedAvatar: String?
+            get() = if (status.reblog != null) {
+                status.account.staticAvatar
+            } else {
+                null
+            }
+
         val rebloggingStatus: Status?
             get() = if (status.reblog != null) status else null
 

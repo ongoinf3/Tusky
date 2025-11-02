@@ -153,7 +153,7 @@
         app:layout_constraintTop_toBottomOf="@+id/status_content_warning_description"
         tools:text="@string/post_content_warning_show_more" />
 
-    <com.keylesspalace.tusky.ui.statuscomponents.text.MastodonHtmlTextView
+    <com.keylesspalace.tusky.view.MastodonHtmlTextView
         android:id="@+id/status_content"
         android:layout_width="0dp"
         android:layout_height="wrap_content"

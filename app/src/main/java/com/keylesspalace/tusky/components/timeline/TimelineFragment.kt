@@ -36,6 +36,7 @@ import androidx.recyclerview.widget.SimpleItemAnimator
 import androidx.swiperefreshlayout.widget.SwipeRefreshLayout.OnRefreshListener
 import at.connyduck.calladapter.networkresult.onFailure
 import at.connyduck.sparkbutton.SparkButton
+import at.connyduck.sparkbutton.compose.SparkButtonState
 import at.connyduck.sparkbutton.helpers.Utils
 import com.google.android.material.snackbar.Snackbar
 import com.keylesspalace.tusky.R
@@ -45,6 +46,7 @@ import com.keylesspalace.tusky.appstore.StatusComposedEvent
 import com.keylesspalace.tusky.components.accountlist.AccountListActivity
 import com.keylesspalace.tusky.components.accountlist.AccountListActivity.Companion.newIntent
 import com.keylesspalace.tusky.components.preference.PreferencesFragment.ReadingOrder
+import com.keylesspalace.tusky.components.report.ReportActivity.Companion.getIntent
 import com.keylesspalace.tusky.components.timeline.viewmodel.CachedTimelineViewModel
 import com.keylesspalace.tusky.components.timeline.viewmodel.NetworkTimelineViewModel
 import com.keylesspalace.tusky.components.timeline.viewmodel.TimelineViewModel
@@ -58,7 +60,6 @@ import com.keylesspalace.tusky.interfaces.ReselectableFragment
 import com.keylesspalace.tusky.interfaces.StatusActionListener
 import com.keylesspalace.tusky.settings.PrefKeys
 import com.keylesspalace.tusky.util.CardViewMode
-import com.keylesspalace.tusky.util.ListStatusAccessibilityDelegate
 import com.keylesspalace.tusky.util.StatusDisplayOptions
 import com.keylesspalace.tusky.util.ensureBottomPadding
 import com.keylesspalace.tusky.util.hide
@@ -203,7 +204,9 @@ class TimelineFragment :
         return TimelinePagingAdapter(
             statusDisplayOptions,
             this,
-            this
+            this,
+            instanceInfoRepository,
+            accountManager
         )
     }
 
@@ -372,7 +375,7 @@ class TimelineFragment :
         val hasFab = (activity as? ActionButtonActivity?)?.actionButton != null
         binding.recyclerView.ensureBottomPadding(fab = hasFab)
 
-        binding.recyclerView.setAccessibilityDelegateCompat(
+       /* binding.recyclerView.setAccessibilityDelegateCompat(
             ListStatusAccessibilityDelegate(binding.recyclerView, this) { pos ->
                 if (pos in 0 until adapter.itemCount) {
                     adapter.peek(pos) as? StatusViewData.Concrete?
@@ -380,7 +383,7 @@ class TimelineFragment :
                     null
                 }
             }
-        )
+        )*/
         binding.recyclerView.layoutManager = LinearLayoutManager(context)
 
         val divider = DividerItemDecoration(context, RecyclerView.VERTICAL)
@@ -414,7 +417,8 @@ class TimelineFragment :
         viewData: StatusViewData.Concrete,
         reblog: Boolean,
         visibility: Status.Visibility?,
-        button: SparkButton?
+        button: SparkButton?,
+        state: SparkButtonState?
     ) {
         buttonToAnimate = button
 
@@ -423,17 +427,19 @@ class TimelineFragment :
                 viewModel.reblog(true, viewData, visibility)
                 buttonToAnimate?.playAnimation()
                 buttonToAnimate?.isChecked = true
+                state?.animate()
             }
         } else {
             viewModel.reblog(reblog, viewData, visibility ?: Status.Visibility.PUBLIC)
             if (reblog) {
                 buttonToAnimate?.playAnimation()
+                state?.animate()
             }
             buttonToAnimate?.isChecked = reblog
         }
     }
 
-    private fun onTranslate(viewData: StatusViewData.Concrete) {
+    override fun onTranslate(viewData: StatusViewData.Concrete) {
         viewLifecycleOwner.lifecycleScope.launch {
             viewModel.translate(viewData)
                 .onFailure {
@@ -450,7 +456,35 @@ class TimelineFragment :
         viewModel.untranslate(viewData)
     }
 
-    override fun onFavourite(viewData: StatusViewData.Concrete, favourite: Boolean, button: SparkButton?) {
+    override fun onMuteConversation(status: Status) {
+        lifecycleScope.launch {
+            timelineCases.muteConversation(status.id, !status.muted)
+        }
+    }
+
+    override fun onReport(viewData: StatusViewData.Concrete) {
+        val account = viewData.actionable.account
+        startActivity(getIntent(requireContext(), account.id, account.username, viewData.id))
+    }
+
+    override fun onPin(viewData: StatusViewData.Concrete, pin: Boolean) {
+        viewLifecycleOwner.lifecycleScope.launch {
+            timelineCases.pin(viewData.actionableId, pin)
+                .onFailure { e: Throwable ->
+                    val message = e.message
+                        ?: getString(if (pin) R.string.failed_to_pin else R.string.failed_to_unpin)
+                    Snackbar.make(requireView(), message, Snackbar.LENGTH_LONG)
+                        .show()
+                }
+        }
+    }
+
+    override fun onFavourite(
+        viewData: StatusViewData.Concrete,
+        favourite: Boolean,
+        button: SparkButton?,
+        state: SparkButtonState?
+    ) {
         buttonToAnimate = button
 
         if (favourite) {
@@ -458,6 +492,7 @@ class TimelineFragment :
                 viewModel.favorite(true, viewData)
                 buttonToAnimate?.playAnimation()
                 buttonToAnimate?.isChecked = true
+                state?.animate()
             }
         } else {
             viewModel.favorite(false, viewData)

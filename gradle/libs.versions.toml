@@ -6,6 +6,7 @@ androidx-browser = "1.9.0"
 androidx-cardview = "1.0.0"
 androidx-compose-bom = "2025.08.01"
 androidx-constraintlayout = "2.2.1"
+androidx-constraintlayout-compose = "1.1.1"
 androidx-core = "1.17.0"
 androidx-drawerlayout = "1.2.0"
 androidx-exifinterface = "1.4.1"
@@ -47,6 +48,7 @@ okio = "3.16.0"
 retrofit = "3.0.0"
 robolectric = "4.14.1"
 sparkbutton = "4.2.0"
+sparkbutton-compose = "1.0.0-beta1"
 touchimageview = "3.7.1"
 turbine = "1.2.0"
 unified-push-connector = "3.0.10"
@@ -76,6 +78,7 @@ androidx-compose-material = { group = "androidx.compose.material3", name = "mate
 androidx-compose-ui-tooling = { group = "androidx.compose.ui", name = "ui-tooling" }
 androidx-compose-ui-tooling-preview = { group = "androidx.compose.ui", name = "ui-tooling-preview" }
 androidx-constraintlayout = { module = "androidx.constraintlayout:constraintlayout", version.ref = "androidx-constraintlayout" }
+androidx-constraintlayout-compose = { module = "androidx.constraintlayout:constraintlayout-compose", version.ref = "androidx-constraintlayout-compose" }
 androidx-core-ktx = { module = "androidx.core:core-ktx", version.ref = "androidx-core" }
 androidx-core-splashscreen = { module = "androidx.core:core-splashscreen", version.ref = "androidx-splashscreen" }
 androidx-core-testing = { module = "androidx.arch.core:core-testing", version.ref = "androidx-testing" }
@@ -139,6 +142,7 @@ retrofit-converter-moshi = { module = "com.squareup.retrofit2:converter-moshi", 
 retrofit-core = { module = "com.squareup.retrofit2:retrofit", version.ref = "retrofit" }
 robolectric = { module = "org.robolectric:robolectric", version.ref = "robolectric" }
 sparkbutton = { module = "at.connyduck.sparkbutton:sparkbutton", version.ref = "sparkbutton" }
+sparkbutton-compose = { module = "at.connyduck.sparkbutton:sparkbutton-compose", version.ref = "sparkbutton-compose" }
 touchimageview = { module = "com.github.MikeOrtiz:TouchImageView", version.ref = "touchimageview" }
 turbine = { module = "app.cash.turbine:turbine", version.ref = "turbine" }
 unified-push-connector = { module = "org.unifiedpush.android:connector", version.ref = "unified-push-connector" }
@@ -152,7 +156,7 @@ androidx = ["androidx-core-ktx", "androidx-appcompat", "androidx-fragment-ktx", 
     "androidx-emoji2-core", "androidx-emoji2-views-core", "androidx-emoji2-view-helper", "androidx-lifecycle-viewmodel-ktx", "androidx-lifecycle-viewmodel-compose",
     "androidx-constraintlayout", "androidx-paging-compose", "androidx-paging-runtime-ktx", "androidx-viewpager2", "androidx-work-runtime-ktx",
     "androidx-core-splashscreen", "androidx-activity", "androidx-activity-compose", "androidx-media3-exoplayer", "androidx-media3-datasource-okhttp",
-    "androidx-media3-ui", "androidx-drawerlayout"]
+    "androidx-media3-ui", "androidx-drawerlayout", "androidx-constraintlayout-compose"]
 filemojicompat = ["filemojicompat-core", "filemojicompat-ui", "filemojicompat-defaults"]
 glide = ["glide-core", "glide-okhttp3-integration", "glide-animation-plugin", "glide-compose"]
 material-drawer = ["material-drawer-core", "material-drawer-iconics"]
