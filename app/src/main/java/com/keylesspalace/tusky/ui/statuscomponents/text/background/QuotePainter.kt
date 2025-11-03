@@ -29,21 +29,27 @@ class QuotePainter(val color: Color, val widthPx: Float) : TextBackgroundPainter
 
         return BackgroundDrawInstructions {
             annotations.forEach { annotation ->
-                val startLine = try {
+                val quoteStartLine = try {
                     layoutResult.getLineForOffset(annotation.start)
                 } catch (e: IllegalArgumentException) {
                     // can happen if the line is currently not visible - nothing to draw here
                     return@forEach
                 }
+                if (quoteStartLine >= layoutResult.lineCount) {
+                    return@forEach
+                }
 
-                val endLine = try {
+                val quoteEndLine = try {
                     layoutResult.getLineForOffset(annotation.end - 1)
                 } catch (e: IllegalArgumentException) {
                     // can happen if the line is currently not visible - fallback to the last visible line
                     layoutResult.lineCount - 1
                 }.coerceAtMost(layoutResult.lineCount - 1)
 
-                drawRect(color, Offset(0f, layoutResult.getLineTop(startLine)), Size(widthPx, layoutResult.getLineBottom(endLine) - layoutResult.getLineTop(startLine)))
+                val quoteStart = layoutResult.getLineTop(quoteStartLine)
+                val quoteEnd = layoutResult.getLineBottom(quoteEndLine)
+
+                drawRect(color, Offset(0f, quoteStart), Size(widthPx, quoteEnd - quoteStart))
             }
         }
     }
