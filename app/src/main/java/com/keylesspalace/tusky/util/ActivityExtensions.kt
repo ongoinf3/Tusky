@@ -51,7 +51,7 @@ fun ComponentActivity.overrideActivityTransitionCompat(
     }
 }
 
-fun Activity.copyToClipboard(text: CharSequence, popupText: CharSequence, clipboardLabel: CharSequence = "") {
+fun Context.copyToClipboard(text: CharSequence, popupText: CharSequence, clipboardLabel: CharSequence = "") {
     val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
     clipboard.setPrimaryClip(ClipData.newPlainText(clipboardLabel, text))
     if (Build.VERSION.SDK_INT <= Build.VERSION_CODES.S_V2) {

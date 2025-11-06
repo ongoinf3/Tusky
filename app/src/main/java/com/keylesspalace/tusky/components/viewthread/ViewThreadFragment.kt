@@ -35,6 +35,7 @@ import androidx.recyclerview.widget.SimpleItemAnimator
 import androidx.swiperefreshlayout.widget.SwipeRefreshLayout.OnRefreshListener
 import at.connyduck.calladapter.networkresult.onFailure
 import at.connyduck.sparkbutton.SparkButton
+import at.connyduck.sparkbutton.compose.SparkButtonState
 import com.google.android.material.snackbar.Snackbar
 import com.keylesspalace.tusky.R
 import com.keylesspalace.tusky.components.accountlist.AccountListActivity
@@ -343,7 +344,13 @@ class ViewThreadFragment :
         super.reply(viewData.status)
     }
 
-    override fun onReblog(viewData: StatusViewData.Concrete, reblog: Boolean, visibility: Status.Visibility?, button: SparkButton?) {
+    override fun onReblog(
+        viewData: StatusViewData.Concrete,
+        reblog: Boolean,
+        visibility: Status.Visibility?,
+        button: SparkButton?,
+        state: SparkButtonState?
+    ) {
         buttonToAnimate = button
 
         if (reblog && visibility == null) {
@@ -351,11 +358,13 @@ class ViewThreadFragment :
                 viewModel.reblog(true, viewData, visibility)
                 buttonToAnimate?.playAnimation()
                 buttonToAnimate?.isChecked = true
+                state?.animate()
             }
         } else {
             viewModel.reblog(reblog, viewData, visibility ?: Status.Visibility.PUBLIC)
             if (reblog) {
                 buttonToAnimate?.playAnimation()
+                state?.animate()
             }
             buttonToAnimate?.isChecked = false
         }
@@ -370,7 +379,7 @@ class ViewThreadFragment :
             }
         }
 
-    private fun onTranslate(viewData: StatusViewData.Concrete) {
+    override fun onTranslate(viewData: StatusViewData.Concrete) {
         viewLifecycleOwner.lifecycleScope.launch {
             viewModel.translate(viewData)
                 .onFailure {
@@ -387,7 +396,12 @@ class ViewThreadFragment :
         viewModel.untranslate(viewData)
     }
 
-    override fun onFavourite(viewData: StatusViewData.Concrete, favourite: Boolean, button: SparkButton?) {
+    override fun onFavourite(
+        viewData: StatusViewData.Concrete,
+        favourite: Boolean,
+        button: SparkButton?,
+        state: SparkButtonState?
+    ) {
         buttonToAnimate = button
 
         if (favourite) {
@@ -395,6 +409,7 @@ class ViewThreadFragment :
                 viewModel.favorite(true, viewData)
                 buttonToAnimate?.playAnimation()
                 buttonToAnimate?.isChecked = true
+                state?.animate()
             }
         } else {
             viewModel.favorite(false, viewData)

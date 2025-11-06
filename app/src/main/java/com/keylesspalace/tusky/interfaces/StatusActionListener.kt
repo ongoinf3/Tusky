@@ -16,6 +16,7 @@ package com.keylesspalace.tusky.interfaces
 
 import android.view.View
 import at.connyduck.sparkbutton.SparkButton
+import at.connyduck.sparkbutton.compose.SparkButtonState
 import com.keylesspalace.tusky.entity.Status
 import com.keylesspalace.tusky.viewdata.ConcreteViewData
 
@@ -27,14 +28,21 @@ interface StatusActionListener<in C : ConcreteViewData> : LinkListener {
      * @param reblog true to reblog, false to undo a reblog
      * @param visibility The visibility to use for the reblog, if the user has already chosen it, null otherwise
      * @param button Optional button to animate
+     * @param state Optional SparkButtonState for delayed animation
      */
-    fun onReblog(viewData: C, reblog: Boolean, visibility: Status.Visibility?, button: SparkButton? = null)
+    fun onReblog(
+        viewData: C,
+        reblog: Boolean,
+        visibility: Status.Visibility?,
+        button: SparkButton? = null,
+        state: SparkButtonState?
+    )
 
     /**
      * Favourite the post represented by [viewData]
      * @param button Optional button to animate
      */
-    fun onFavourite(viewData: C, favourite: Boolean, button: SparkButton? = null)
+    fun onFavourite(viewData: C, favourite: Boolean, button: SparkButton? = null, state: SparkButtonState?)
     fun onBookmark(viewData: C, bookmark: Boolean)
     fun onMore(viewData: C, view: View)
     fun onViewMedia(viewData: C, attachmentIndex: Int, view: View?)
@@ -74,5 +82,23 @@ interface StatusActionListener<in C : ConcreteViewData> : LinkListener {
 
     fun changeFilter(filtered: Boolean, viewData: C)
 
+    fun onTranslate(viewData: C) {}
+
     fun onUntranslate(viewData: C)
+
+    fun onBlock(accountId: String, accountUsername: String)
+
+    fun onMute(accountId: String, accountUsername: String)
+
+    fun onMuteConversation(status: Status) {}
+
+    fun onEdit(status: Status)
+
+    fun onDelete(viewData: C)
+
+    fun onRedraft(viewData: C)
+
+    fun onReport(viewData: C) {}
+
+    fun onPin(viewData: C, pin: Boolean) {}
 }

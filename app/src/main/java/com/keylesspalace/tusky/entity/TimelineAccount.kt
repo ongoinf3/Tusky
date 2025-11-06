@@ -31,6 +31,7 @@ data class TimelineAccount(
     @Json(name = "display_name") val displayName: String? = null,
     val url: String,
     val avatar: String,
+    @Json(name = "avatar_static") val staticAvatar: String,
     val note: String,
     val bot: Boolean = false,
     // optional for backward compatibility

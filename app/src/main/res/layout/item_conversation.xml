@@ -156,7 +156,7 @@
         tools:text="@string/post_content_warning_show_more"
         tools:visibility="visible" />
 
-    <com.keylesspalace.tusky.ui.statuscomponents.text.MastodonHtmlTextView
+    <com.keylesspalace.tusky.view.MastodonHtmlTextView
         android:id="@+id/status_content"
         android:layout_width="0dp"
         android:layout_height="wrap_content"

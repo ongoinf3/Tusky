@@ -58,6 +58,7 @@ data class ConversationAccountEntity(
     val username: String,
     val displayName: String,
     val avatar: String,
+    val staticAvatar: String,
     val emojis: List<Emoji>
 ) {
     fun toAccount(): TimelineAccount {
@@ -69,6 +70,7 @@ data class ConversationAccountEntity(
             note = "",
             url = "",
             avatar = avatar,
+            staticAvatar = staticAvatar,
             emojis = emojis
         )
     }
@@ -149,6 +151,7 @@ fun TimelineAccount.toEntity() = ConversationAccountEntity(
     username = username,
     displayName = name,
     avatar = avatar,
+    staticAvatar = staticAvatar,
     emojis = emojis
 )
 

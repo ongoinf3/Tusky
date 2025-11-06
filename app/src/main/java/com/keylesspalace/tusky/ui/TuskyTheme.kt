@@ -81,8 +81,11 @@ private val LightTuskyColorScheme = TuskyColorScheme(
     primaryTextColor = tuskyGrey10,
     secondaryTextColor = tuskyGrey20,
     tertiaryTextColor = tuskyGrey30,
+    disabledTextColor = tuskyGrey70,
     backgroundAccent = tuskyGrey70,
-    windowBackground = tuskyGrey80
+    windowBackground = tuskyGrey80,
+    favoriteButtonActiveColor = tuskyOrange,
+    bookmarkButtonActiveColor = tuskyGreenDark
 )
 
 private val DarkColorScheme = darkColorScheme(
@@ -107,8 +110,11 @@ private val DarkTuskyColorScheme = TuskyColorScheme(
     primaryTextColor = Color.White,
     secondaryTextColor = tuskyGrey90,
     tertiaryTextColor = tuskyGrey70,
+    disabledTextColor = tuskyGrey40,
     backgroundAccent = tuskyGrey40,
-    windowBackground = tuskyGrey10
+    windowBackground = tuskyGrey10,
+    favoriteButtonActiveColor = tuskyOrangeLight,
+    bookmarkButtonActiveColor = tuskyGreen
 )
 
 private val BlackColorScheme = DarkColorScheme.copy(

@@ -58,7 +58,6 @@ import com.keylesspalace.tusky.entity.Status;
 import com.keylesspalace.tusky.entity.TimelineAccount;
 import com.keylesspalace.tusky.entity.Translation;
 import com.keylesspalace.tusky.interfaces.StatusActionListener;
-import com.keylesspalace.tusky.ui.statuscomponents.text.MastodonHtmlTextView;
 import com.keylesspalace.tusky.util.AbsoluteTimeFormatter;
 import com.keylesspalace.tusky.util.AttachmentHelper;
 import com.keylesspalace.tusky.util.BlurhashDrawable;
@@ -71,6 +70,7 @@ import com.keylesspalace.tusky.util.NumberUtils;
 import com.keylesspalace.tusky.util.StatusDisplayOptions;
 import com.keylesspalace.tusky.util.TimestampUtils;
 import com.keylesspalace.tusky.util.TouchDelegateHelper;
+import com.keylesspalace.tusky.view.MastodonHtmlTextView;
 import com.keylesspalace.tusky.view.MediaPreviewImageView;
 import com.keylesspalace.tusky.view.MediaPreviewLayout;
 import com.keylesspalace.tusky.viewdata.ConcreteViewData;
@@ -592,7 +592,7 @@ public abstract class StatusBaseViewHolder<C extends ConcreteViewData> extends R
                 imageView.setForeground(null);
             }
 
-            final CharSequence formattedDescription = AttachmentHelper.getFormattedDescription(attachment, imageView.getContext());
+            final CharSequence formattedDescription = AttachmentHelper.getFormattedDescription(attachment, imageView.getContext(), null);
             setAttachmentClickListener(concreteViewData, imageView, listener, i, formattedDescription, true);
 
             if (filter != null) {
@@ -657,7 +657,7 @@ public abstract class StatusBaseViewHolder<C extends ConcreteViewData> extends R
             if (i < attachments.size()) {
                 Attachment attachment = attachments.get(i);
                 mediaLabelContainers[i].setVisibility(View.VISIBLE);
-                mediaDescriptions[i] = AttachmentHelper.getFormattedDescription(attachment, context);
+                mediaDescriptions[i] = AttachmentHelper.getFormattedDescription(attachment, context, null);
                 updateMediaLabel(i, sensitive, showingContent);
 
                 // Set the icon next to the label.
@@ -710,14 +710,14 @@ public abstract class StatusBaseViewHolder<C extends ConcreteViewData> extends R
 
         if (reblogButton != null) {
             reblogButton.setEventListener((button, buttonState) -> {
-                listener.onReblog(concreteViewData, !buttonState, null, button);
+                listener.onReblog(concreteViewData, !buttonState, null, button, null);
                 // return false to prevent animation (will be handled by listener)
                 return false;
             });
         }
 
         favouriteButton.setEventListener((button, buttonState) -> {
-            listener.onFavourite(concreteViewData, !buttonState, button);
+            listener.onFavourite(concreteViewData, !buttonState, button, null);
             // return false to prevent animation (will be handled by listener)
             return false;
         });

@@ -16,8 +16,6 @@ package com.keylesspalace.tusky.ui.preferences
  * see <http://www.gnu.org/licenses>. */
 
 import android.content.SharedPreferences
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -92,10 +90,13 @@ class PreferencesProviderViewModel @Inject constructor(
         return TuskyPreferences(
             theme = AppTheme.of(tuskyTheme),
             statusTextStyles = statusTextStyles,
-            useBlurhash = this.getBoolean(PrefKeys.USE_BLURHASH, true)
+            useBlurhash = this.getBoolean(PrefKeys.USE_BLURHASH, true),
+            showBotBadge = this.getBoolean(PrefKeys.SHOW_BOT_OVERLAY, true),
+            animateCustomEmojis = this.getBoolean(PrefKeys.ANIMATE_CUSTOM_EMOJIS, false),
+            animateAvatars = this.getBoolean(PrefKeys.ANIMATE_GIF_AVATARS, false),
+            useAbsoluteTime = this.getBoolean(PrefKeys.ABSOLUTE_TIME_VIEW, false),
+            showStatsInline = this.getBoolean(PrefKeys.SHOW_STATS_INLINE, false),
+            showLinkPreviews = this.getBoolean(PrefKeys.SHOW_CARDS_IN_TIMELINES, false)
         )
     }
-
-    // 1.5f = about the same as android:lineSpacingMultiplier="1.1"
-    private fun textStyle(fontSize: TextUnit) = TextStyle(fontSize = fontSize, lineHeight = fontSize * 1.5f)
 }

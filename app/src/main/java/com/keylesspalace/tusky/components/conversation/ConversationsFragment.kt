@@ -32,6 +32,7 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import androidx.recyclerview.widget.SimpleItemAnimator
 import at.connyduck.sparkbutton.SparkButton
+import at.connyduck.sparkbutton.compose.SparkButtonState
 import at.connyduck.sparkbutton.helpers.Utils
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.keylesspalace.tusky.R
@@ -235,11 +236,16 @@ class ConversationsFragment :
         adapter?.refresh()
     }
 
-    override fun onReblog(viewData: ConversationViewData, reblog: Boolean, visibility: Status.Visibility?, button: SparkButton?) {
+    override fun onReblog(viewData: ConversationViewData, reblog: Boolean, visibility: Status.Visibility?, button: SparkButton?, state: SparkButtonState?) {
         // its impossible to reblog private messages
     }
 
-    override fun onFavourite(viewData: ConversationViewData, favourite: Boolean, button: SparkButton?) {
+    override fun onFavourite(
+        viewData: ConversationViewData,
+        favourite: Boolean,
+        button: SparkButton?,
+        state: SparkButtonState?
+    ) {
         buttonToAnimate = button
 
         if (favourite) {
@@ -247,6 +253,7 @@ class ConversationsFragment :
                 viewModel.favourite(true, viewData)
                 buttonToAnimate?.playAnimation()
                 buttonToAnimate?.isChecked = true
+                state?.animate()
             }
         } else {
             viewModel.favourite(false, viewData)

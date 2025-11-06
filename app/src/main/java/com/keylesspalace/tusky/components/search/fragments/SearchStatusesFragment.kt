@@ -39,6 +39,7 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import at.connyduck.calladapter.networkresult.fold
 import at.connyduck.calladapter.networkresult.onFailure
 import at.connyduck.sparkbutton.SparkButton
+import at.connyduck.sparkbutton.compose.SparkButtonState
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.snackbar.Snackbar
 import com.keylesspalace.tusky.R
@@ -180,12 +181,18 @@ class SearchStatusesFragment :
         reply(viewData)
     }
 
-    override fun onFavourite(viewData: StatusViewData.Concrete, favourite: Boolean, button: SparkButton?) {
+    override fun onFavourite(
+        viewData: StatusViewData.Concrete,
+        favourite: Boolean,
+        button: SparkButton?,
+        state: SparkButtonState?
+    ) {
         if (favourite) {
             confirmFavourite(preferences) {
                 viewModel.favorite(viewData, true)
                 buttonToAnimate?.playAnimation()
                 buttonToAnimate?.isChecked = true
+                state?.animate()
             }
         } else {
             viewModel.favorite(viewData, false)
@@ -265,7 +272,8 @@ class SearchStatusesFragment :
         viewData: StatusViewData.Concrete,
         reblog: Boolean,
         visibility: Status.Visibility?,
-        button: SparkButton?
+        button: SparkButton?,
+        state: SparkButtonState?
     ) {
         buttonToAnimate = button
 
@@ -274,11 +282,13 @@ class SearchStatusesFragment :
                 viewModel.reblog(viewData, true, visibility)
                 buttonToAnimate?.playAnimation()
                 buttonToAnimate?.isChecked = true
+                state?.animate()
             }
         } else {
             viewModel.reblog(viewData, reblog, visibility ?: Status.Visibility.PUBLIC)
             if (reblog) {
                 buttonToAnimate?.playAnimation()
+                state?.animate()
             }
             buttonToAnimate?.isChecked = false
         }
@@ -456,12 +466,12 @@ class SearchStatusesFragment :
                 }
 
                 R.id.status_unreblog_private -> {
-                    onReblog(viewData, false, Status.Visibility.PRIVATE)
+                    onReblog(viewData, false, Status.Visibility.PRIVATE, null, null)
                     return@setOnMenuItemClickListener true
                 }
 
                 R.id.status_reblog_private -> {
-                    onReblog(viewData, true, Status.Visibility.PRIVATE)
+                    onReblog(viewData, true, Status.Visibility.PRIVATE, null, null)
                     return@setOnMenuItemClickListener true
                 }
 
@@ -507,7 +517,7 @@ class SearchStatusesFragment :
         popup.show()
     }
 
-    private fun onBlock(accountId: String, accountUsername: String) {
+    override fun onBlock(accountId: String, accountUsername: String) {
         MaterialAlertDialogBuilder(requireContext())
             .setMessage(getString(R.string.dialog_block_warning, accountUsername))
             .setPositiveButton(android.R.string.ok) { _, _ -> viewModel.blockAccount(accountId) }
@@ -515,13 +525,25 @@ class SearchStatusesFragment :
             .show()
     }
 
-    private fun onMute(accountId: String, accountUsername: String) {
+    override fun onMute(accountId: String, accountUsername: String) {
         showMuteAccountDialog(
             this.requireActivity(),
             accountUsername
         ) { notifications, duration ->
             viewModel.muteAccount(accountId, notifications, duration)
         }
+    }
+
+    override fun onEdit(status: Status) {
+        // TODO
+    }
+
+    override fun onDelete(viewData: StatusViewData.Concrete) {
+        // TODO
+    }
+
+    override fun onRedraft(viewData: StatusViewData.Concrete) {
+        // TODO
     }
 
     private fun accountIsInMentions(account: AccountEntity?, mentions: List<Mention>): Boolean {

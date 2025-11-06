@@ -1,0 +1,271 @@
+/* Copyright 2025 Tusky Contributors
+ *
+ * This file is a part of Tusky.
+ *
+ * This program is free software; you can redistribute it and/or modify it under the terms of the
+ * GNU General Public License as published by the Free Software Foundation; either version 3 of the
+ * License, or (at your option) any later version.
+ *
+ * Tusky is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even
+ * the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU General
+ * Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License along with Tusky; if not,
+ * see <http://www.gnu.org/licenses>. */
+
+package com.keylesspalace.tusky.ui.statuscomponents
+
+import android.graphics.drawable.Drawable
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme.colorScheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.dimensionResource
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.core.graphics.drawable.toDrawable
+import androidx.core.net.toUri
+import com.bumptech.glide.integration.compose.ExperimentalGlideComposeApi
+import com.bumptech.glide.integration.compose.GlideImage
+import com.keylesspalace.tusky.R
+import com.keylesspalace.tusky.ViewMediaActivity
+import com.keylesspalace.tusky.entity.Filter
+import com.keylesspalace.tusky.entity.PreviewCard
+import com.keylesspalace.tusky.interfaces.StatusActionListener
+import com.keylesspalace.tusky.ui.TuskyTextButton
+import com.keylesspalace.tusky.ui.preferences.LocalAccount
+import com.keylesspalace.tusky.ui.preferences.LocalPreferences
+import com.keylesspalace.tusky.ui.tuskyColors
+import com.keylesspalace.tusky.util.BlurHashDecoder
+import com.keylesspalace.tusky.util.getRelativeTimeSpanString
+import com.keylesspalace.tusky.viewdata.ConcreteViewData
+import kotlin.math.roundToInt
+import kotlin.math.sqrt
+
+@Composable
+fun <C : ConcreteViewData> LinkPreviewCard(
+    viewData: C,
+    isExpanded: Boolean,
+    listener: StatusActionListener<C>,
+) {
+    val statusViewData = viewData.viewData
+    val status = statusViewData.actionable
+    val card = status.card
+
+    if (card == null ||
+        (status.spoilerText.isNotEmpty() && !isExpanded) ||
+        status.poll != null ||
+        status.attachments.isNotEmpty() ||
+        (!LocalPreferences.current.showLinkPreviews && !statusViewData.isDetailed)
+    ) {
+        return // no card shown
+    }
+
+    val cardModifier = Modifier
+        .fillMaxWidth()
+        .padding(top = 6.dp)
+        .clip(RoundedCornerShape(12.dp))
+        .background(colorScheme.surface)
+        .clickable {
+            listener.onViewUrl(card.url)
+        }
+        .padding(1.dp)
+        .clip(RoundedCornerShape(11.dp))
+
+    if (card.width <= card.height || card.image == null) {
+        Row(
+            modifier = cardModifier
+                .height(IntrinsicSize.Min),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(
+                modifier = Modifier
+                    .width(dimensionResource(R.dimen.card_image_horizontal_width))
+                    .fillMaxHeight()
+            ) {
+                LinkPreviewImage(
+                    imageUrl = card.image,
+                    embedUrl = card.embedUrl?.takeIf { card.type == PreviewCard.TYPE_PHOTO },
+                    width = card.width,
+                    height = card.height,
+                    blurhash = card.blurhash,
+                    blurMedia = statusViewData.filter?.action == Filter.Action.BLUR,
+                    sensitive = statusViewData.actionable.sensitive,
+                    modifier = Modifier.matchParentSize()
+                )
+            }
+            LinkPreviewDescription(
+                card = card,
+                listener = listener
+            )
+        }
+    } else {
+        Column(
+            modifier = cardModifier
+        ) {
+            LinkPreviewImage(
+                imageUrl = card.image,
+                embedUrl = card.embedUrl?.takeIf { card.type == PreviewCard.TYPE_PHOTO },
+                width = card.width,
+                height = card.height,
+                blurhash = card.blurhash,
+                blurMedia = statusViewData.filter?.action == Filter.Action.BLUR,
+                sensitive = statusViewData.actionable.sensitive,
+                modifier = Modifier
+                    .height(dimensionResource(R.dimen.card_image_vertical_height))
+                    .fillMaxWidth()
+            )
+            LinkPreviewDescription(
+                card = card,
+                listener = listener
+            )
+        }
+    }
+}
+
+@OptIn(ExperimentalGlideComposeApi::class)
+@Composable
+private fun LinkPreviewImage(
+    imageUrl: String?,
+    embedUrl: String?,
+    width: Int,
+    height: Int,
+    blurhash: String?,
+    blurMedia: Boolean,
+    sensitive: Boolean,
+    modifier: Modifier = Modifier
+) {
+    if (imageUrl.isNullOrEmpty()) {
+        Icon(
+            painter = painterResource(R.drawable.card_image_placeholder),
+            tint = tuskyColors.tertiaryTextColor,
+            contentDescription = null,
+            modifier = modifier.requiredSize(72.dp).padding(12.dp)
+        )
+    } else {
+        val aspectRatio = width.toFloat() / height.toFloat()
+        val showBlurhash = LocalPreferences.current.useBlurhash
+        val backgroundAccent = tuskyColors.backgroundAccent
+        val res = LocalResources.current
+        val context = LocalContext.current
+        val showMedia = LocalAccount.current?.mediaPreviewEnabled != false
+
+        val placeholderDrawable: Drawable = remember(blurhash) {
+            if (showBlurhash && blurhash != null) {
+                val height = sqrt(128 / aspectRatio).roundToInt().coerceIn(16, 256)
+                val width = (height * aspectRatio).roundToInt().coerceIn(16, 256)
+                BlurHashDecoder.decode(blurhash, width, height, 1f)?.toDrawable(res)
+                    ?: backgroundAccent.toArgb().toDrawable()
+            } else {
+                backgroundAccent.toArgb().toDrawable()
+            }
+        }
+
+        GlideImage(
+            model = if (sensitive || blurMedia || !showMedia) null else imageUrl,
+            contentDescription = null,
+            modifier = modifier
+                .run {
+                    if (embedUrl != null) {
+                        clickable {
+                            ViewMediaActivity.newSingleImageIntent(context, embedUrl)
+                        }
+                    } else {
+                        this
+                    }
+                },
+            contentScale = ContentScale.Crop,
+            requestBuilderTransform = { requestBuilder ->
+                requestBuilder.placeholder(placeholderDrawable)
+            }
+        )
+    }
+}
+
+@Composable
+private fun <C : ConcreteViewData> LinkPreviewDescription(
+    card: PreviewCard,
+    listener: StatusActionListener<C>
+) {
+    Column(
+        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+    ) {
+        val providerName = if (card.providerName.isNullOrEmpty()) {
+            card.url.toUri().host
+        } else {
+            card.providerName
+        }
+        val cardMetadata = if (card.publishedAt == null) {
+            providerName
+        } else {
+            val metadataJoiner = stringResource(R.string.metadata_joiner)
+            providerName + metadataJoiner + getRelativeTimeSpanString(LocalContext.current, card.publishedAt.time, System.currentTimeMillis())
+        }
+        if (cardMetadata != null) {
+            Text(
+                text = cardMetadata,
+                color = tuskyColors.secondaryTextColor,
+                style = LocalPreferences.current.statusTextStyles.medium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(bottom = 4.dp)
+            )
+        }
+
+        Text(
+            text = card.title,
+            color = tuskyColors.secondaryTextColor,
+            style = LocalPreferences.current.statusTextStyles.medium,
+            fontWeight = FontWeight.Medium,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(bottom = 4.dp)
+        )
+
+        val cardAuthor = card.authors.firstOrNull()
+        val cardAuthorName = cardAuthor?.name ?: card.authorName
+        val cardDescription = cardAuthorName.takeIf { !it.isNullOrEmpty() } ?: card.description
+
+        if (cardAuthor?.account != null) {
+            TuskyTextButton(
+                text = stringResource(R.string.preview_card_more_by_author, cardAuthor.account.name),
+                onClick = {
+                    listener.onViewAccount(cardAuthor.account.id)
+                },
+                modifier = Modifier.align(Alignment.CenterHorizontally)
+            )
+        } else if (cardDescription.isNotEmpty()) {
+            Text(
+                text = cardDescription,
+                color = tuskyColors.tertiaryTextColor,
+                style = LocalPreferences.current.statusTextStyles.medium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+    }
+}

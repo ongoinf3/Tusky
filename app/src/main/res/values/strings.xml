@@ -557,6 +557,11 @@
     <string name="failed_to_pin">Failed to Pin</string>
     <string name="failed_to_unpin">Failed to Unpin</string>
 
+    <plurals name="replies">
+        <item quantity="one">%1$s Reply</item>
+        <item quantity="other">%1$s Replies</item>
+    </plurals>
+
     <plurals name="favs">
         <item quantity="one">%1$s Favorite</item>
         <item quantity="other">%1$s Favorites</item>
