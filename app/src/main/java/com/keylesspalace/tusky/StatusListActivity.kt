@@ -103,8 +103,7 @@ class StatusListActivity : BottomSheetActivity() {
 
         binding.composeButton.isVisible = kind == Kind.TAG
         binding.composeButton.setOnClickListener {
-            val composeIntent = Intent(applicationContext, ComposeActivity::class.java)
-            startActivity(composeIntent)
+            postToTag()
         }
         val fabMargin = resources.getDimensionPixelSize(R.dimen.fabMargin)
         ViewCompat.setOnApplyWindowInsetsListener(binding.fragmentContainer) { _, insets ->
@@ -144,6 +143,15 @@ class StatusListActivity : BottomSheetActivity() {
         }
 
         return super.onCreateOptionsMenu(menu)
+    }
+
+    private fun postToTag() {
+        val options = ComposeActivity.ComposeOptions(
+            content = "#${hashtag}",
+            kind = ComposeActivity.ComposeKind.NEW
+        )
+        val intent = ComposeActivity.startIntent(this, options)
+        startActivity(intent)
     }
 
     private fun followTag(): Boolean {
