@@ -1,122 +1,159 @@
 package com.keylesspalace.tusky.ui.statuscomponents
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.text.InlineTextContent
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme.colorScheme
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Brush.Companion.verticalGradient
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.Placeholder
-import androidx.compose.ui.text.PlaceholderVerticalAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.keylesspalace.tusky.R
+import com.keylesspalace.tusky.interfaces.StatusActionListener
+import com.keylesspalace.tusky.ui.TuskyButtonSize
+import com.keylesspalace.tusky.ui.TuskyOutlinedButton
 import com.keylesspalace.tusky.ui.TuskyTextButton
+import com.keylesspalace.tusky.ui.preferences.LocalAccount
 import com.keylesspalace.tusky.ui.preferences.LocalPreferences
-import com.keylesspalace.tusky.ui.statuscomponents.text.background.QuotePainter
-import com.keylesspalace.tusky.ui.statuscomponents.text.background.TextBackgroundPainters
-import com.keylesspalace.tusky.ui.statuscomponents.text.background.drawBehind
-import com.keylesspalace.tusky.ui.statuscomponents.text.html.AnnotatedStringHtmlHandler.Companion.LINK_ICON_ID
-import com.keylesspalace.tusky.ui.statuscomponents.text.toInlineContent
+import com.keylesspalace.tusky.ui.statuscomponents.text.mastodonHtmlText
+import com.keylesspalace.tusky.ui.statuscomponents.text.toAnnotatedString
 import com.keylesspalace.tusky.ui.tuskyColors
-import com.keylesspalace.tusky.viewdata.StatusViewData
+import com.keylesspalace.tusky.util.localeNameForUntrustedISO639LangCode
+import com.keylesspalace.tusky.viewdata.ConcreteViewData
+import com.keylesspalace.tusky.viewdata.TranslationViewData
 
 @Composable
-fun ColumnScope.StatusContent(
-    content: AnnotatedString,
-    status: StatusViewData.Concrete,
-    isCollapsed: Boolean,
-    isExpanded: Boolean,
-    onContentCollapsedChange: () -> Unit,
-    modifier: Modifier = Modifier
+fun <C : ConcreteViewData> ColumnScope.StatusContent(
+    viewData: C,
+    listener: StatusActionListener<C>
 ) {
-    if (content.isEmpty()) {
-        return
-    }
+    val statusViewData = viewData.viewData
+    val status = statusViewData.actionable
 
-    Box(modifier = modifier) {
-        val quoteColor = tuskyColors.tertiaryTextColor
-        val density = LocalDensity.current
+    var isExpanded by remember(statusViewData.isExpanded) { mutableStateOf(statusViewData.isExpanded) }
 
-        val backgroundPainters = remember {
-            TextBackgroundPainters(
-                QuotePainter(quoteColor, with(density) { 3.sp.toPx() })
-            )
-        }
-
-        val textStyle = if (status.isDetailed) {
-            LocalPreferences.current.statusTextStyles.large
-        } else {
-            LocalPreferences.current.statusTextStyles.medium
-        }
-
-        Text(
-            modifier = modifier.drawBehind(backgroundPainters),
-            text = content,
-            color = tuskyColors.primaryTextColor,
-            maxLines = if (!status.isCollapsible || !isCollapsed || status.isDetailed) Int.MAX_VALUE else 10,
-            onTextLayout = { result ->
-                backgroundPainters.onTextLayout(result)
-            },
-            style = textStyle,
-            inlineContent = status.actionable.emojis.toInlineContent()
-                .plus(
-                    LINK_ICON_ID to InlineTextContent(
-                        placeholder = Placeholder(
-                            width = 18.sp,
-                            height = 18.sp,
-                            placeholderVerticalAlign = PlaceholderVerticalAlign.TextCenter
-                        ),
-                        children = {
-                            Icon(
-                                painter = painterResource(R.drawable.ic_open_in_new_24dp),
-                                tint = colorScheme.primary,
-                                contentDescription = null
-                            )
-                        }
-                    )
-                )
+    val (content, trailingHashTags) = if (isExpanded || status.spoilerText.isEmpty()) {
+        mastodonHtmlText(
+            status = statusViewData,
+            onMentionClick = { accountId -> listener.onViewAccount(accountId) },
+            onHashtagClick = { tag -> listener.onViewTag(tag) },
+            onUrlClick = { url -> listener.onViewUrl(url) },
+            splitOffTrailingHashtags = false
         )
+    } else {
+        status.mentions.toAnnotatedString(
+            onMentionClick = { accountId -> listener.onViewAccount(accountId) }
+        ) to emptyList()
+    }
 
-        if ((isExpanded || status.actionable.spoilerText.isEmpty()) && status.isCollapsible && isCollapsed && !status.isDetailed) {
-            // Fading Edge overlay
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(80.dp)
-                    .align(Alignment.BottomCenter)
-                    .background(
-                        verticalGradient(
-                            colors = listOf(Color.Transparent, colorScheme.background)
-                        )
-                    )
-            )
+    statusViewData.translation?.let { translation ->
+        when (translation) {
+            TranslationViewData.Loading -> {
+                Text(
+                    text = stringResource(R.string.label_translating),
+                    style = LocalPreferences.current.statusTextStyles.small,
+                    color = tuskyColors.tertiaryTextColor,
+                    modifier = Modifier.padding(top = 6.dp)
+                )
+            }
+
+            is TranslationViewData.Loaded -> {
+                val langName = localeNameForUntrustedISO639LangCode(translation.data.detectedSourceLanguage)
+
+                Text(
+                    text = stringResource(R.string.label_translated, langName, translation.data.provider),
+                    style = LocalPreferences.current.statusTextStyles.small,
+                    color = tuskyColors.tertiaryTextColor,
+                    modifier = Modifier.padding(top = 6.dp)
+                )
+
+                TuskyTextButton(
+                    text = stringResource(R.string.action_show_original),
+                    size = TuskyButtonSize.Small,
+                    onClick = {
+                        listener.onUntranslate(viewData)
+                    }
+                )
+            }
         }
     }
-    if ((isExpanded || status.actionable.spoilerText.isEmpty()) && status.isCollapsible && !status.isDetailed) {
-        TuskyTextButton(
-            text = if (isCollapsed) {
-                stringResource(R.string.post_content_show_more)
-            } else {
+
+    if (status.spoilerText.isNotEmpty()) {
+        Text(
+            text = statusViewData.translation?.data?.spoilerText ?: status.spoilerText,
+            color = tuskyColors.primaryTextColor,
+            style = LocalPreferences.current.statusTextStyles.medium,
+            modifier = Modifier.padding(top = 6.dp)
+        )
+        TuskyOutlinedButton(
+            text = if (isExpanded) {
                 stringResource(R.string.post_content_show_less)
+            } else {
+                stringResource(R.string.post_content_show_more)
             },
             onClick = {
-                onContentCollapsedChange()
+                isExpanded = !isExpanded
+                listener.onExpandedChange(viewData, isExpanded)
             },
-            modifier = Modifier.align(Alignment.CenterHorizontally)
+            size = TuskyButtonSize.Small,
+            modifier = Modifier
+                .widthIn(min = 150.dp)
+                .padding(top = 6.dp)
+
+        )
+    }
+
+    var isCollapsed by remember(statusViewData.isCollapsed) { mutableStateOf(statusViewData.isCollapsed) }
+
+    StatusText(
+        content = content,
+        status = statusViewData,
+        isCollapsed = isCollapsed,
+        isExpanded = isExpanded,
+        onContentCollapsedChange = {
+            isCollapsed = !isCollapsed
+            listener.onContentCollapsedChange(viewData, isCollapsed)
+        },
+        modifier = Modifier.padding(top = 6.dp)
+    )
+
+    if (isExpanded || status.spoilerText.isEmpty()) {
+        MediaAttachments(
+            attachments = statusViewData.attachments,
+            translatedDescriptions = statusViewData.translation?.data?.mediaAttachments,
+            onOpenAttachment = { index -> listener.onViewMedia(viewData, index, null) },
+            onMediaHiddenChanged = { listener.onContentHiddenChange(viewData, !statusViewData.isShowingContent) },
+            sensitive = status.sensitive,
+            showMedia = statusViewData.isShowingContent,
+            downloadPreviews = LocalAccount.current?.mediaPreviewEnabled ?: true,
+            showBlurhash = LocalPreferences.current.useBlurhash,
+            filter = statusViewData.filter,
+            modifier = Modifier.padding(top = 6.dp)
+        )
+    }
+
+    Poll(
+        viewData = viewData,
+        isExpanded = isExpanded,
+        listener = listener
+    )
+
+    LinkPreviewCard(
+        viewData = viewData,
+        isExpanded = isExpanded,
+        listener = listener
+    )
+
+    if (trailingHashTags.isNotEmpty()) {
+        Hashtags(
+            hashtags = trailingHashTags,
+            singleLine = false,
+            listener = listener,
+            modifier = Modifier.padding(top = 6.dp)
         )
     }
 }

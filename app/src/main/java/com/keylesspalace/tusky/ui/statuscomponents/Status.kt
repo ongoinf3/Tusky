@@ -25,15 +25,11 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme.colorScheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
@@ -53,23 +49,15 @@ import com.keylesspalace.tusky.R
 import com.keylesspalace.tusky.db.entity.AccountEntity
 import com.keylesspalace.tusky.entity.Emoji
 import com.keylesspalace.tusky.interfaces.StatusActionListener
-import com.keylesspalace.tusky.ui.TuskyButtonSize
-import com.keylesspalace.tusky.ui.TuskyOutlinedButton
 import com.keylesspalace.tusky.ui.TuskyPreviewTheme
-import com.keylesspalace.tusky.ui.TuskyTextButton
-import com.keylesspalace.tusky.ui.preferences.LocalAccount
 import com.keylesspalace.tusky.ui.preferences.LocalPreferences
 import com.keylesspalace.tusky.ui.statuscomponents.fake.fakeStatusViewData
 import com.keylesspalace.tusky.ui.statuscomponents.fake.noopListener
 import com.keylesspalace.tusky.ui.statuscomponents.text.emojify
-import com.keylesspalace.tusky.ui.statuscomponents.text.mastodonHtmlText
-import com.keylesspalace.tusky.ui.statuscomponents.text.toAnnotatedString
 import com.keylesspalace.tusky.ui.statuscomponents.text.toInlineContent
 import com.keylesspalace.tusky.ui.tuskyColors
-import com.keylesspalace.tusky.util.localeNameForUntrustedISO639LangCode
 import com.keylesspalace.tusky.util.unicodeWrap
 import com.keylesspalace.tusky.viewdata.ConcreteViewData
-import com.keylesspalace.tusky.viewdata.TranslationViewData
 
 @OptIn(ExperimentalGlideComposeApi::class)
 @Composable
@@ -84,26 +72,9 @@ fun <C : ConcreteViewData> Status(
     val statusViewData = viewData.viewData
     val status = statusViewData.actionable
 
-    var isExpanded by remember(statusViewData.isExpanded) { mutableStateOf(statusViewData.isExpanded) }
-
-    val (content, trailingHashTags) = if (isExpanded || status.spoilerText.isEmpty()) {
-        mastodonHtmlText(
-            status = statusViewData,
-            onMentionClick = { accountId -> listener.onViewAccount(accountId) },
-            onHashtagClick = { tag -> listener.onViewTag(tag) },
-            onUrlClick = { url -> listener.onViewUrl(url) },
-            splitOffTrailingHashtags = false
-        )
-    } else {
-        status.mentions.toAnnotatedString(
-            onMentionClick = { accountId -> listener.onViewAccount(accountId) }
-        ) to emptyList()
-    }
-
     val actions = statusActions(
         viewData = viewData,
-        listener = listener,
-        isExpanded = isExpanded
+        listener = listener
     )
 
     Column(
@@ -217,7 +188,9 @@ fun <C : ConcreteViewData> Status(
                             .clearAndSetSemantics {
                                 contentDescription = "${status.account.name} $username"
                             }
-                            .clickable { },
+                            .clickable {
+                                listener.onViewAccount(status.account.id)
+                            },
                         horizontalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
                         Text(
@@ -245,111 +218,10 @@ fun <C : ConcreteViewData> Status(
                     )
                 }
 
-                statusViewData.translation?.let { translation ->
-                    when (translation) {
-                        TranslationViewData.Loading -> {
-                            Text(
-                                text = stringResource(R.string.label_translating),
-                                style = LocalPreferences.current.statusTextStyles.small,
-                                color = tuskyColors.tertiaryTextColor,
-                                modifier = Modifier.padding(top = 6.dp)
-                            )
-                        }
-                        is TranslationViewData.Loaded -> {
-                            val langName = localeNameForUntrustedISO639LangCode(translation.data.detectedSourceLanguage)
-
-                            Text(
-                                text = stringResource(R.string.label_translated, langName, translation.data.provider),
-                                style = LocalPreferences.current.statusTextStyles.small,
-                                color = tuskyColors.tertiaryTextColor,
-                                modifier = Modifier.padding(top = 6.dp)
-                            )
-
-                            TuskyTextButton(
-                                text = stringResource(R.string.action_show_original),
-                                size = TuskyButtonSize.Small,
-                                onClick = {
-                                    listener.onUntranslate(viewData)
-                                }
-                            )
-                        }
-                    }
-                }
-
-                if (status.spoilerText.isNotEmpty()) {
-                    Text(
-                        text = statusViewData.translation?.data?.spoilerText ?: status.spoilerText,
-                        color = tuskyColors.primaryTextColor,
-                        style = LocalPreferences.current.statusTextStyles.medium,
-                        modifier = Modifier.padding(top = 6.dp)
-                    )
-                    TuskyOutlinedButton(
-                        text = if (isExpanded) {
-                            stringResource(R.string.post_content_show_less)
-                        } else {
-                            stringResource(R.string.post_content_show_more)
-                        },
-                        onClick = {
-                            isExpanded = !isExpanded
-                            listener.onExpandedChange(viewData, isExpanded)
-                        },
-                        size = TuskyButtonSize.Small,
-                        modifier = Modifier
-                            .widthIn(min = 150.dp)
-                            .padding(top = 6.dp)
-
-                    )
-                }
-
-                var isCollapsed by remember(statusViewData.isCollapsed) { mutableStateOf(statusViewData.isCollapsed) }
-
                 StatusContent(
-                    content = content,
-                    status = statusViewData,
-                    isCollapsed = isCollapsed,
-                    isExpanded = isExpanded,
-                    onContentCollapsedChange = {
-                        isCollapsed = !isCollapsed
-                        listener.onContentCollapsedChange(viewData, isCollapsed)
-                    },
-                    modifier = Modifier.padding(top = 6.dp)
-                )
-
-                if (isExpanded || status.spoilerText.isEmpty()) {
-                    MediaAttachments(
-                        attachments = statusViewData.attachments,
-                        translatedDescriptions = statusViewData.translation?.data?.mediaAttachments,
-                        onOpenAttachment = { index -> listener.onViewMedia(viewData, index, null) },
-                        onMediaHiddenChanged = { listener.onContentHiddenChange(viewData, !statusViewData.isShowingContent) },
-                        sensitive = status.sensitive,
-                        showMedia = statusViewData.isShowingContent,
-                        downloadPreviews = LocalAccount.current?.mediaPreviewEnabled ?: true,
-                        showBlurhash = LocalPreferences.current.useBlurhash,
-                        filter = statusViewData.filter,
-                        modifier = Modifier.padding(top = 6.dp)
-                    )
-                }
-
-                Poll(
                     viewData = viewData,
-                    isExpanded = isExpanded,
                     listener = listener
                 )
-
-                LinkPreviewCard(
-                    viewData = viewData,
-                    isExpanded = isExpanded,
-                    listener = listener
-                )
-
-                if (trailingHashTags.isNotEmpty()) {
-                    Hashtags(
-                        hashtags = trailingHashTags,
-                        singleLine = true,
-                        listener = listener,
-                        modifier = Modifier.padding(top = 6.dp)
-                    )
-                }
             }
         }
         StatusButtons(
@@ -361,6 +233,7 @@ fun <C : ConcreteViewData> Status(
                 .fillMaxWidth()
                 .padding(start = 72.dp, end = 8.dp, top = 2.dp)
         )
+        HorizontalDivider()
     }
 }
 

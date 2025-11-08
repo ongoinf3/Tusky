@@ -26,21 +26,20 @@ import com.keylesspalace.tusky.viewdata.ConcreteViewData
 @Composable
 fun <C : ConcreteViewData> statusActions(
     viewData: C,
-    listener: StatusActionListener<C>,
-    isExpanded: Boolean
+    listener: StatusActionListener<C>
 ): List<CustomAccessibilityAction> = buildList {
     val statusViewData = viewData.viewData
     val status = statusViewData.actionable
 
     if (status.spoilerText.isNotEmpty()) {
         addAction(
-            label = if (isExpanded) {
+            label = if (statusViewData.isExpanded) {
                 stringResource(R.string.post_content_warning_show_less)
             } else {
                 stringResource(R.string.post_content_warning_show_more)
             },
             action = {
-                listener.onExpandedChange(viewData, !isExpanded)
+                listener.onExpandedChange(viewData, !statusViewData.isExpanded)
             }
         )
     }

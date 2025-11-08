@@ -70,6 +70,8 @@ fun <C : ConcreteViewData> StatusButtons(
     val statusViewData = viewData.viewData
     val status = statusViewData.actionable
 
+    val showStats = !statusViewData.isDetailed && LocalPreferences.current.showStatsInline
+
     val description = buildString {
         if (status.reblogged) {
             append(stringResource(R.string.description_post_reblogged))
@@ -133,21 +135,23 @@ fun <C : ConcreteViewData> StatusButtons(
                 contentDescription = null
             )
         }
-        Text(
-            text = if (showStats) {
-                formatNumber(status.repliesCount.toLong(), 1000)
-            } else if (status.repliesCount == 0) {
-                "0"
-            } else {
-                stringResource(R.string.status_count_one_plus)
-            },
-            color = tuskyColors.tertiaryTextColor,
-            style = LocalPreferences.current.statusTextStyles.medium,
-            modifier = Modifier.constrainAs(replyCount) {
-                start.linkTo(replyButton.end)
-                centerVerticallyTo(parent)
-            }
-        )
+        if (!statusViewData.isDetailed) {
+            Text(
+                text = if (showStats) {
+                    formatNumber(status.repliesCount.toLong(), 1000)
+                } else if (status.repliesCount == 0) {
+                    "0"
+                } else {
+                    stringResource(R.string.status_count_one_plus)
+                },
+                color = tuskyColors.tertiaryTextColor,
+                style = LocalPreferences.current.statusTextStyles.medium,
+                modifier = Modifier.constrainAs(replyCount) {
+                    start.linkTo(replyButton.end)
+                    centerVerticallyTo(parent)
+                }
+            )
+        }
 
         if (status.visibility == Status.Visibility.DIRECT) {
             Icon(

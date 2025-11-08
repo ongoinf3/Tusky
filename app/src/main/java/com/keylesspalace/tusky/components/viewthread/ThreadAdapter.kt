@@ -17,37 +17,44 @@ package com.keylesspalace.tusky.components.viewthread
 
 import android.view.LayoutInflater
 import android.view.ViewGroup
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.dp
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
-import com.keylesspalace.tusky.R
 import com.keylesspalace.tusky.adapter.FilteredStatusViewHolder
 import com.keylesspalace.tusky.adapter.StatusBaseViewHolder
-import com.keylesspalace.tusky.adapter.StatusDetailedViewHolder
-import com.keylesspalace.tusky.adapter.StatusViewHolder
+import com.keylesspalace.tusky.components.instanceinfo.InstanceInfoRepository
 import com.keylesspalace.tusky.databinding.ItemStatusFilteredBinding
+import com.keylesspalace.tusky.db.AccountManager
 import com.keylesspalace.tusky.interfaces.StatusActionListener
+import com.keylesspalace.tusky.ui.TuskyTheme
+import com.keylesspalace.tusky.ui.statuscomponents.DetailedStatus
+import com.keylesspalace.tusky.ui.statuscomponents.Status
+import com.keylesspalace.tusky.ui.tuskyColors
 import com.keylesspalace.tusky.util.StatusDisplayOptions
 import com.keylesspalace.tusky.viewdata.StatusViewData
 
 class ThreadAdapter(
     private val statusDisplayOptions: StatusDisplayOptions,
-    private val statusActionListener: StatusActionListener<StatusViewData.Concrete>
+    private val statusActionListener: StatusActionListener<StatusViewData.Concrete>,
+    private val instanceInfoRepository: InstanceInfoRepository,
+    private val accountManager: AccountManager
 ) : ListAdapter<StatusViewData.Concrete, RecyclerView.ViewHolder>(ThreadDifferCallback) {
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): RecyclerView.ViewHolder {
         val inflater = LayoutInflater.from(parent.context)
         return when (viewType) {
             VIEW_TYPE_STATUS ->
-                StatusViewHolder<StatusViewData.Concrete>(inflater.inflate(R.layout.item_status, parent, false))
+                ComposeViewHolder(ComposeView(parent.context))
             VIEW_TYPE_STATUS_FILTERED ->
                 FilteredStatusViewHolder(
                     ItemStatusFilteredBinding.inflate(inflater, parent, false),
                     statusActionListener
-                )
-            VIEW_TYPE_STATUS_DETAILED ->
-                StatusDetailedViewHolder(
-                    inflater.inflate(R.layout.item_status_detailed, parent, false)
                 )
             else -> error("Unknown item type: $viewType")
         }
@@ -59,19 +66,78 @@ class ThreadAdapter(
 
     override fun onBindViewHolder(viewHolder: RecyclerView.ViewHolder, position: Int, payloads: List<Any>) {
         val viewData = getItem(position)
-        if (viewData.isDetailed || !viewData.isFilterWarn) {
-            (viewHolder as StatusBaseViewHolder<StatusViewData.Concrete>)
-                .setupWithStatus(viewData, statusActionListener, statusDisplayOptions, payloads, false)
-        } else {
+        if (viewData.isFilterWarn) {
             (viewHolder as FilteredStatusViewHolder<StatusViewData.Concrete>).bind(viewData)
+        } else if (viewData.isDetailed) {
+            val holder = viewHolder as ComposeViewHolder
+            holder.composeView.setContent {
+                TuskyTheme {
+                    val lineColor = tuskyColors.backgroundAccent
+                    val avatarMargin = with(LocalDensity.current) { 14.dp.toPx() }
+                    val lineThickness = with(LocalDensity.current) { 4.dp.toPx() }
+                    val avatarSize = with(LocalDensity.current) { 48.dp.toPx() }
+                    DetailedStatus(
+                        statusViewData = viewData,
+                        listener = statusActionListener,
+                        translationEnabled = instanceInfoRepository.cachedInstanceInfoOrFallback.translationEnabled == true,
+                        accounts = accountManager.accounts,
+                        modifier = Modifier.drawBehind {
+                            val itemAbove = if (position == 0) null else getItem(position - 1)
+                            if (itemAbove != null && viewData.status.inReplyToId == itemAbove.id) {
+                                drawLine(
+                                    color = lineColor,
+                                    start = Offset(avatarMargin + avatarSize / 2, 0f),
+                                    end = Offset(avatarMargin + avatarSize / 2, avatarMargin),
+                                    strokeWidth = lineThickness
+                                )
+                            }
+                        }
+                    )
+                }
+            }
+        } else {
+            val holder = viewHolder as ComposeViewHolder
+            holder.composeView.setContent {
+                TuskyTheme {
+                    val lineColor = tuskyColors.backgroundAccent
+                    val avatarMargin = with(LocalDensity.current) { 14.dp.toPx() }
+                    val lineThickness = with(LocalDensity.current) { 4.dp.toPx() }
+                    val avatarSize = with(LocalDensity.current) { 48.dp.toPx() }
+                    Status(
+                        viewData = viewData,
+                        listener = statusActionListener,
+                        showStatusInfo = false,
+                        translationEnabled = instanceInfoRepository.cachedInstanceInfoOrFallback.translationEnabled == true,
+                        accounts = accountManager.accounts,
+                        modifier = Modifier.drawBehind {
+                            val itemAbove = if (position == 0) null else getItem(position - 1)
+                            val itemBelow = if (position >= itemCount - 1) null else getItem(position + 1)
+                            if (itemAbove != null && viewData.status.inReplyToId == itemAbove.id) {
+                                drawLine(
+                                    color = lineColor,
+                                    start = Offset(avatarMargin + avatarSize / 2, 0f),
+                                    end = Offset(avatarMargin + avatarSize / 2, avatarMargin),
+                                    strokeWidth = lineThickness
+                                )
+                            }
+                            if (itemBelow != null && itemBelow.status.inReplyToId == viewData.id) {
+                                drawLine(
+                                    color = lineColor,
+                                    start = Offset(avatarMargin + avatarSize / 2, avatarMargin + avatarSize),
+                                    end = Offset(avatarMargin + avatarSize / 2, size.height),
+                                    strokeWidth = lineThickness
+                                )
+                            }
+                        }
+                    )
+                }
+            }
         }
     }
 
     override fun getItemViewType(position: Int): Int {
         val viewData = getItem(position)
-        return if (viewData.isDetailed) {
-            VIEW_TYPE_STATUS_DETAILED
-        } else if (viewData.isFilterWarn) {
+        return if (viewData.isFilterWarn) {
             VIEW_TYPE_STATUS_FILTERED
         } else {
             VIEW_TYPE_STATUS
@@ -80,8 +146,7 @@ class ThreadAdapter(
 
     companion object {
         private const val VIEW_TYPE_STATUS = 0
-        private const val VIEW_TYPE_STATUS_DETAILED = 1
-        private const val VIEW_TYPE_STATUS_FILTERED = 2
+        private const val VIEW_TYPE_STATUS_FILTERED = 1
 
         val ThreadDifferCallback = object : DiffUtil.ItemCallback<StatusViewData.Concrete>() {
             override fun areItemsTheSame(
@@ -112,4 +177,7 @@ class ThreadAdapter(
             }
         }
     }
+    class ComposeViewHolder(
+        val composeView: ComposeView
+    ) : RecyclerView.ViewHolder(composeView)
 }
