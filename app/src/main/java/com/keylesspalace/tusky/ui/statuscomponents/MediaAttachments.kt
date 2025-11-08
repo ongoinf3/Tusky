@@ -424,6 +424,7 @@ private fun MediaItem(
             )
         },
         onClick = onOpenAttachment,
+        modifier = modifier,
         content = {
             val backgroundAccent = tuskyColors.backgroundAccent
             val res = LocalResources.current
@@ -480,7 +481,7 @@ private fun MediaItem(
             if (showMedia) {
                 if (additionalCount > 0) {
                     Box(
-                        modifier
+                        Modifier
                             .matchParentSize()
                             .background(colorScheme.background.copy(alpha = 0.5f))
                     ) {
