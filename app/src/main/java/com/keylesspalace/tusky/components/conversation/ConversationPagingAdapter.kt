@@ -17,19 +17,22 @@ package com.keylesspalace.tusky.components.conversation
 
 import android.view.LayoutInflater
 import android.view.ViewGroup
+import androidx.compose.ui.platform.ComposeView
 import androidx.paging.PagingDataAdapter
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.RecyclerView
-import com.keylesspalace.tusky.R
 import com.keylesspalace.tusky.adapter.PlaceholderViewHolder
 import com.keylesspalace.tusky.adapter.StatusBaseViewHolder
 import com.keylesspalace.tusky.databinding.ItemPlaceholderBinding
 import com.keylesspalace.tusky.interfaces.StatusActionListener
+import com.keylesspalace.tusky.ui.TuskyTheme
+import com.keylesspalace.tusky.ui.statuscomponents.Conversation
 import com.keylesspalace.tusky.util.StatusDisplayOptions
 
 class ConversationPagingAdapter(
     private var statusDisplayOptions: StatusDisplayOptions,
-    private val listener: StatusActionListener<ConversationViewData>
+    private val listener: StatusActionListener<ConversationViewData>,
+    private val onDeleteConversation: (ConversationViewData) -> Unit
 ) : PagingDataAdapter<ConversationViewData, RecyclerView.ViewHolder>(CONVERSATION_COMPARATOR) {
 
     var mediaPreviewEnabled: Boolean
@@ -51,7 +54,7 @@ class ConversationPagingAdapter(
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): RecyclerView.ViewHolder {
         val layoutInflater = LayoutInflater.from(parent.context)
         return if (viewType == VIEW_TYPE_CONVERSATION) {
-            ConversationViewHolder(layoutInflater.inflate(R.layout.item_conversation, parent, false), statusDisplayOptions, listener)
+            ComposeViewHolder(ComposeView(parent.context))
         } else {
             PlaceholderViewHolder(
                 ItemPlaceholderBinding.inflate(layoutInflater, parent, false),
@@ -66,8 +69,16 @@ class ConversationPagingAdapter(
 
     override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int, payloads: List<Any>) {
         val conversationViewData = getItem(position)
-        if (holder is ConversationViewHolder && conversationViewData != null) {
-            holder.setupWithConversation(conversationViewData, payloads)
+        if (holder is ComposeViewHolder && conversationViewData != null) {
+            holder.composeView.setContent {
+                TuskyTheme {
+                    Conversation(
+                        viewData = conversationViewData,
+                        listener = listener,
+                        onDeleteConversation = onDeleteConversation
+                    )
+                }
+            }
         }
     }
 
@@ -104,4 +115,7 @@ class ConversationPagingAdapter(
             }
         }
     }
+    class ComposeViewHolder(
+        val composeView: ComposeView
+    ) : RecyclerView.ViewHolder(composeView)
 }
