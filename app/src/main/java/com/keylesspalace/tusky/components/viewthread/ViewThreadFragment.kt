@@ -22,14 +22,12 @@ import android.view.Menu
 import android.view.MenuInflater
 import android.view.MenuItem
 import android.view.View
-import android.widget.LinearLayout
 import androidx.annotation.CheckResult
 import androidx.core.view.MenuProvider
 import androidx.fragment.app.commit
 import androidx.fragment.app.viewModels
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
-import androidx.recyclerview.widget.DividerItemDecoration
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.SimpleItemAnimator
 import androidx.swiperefreshlayout.widget.SwipeRefreshLayout.OnRefreshListener
@@ -135,7 +133,7 @@ class ViewThreadFragment :
             showSensitiveMedia = accountManager.activeAccount!!.alwaysShowSensitiveMedia,
             openSpoiler = accountManager.activeAccount!!.alwaysOpenSpoiler
         )
-        return ThreadAdapter(statusDisplayOptions, this)
+        return ThreadAdapter(statusDisplayOptions, this, instanceInfoRepository, accountManager)
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
@@ -156,9 +154,6 @@ class ViewThreadFragment :
                 this
             ) { index -> adapter.currentList.getOrNull(index) }
         )
-        val divider = DividerItemDecoration(context, LinearLayout.VERTICAL)
-        binding.recyclerView.addItemDecoration(divider)
-        binding.recyclerView.addItemDecoration(ConversationLineItemDecoration(requireContext()))
         alwaysShowSensitiveMedia = accountManager.activeAccount!!.alwaysShowSensitiveMedia
         alwaysOpenSpoiler = accountManager.activeAccount!!.alwaysOpenSpoiler
 

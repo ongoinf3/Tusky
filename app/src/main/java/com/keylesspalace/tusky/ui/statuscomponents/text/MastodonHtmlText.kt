@@ -188,7 +188,7 @@ private fun getTrailingHashtags(
 }
 
 @Composable
-private fun linkStyles(): TextLinkStyles {
+fun linkStyles(): TextLinkStyles {
     val primaryColor = colorScheme.primary
 
     val activeLinkStyle = SpanStyle(color = primaryColor, background = primaryColor.copy(alpha = 0.25f))

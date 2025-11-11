@@ -26,7 +26,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.ComposeView
 import com.keylesspalace.tusky.ui.TuskyTheme
-import com.keylesspalace.tusky.ui.statuscomponents.StatusContent
+import com.keylesspalace.tusky.ui.statuscomponents.StatusText
 import com.keylesspalace.tusky.ui.statuscomponents.text.mastodonHtmlText
 import com.keylesspalace.tusky.viewdata.ConcreteViewData
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -55,7 +55,7 @@ class MastodonHtmlTextView @JvmOverloads constructor(
                     data?.viewData?.let { status ->
                         var isCollapsed by remember(status.isCollapsed) { mutableStateOf(status.isCollapsed) }
 
-                        StatusContent(
+                        StatusText(
                             content = mastodonHtmlText(
                                 status = status,
                                 onMentionClick = onMentionClick,
