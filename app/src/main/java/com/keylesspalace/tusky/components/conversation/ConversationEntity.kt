@@ -44,7 +44,14 @@ data class ConversationEntity(
         return ConversationViewData(
             id = id,
             order = order,
-            accounts = accounts,
+            accounts = accounts.sortedBy { account ->
+                // the account that posted last should be first
+                if (account.id == lastStatus.account.id) {
+                    0
+                } else {
+                    1
+                }
+            },
             unread = unread,
             lastStatus = lastStatus.toViewData()
         )
