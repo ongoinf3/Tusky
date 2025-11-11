@@ -117,45 +117,25 @@ fun Conversation(
                     hideFromAccessibility()
                 }
             ) {
-                accounts.getOrNull(2)?.let { account2 ->
+                for (i in accounts.size - 1 downTo 0) {
+                    val account = accounts[i]
                     Avatar(
-                        url = account2.avatar,
-                        staticUrl = account2.staticAvatar,
+                        url = account.avatar,
+                        staticUrl = account.staticAvatar,
                         isBot = false,
                         boostedAvatarUrl = null,
                         staticBoostedAvatarUrl = null,
-                        onOpenProfile = null,
+                        onOpenProfile = if (i == 0) {
+                            { listener.onViewAccount(account.id) }
+                        } else {
+                            null
+                        },
                         modifier = Modifier
-                            .padding(start = 2.dp, top = 36.dp, end = 2.dp)
-                    )
-                }
-                accounts.getOrNull(1)?.let { account1 ->
-                    Avatar(
-                        url = account1.avatar,
-                        staticUrl = account1.staticAvatar,
-                        isBot = false,
-                        boostedAvatarUrl = null,
-                        staticBoostedAvatarUrl = null,
-                        onOpenProfile = null,
-                        modifier = Modifier
-                            .padding(top = 18.dp)
+                            .padding(top = 18.dp * i)
                             .background(colorScheme.background, RoundedCornerShape(7.dp))
                             .padding(2.dp)
                     )
                 }
-                Avatar(
-                    url = status.account.avatar,
-                    staticUrl = status.account.staticAvatar,
-                    isBot = status.account.bot,
-                    boostedAvatarUrl = statusViewData.rebloggedAvatar,
-                    staticBoostedAvatarUrl = statusViewData.staticRebloggedAvatar,
-                    onOpenProfile = {
-                        listener.onViewAccount(status.account.id)
-                    },
-                    modifier = Modifier
-                        .background(colorScheme.background, RoundedCornerShape(7.dp))
-                        .padding(2.dp)
-                )
             }
 
             Spacer(modifier = Modifier.width(14.dp))
