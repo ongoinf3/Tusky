@@ -20,6 +20,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.Hyphens
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.sp
+import com.keylesspalace.tusky.components.preference.PreferencesFragment
 import com.keylesspalace.tusky.settings.AppTheme
 
 @Immutable
@@ -34,7 +35,8 @@ data class TuskyPreferences(
     val animateAvatars: Boolean = false,
     val useAbsoluteTime: Boolean = false,
     val showStatsInline: Boolean = false,
-    val showLinkPreviews: Boolean = false
+    val showLinkPreviews: Boolean = false,
+    val readingOrder: PreferencesFragment.ReadingOrder = PreferencesFragment.ReadingOrder.NEWEST_FIRST
 )
 
 @Immutable

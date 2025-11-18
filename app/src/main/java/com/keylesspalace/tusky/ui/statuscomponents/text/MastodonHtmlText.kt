@@ -140,7 +140,7 @@ fun List<Status.Mention>.toAnnotatedString(
     }
 }
 
-private fun htmlToAnnotatedString(
+fun htmlToAnnotatedString(
     html: String,
     linkStyles: TextLinkStyles,
     quoteColor: Color,
