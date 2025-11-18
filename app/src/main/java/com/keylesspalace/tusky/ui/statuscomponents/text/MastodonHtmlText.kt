@@ -162,8 +162,7 @@ private val whitespacePattern = Regex("""\s+""")
  * Find the "trailing" hashtags in an Annotated String.
  * These are hashtags in lines consisting *only* of hashtags at the end of the post.
  */
-// TODO add tests
-private fun getTrailingHashtags(
+internal fun getTrailingHashtags(
     content: AnnotatedString,
     serverTags: List<HashTag>
 ): Pair<AnnotatedString, List<String>> {
@@ -174,6 +173,12 @@ private fun getTrailingHashtags(
 
     val trailingContentOffset = (content.length - trailingContentLength).coerceAtLeast(0)
 
+    val inlineHashtags = content.getLinkAnnotations(0, trailingContentOffset)
+        .filter { content[it.start] == '#' } // just in case
+        .map { annotation ->
+            content.subSequence(annotation.start + 1, annotation.end).toString()
+        }
+
     val trailingHashtags = content.getLinkAnnotations(trailingContentOffset, content.length)
         .filter { content[it.start] == '#' } // just in case
         .map { annotation ->
@@ -181,7 +186,7 @@ private fun getTrailingHashtags(
         }
 
     val missingServerTags = serverTags.filterNot { tag ->
-        trailingHashtags.contains(tag.name)
+        inlineHashtags.contains(tag.name) || trailingHashtags.contains(tag.name)
     }.map { tag -> tag.name }
 
     return content.subSequence(0, trailingContentOffset) to trailingHashtags + missingServerTags

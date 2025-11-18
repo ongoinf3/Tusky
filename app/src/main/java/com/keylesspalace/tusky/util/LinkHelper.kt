@@ -52,7 +52,6 @@ import com.keylesspalace.tusky.interfaces.LinkListener
 import com.keylesspalace.tusky.settings.PrefKeys
 import java.net.URI
 import java.net.URISyntaxException
-import java.util.regex.Pattern
 
 fun getDomain(urlString: String?): String {
     val host = urlString?.toUri()?.host
@@ -129,40 +128,6 @@ private fun SpannableStringBuilder.appendTags(tags: List<HashTag>, listener: Lin
         }
     }
 }
-
-private val hashtagWithHashPattern = Pattern.compile("^#$HASHTAG_EXPRESSION$")
-private val whitespacePattern = Regex("""\s+""")
-
-/**
- * Find the "trailing" hashtags in spanned content
- * These are hashtags in lines consisting *only* of hashtags at the end of the post
- */
-@VisibleForTesting
-internal fun getTrailingHashtags(content: Spanned): Pair<Int, List<HashTag>> {
-    // split() instead of lines() because we need to be able to account for the length of the removed delimiter
-    val trailingContentLength = content.split('\r', '\n').asReversed().takeWhile { line ->
-        line.splitToSequence(whitespacePattern).all { it.isBlank() || hashtagWithHashPattern.matcher(it).matches() }
-    }.sumOf { it.length + 1 } // length + 1 to include the stripped line ending character
-
-    return when (trailingContentLength) {
-        0 -> Pair(content.length, emptyList())
-        else -> {
-            val trailingContentOffset = (content.length - trailingContentLength).coerceAtLeast(0)
-            Pair(
-                trailingContentOffset,
-                content.getSpans(trailingContentOffset, content.length, URLSpan::class.java)
-                    .filter { content[content.getSpanStart(it)] == '#' } // just in case
-                    .map { spanToHashtag(content, it) }
-            )
-        }
-    }
-}
-
-// URLSpan("#tag", url) -> Hashtag("tag", url)
-private fun spanToHashtag(content: Spanned, span: URLSpan) = HashTag(
-    content.subSequence(content.getSpanStart(span) + 1, content.getSpanEnd(span)).toString(),
-    span.url,
-)
 
 @VisibleForTesting
 internal fun markupHiddenUrls(view: TextView, content: CharSequence): SpannableStringBuilder {
@@ -354,12 +319,6 @@ fun setClickableMentions(view: TextView, mentions: List<Mention>?, listener: Lin
         }
     }
     view.movementMethod = NoTrailingSpaceLinkMovementMethod
-}
-
-fun createClickableText(text: String, link: String): CharSequence {
-    return SpannableStringBuilder(text).apply {
-        setSpan(NoUnderlineURLSpan(link), 0, text.length, Spanned.SPAN_INCLUSIVE_EXCLUSIVE)
-    }
 }
 
 /**
