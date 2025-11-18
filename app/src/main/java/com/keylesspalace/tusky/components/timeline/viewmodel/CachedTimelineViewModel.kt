@@ -263,6 +263,7 @@ class CachedTimelineViewModel @Inject constructor(
     }
 
     override fun saveHomeTimelinePosition(firstVisibleIndex: Int, firstVisibleOffset: Int) {
+        // we need to use runBlocking here, so the position is definitely saved, even if the app is being killed
         viewModelScope.launch {
             activeAccountFlow.value?.let { account ->
                 accountManager.updateAccount(account) {
