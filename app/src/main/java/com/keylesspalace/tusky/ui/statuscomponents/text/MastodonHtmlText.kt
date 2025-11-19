@@ -34,6 +34,7 @@ import com.keylesspalace.tusky.ui.statuscomponents.text.html.AnnotatedStringHtml
 import com.keylesspalace.tusky.ui.statuscomponents.text.html.KtXmlParser
 import com.keylesspalace.tusky.ui.tuskyColors
 import com.keylesspalace.tusky.util.HASHTAG_EXPRESSION
+import com.keylesspalace.tusky.util.normalizeToASCII
 import com.keylesspalace.tusky.viewdata.StatusViewData
 import java.util.regex.Pattern
 
@@ -155,7 +156,7 @@ private fun htmlToAnnotatedString(
     return builder.toAnnotatedString()
 }
 
-private val hashtagWithHashPattern = Pattern.compile("^#$HASHTAG_EXPRESSION$")
+private val hashtagWithHashPattern = "^#$HASHTAG_EXPRESSION$".toPattern()
 private val whitespacePattern = Regex("""\s+""")
 
 /**
@@ -164,11 +165,12 @@ private val whitespacePattern = Regex("""\s+""")
  */
 internal fun getTrailingHashtags(
     content: AnnotatedString,
-    serverTags: List<HashTag>
+    serverTags: List<HashTag>,
+    hashtagPattern: Pattern = hashtagWithHashPattern
 ): Pair<AnnotatedString, List<String>> {
     // split() instead of lines() because we need to be able to account for the length of the removed delimiter
     val trailingContentLength = content.split('\r', '\n').asReversed().takeWhile { line ->
-        line.splitToSequence(whitespacePattern).all { it.isBlank() || hashtagWithHashPattern.matcher(it).matches() }
+        line.splitToSequence(whitespacePattern).all { it.isBlank() || hashtagPattern.matcher(it).matches() }
     }.sumOf { it.length + 1 } // length + 1 to include the stripped line ending character
 
     val trailingContentOffset = (content.length - trailingContentLength).coerceAtLeast(0)
@@ -185,8 +187,9 @@ internal fun getTrailingHashtags(
             content.subSequence(annotation.start + 1, annotation.end).toString()
         }
 
-    val missingServerTags = serverTags.filterNot { tag ->
-        inlineHashtags.contains(tag.name) || trailingHashtags.contains(tag.name)
+    val missingServerTags = serverTags.filterNot { serverTag ->
+        inlineHashtags.any { inlineTag -> serverTag.name.equals(normalizeToASCII(inlineTag), ignoreCase = true) } ||
+            trailingHashtags.any { inlineTag -> serverTag.name.equals(normalizeToASCII(inlineTag), ignoreCase = true) }
     }.map { tag -> tag.name }
 
     return content.subSequence(0, trailingContentOffset) to trailingHashtags + missingServerTags
