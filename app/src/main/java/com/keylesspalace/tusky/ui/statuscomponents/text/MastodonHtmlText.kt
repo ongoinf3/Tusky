@@ -160,8 +160,12 @@ private val hashtagWithHashPattern = "^#$HASHTAG_EXPRESSION$".toPattern()
 private val whitespacePattern = Regex("""\s+""")
 
 /**
- * Find the "trailing" hashtags in an Annotated String.
+ * Find the "trailing" hashtags in an AnnotatedString.
  * These are hashtags in lines consisting *only* of hashtags at the end of the post.
+ * @param content The [AnnotatedString] to search for hashtags.
+ * @param serverTags Tags from the server. Sometimes these contain additional tags not in the content.
+ * @param hashtagPattern The [Pattern] to use for finding hashtags. Only for testing.
+ * @return The content without trailing hashtags and a list of the trailing hashtags.
  */
 internal fun getTrailingHashtags(
     content: AnnotatedString,
