@@ -293,104 +293,107 @@ class TimelineFragment :
                             .fillMaxHeight()
                             .align(Alignment.Center)
                             .background(colorScheme.background)
+                    )
+                    var itemCount: Int by remember { mutableIntStateOf(statuses.itemCount) }
+                    var firstItemId: String? by remember { mutableStateOf(statuses.getOptId(0)) }
+                    var lastItemId: String? by remember { mutableStateOf(statuses.getOptId(statuses.itemCount - 1)) }
+
+                    LazyColumn(
+                        state = listState,
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .nestedScroll(rememberNestedScrollInteropConnection()),
+                        horizontalAlignment = Alignment.CenterHorizontally
                     ) {
-                        var itemCount: Int by remember { mutableIntStateOf(statuses.itemCount) }
-                        var firstItemId: String? by remember { mutableStateOf(statuses.getOptId(0)) }
-                        var lastItemId: String? by remember { mutableStateOf(statuses.getOptId(statuses.itemCount - 1)) }
+                        items(
+                            count = statuses.itemCount,
+                            contentType = statuses.itemContentType { viewData ->
+                                if (viewData is StatusViewData.Concrete) {
+                                    "concrete"
+                                } else {
+                                    "loadMore"
+                                }
+                            },
+                            key = statuses.itemKey { it.id }
+                        ) { index ->
+                            when (val viewData = statuses[index]) {
+                                null -> {
+                                    StatusPlaceholder(
+                                        modifier = Modifier.widthIn(max = 640.dp)
+                                    )
+                                }
 
-                        LazyColumn(
-                            state = listState,
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .nestedScroll(rememberNestedScrollInteropConnection())
-                        ) {
-                            items(
-                                count = statuses.itemCount,
-                                contentType = statuses.itemContentType { viewData ->
-                                    if (viewData is StatusViewData.Concrete) {
-                                        "concrete"
+                                is StatusViewData.Concrete -> {
+                                    if (viewData.filterActive && viewData.filter?.action == Filter.Action.WARN) {
+                                        FilteredStatus(
+                                            filterTitle = viewData.filter.title,
+                                            onReveal = {
+                                                viewModel.changeFilter(false, viewData)
+                                            },
+                                            modifier = Modifier.widthIn(max = 640.dp)
+                                        )
                                     } else {
-                                        "loadMore"
-                                    }
-                                },
-                                key = statuses.itemKey { it.id }
-                            ) { index ->
-                                when (val viewData = statuses[index]) {
-                                    null -> {
-                                        StatusPlaceholder()
-                                    }
-
-                                    is StatusViewData.Concrete -> {
-                                        if (viewData.filterActive && viewData.filter?.action == Filter.Action.WARN) {
-                                            FilteredStatus(
-                                                filterTitle = viewData.filter.title,
-                                                onReveal = {
-                                                    viewModel.changeFilter(false, viewData)
-                                                }
-                                            )
-                                        } else {
-                                            Status(
-                                                viewData = viewData,
-                                                listener = this@TimelineFragment,
-                                                showStatusInfo = true,
-                                                translationEnabled = false,
-                                                accounts = emptyList()
-                                            )
-                                        }
-                                    }
-
-                                    is StatusViewData.LoadMore -> {
-                                        LoadMorePlaceholder(
-                                            loading = viewData.isLoading,
-                                            onLoadMore = {
-                                                viewModel.loadMore(viewData.id)
-                                                val itemAfter = listState.layoutInfo.visibleItemsInfo.find { it.index == index + 1 }
-                                                idOfItemBelow = itemAfter?.key as? String?
-                                            }
+                                        Status(
+                                            viewData = viewData,
+                                            listener = this@TimelineFragment,
+                                            showStatusInfo = true,
+                                            translationEnabled = false,
+                                            accounts = emptyList(),
+                                            modifier = Modifier.widthIn(max = 640.dp)
                                         )
                                     }
                                 }
-                            }
 
-                            item(key = "bottomSpacer") {
-                                Column(
+                                is StatusViewData.LoadMore -> {
+                                    LoadMorePlaceholder(
+                                        loading = viewData.isLoading,
+                                        onLoadMore = {
+                                            viewModel.loadMore(viewData.id)
+                                            val itemAfter = listState.layoutInfo.visibleItemsInfo.find { it.index == index + 1 }
+                                            idOfItemBelow = itemAfter?.key as? String?
+                                        },
+                                        modifier = Modifier.widthIn(max = 640.dp)
+                                    )
+                                }
+                            }
+                        }
+
+                        item(key = "bottomSpacer") {
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                            ) {
+                                Spacer(
                                     modifier = Modifier
-                                        .fillMaxSize()
-                                ) {
-                                    Spacer(
-                                        modifier = Modifier
-                                            .windowInsetsBottomHeight(WindowInsets.systemBars)
-                                            .widthIn(min = 640.dp)
-                                            .align(Alignment.CenterHorizontally)
-                                    )
-                                    Spacer(
-                                        modifier = Modifier
-                                            .height(dimensionResource(R.dimen.recyclerview_bottom_padding_actionbutton))
-                                            .widthIn(min = 640.dp)
-                                            .align(Alignment.CenterHorizontally)
-                                    )
-                                }
+                                        .windowInsetsBottomHeight(WindowInsets.systemBars)
+                                        .widthIn(min = 640.dp)
+                                )
+                                Spacer(
+                                    modifier = Modifier
+                                        .height(dimensionResource(R.dimen.recyclerview_bottom_padding_actionbutton))
+                                        .widthIn(min = 640.dp)
+                                )
                             }
+                        }
 
-                            if (oldestFirst) {
-                                Snapshot.withoutReadObservation {
-                                    if (idOfItemBelow != null && statuses.itemCount > itemCount && firstItemId == statuses.getOptId(0) && lastItemId == statuses.getOptId(statuses.itemCount - 1)) {
-                                        // items got inserted but not at the top or bottom -> must be a load more insert
-                                        // check if the item that was below the "load more" gap is still visible
-                                        listState.layoutInfo.visibleItemsInfo.find { itemInfo -> itemInfo.key == idOfItemBelow }?.offset?.let { offsetOfItemBelow ->
-                                            // if it is, find its new index
-                                            val itemBelow = statuses.itemSnapshotList.find { it?.id == idOfItemBelow }
-                                            val indexOfItemBelow = statuses.itemSnapshotList.indexOf(itemBelow)
-                                            // make sure it stays at the current position when the new inserted items are rendered
-                                            listState.requestScrollToItem(indexOfItemBelow, offsetOfItemBelow * -1)
-                                        }
-
-                                        idOfItemBelow = null
+                        if (oldestFirst) {
+                            Snapshot.withoutReadObservation {
+                                if (idOfItemBelow != null && statuses.itemCount > itemCount && firstItemId == statuses.getOptId(0) && lastItemId == statuses.getOptId(statuses.itemCount - 1)) {
+                                    // items got inserted but not at the top or bottom -> must be a load more insert
+                                    // check if the item that was below the "load more" gap is still visible
+                                    listState.layoutInfo.visibleItemsInfo.find { itemInfo -> itemInfo.key == idOfItemBelow }?.offset?.let { offsetOfItemBelow ->
+                                        // if it is, find its new index
+                                        val itemBelow = statuses.itemSnapshotList.find { it?.id == idOfItemBelow }
+                                        val indexOfItemBelow = statuses.itemSnapshotList.indexOf(itemBelow)
+                                        // make sure it stays at the current position when the new inserted items are rendered
+                                        listState.requestScrollToItem(indexOfItemBelow, offsetOfItemBelow * -1)
                                     }
-                                    itemCount = statuses.itemCount
-                                    firstItemId = statuses.getOptId(0)
-                                    lastItemId = statuses.getOptId(statuses.itemCount - 1)
+
+                                    idOfItemBelow = null
                                 }
+                                itemCount = statuses.itemCount
+                                firstItemId = statuses.getOptId(0)
+                                lastItemId = statuses.getOptId(statuses.itemCount - 1)
                             }
                         }
                     }
