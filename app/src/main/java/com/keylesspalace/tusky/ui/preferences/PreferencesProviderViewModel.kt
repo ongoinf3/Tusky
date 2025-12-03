@@ -19,6 +19,7 @@ import android.content.SharedPreferences
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.keylesspalace.tusky.components.preference.PreferencesFragment.ReadingOrder
 import com.keylesspalace.tusky.db.AccountManager
 import com.keylesspalace.tusky.settings.AppTheme
 import com.keylesspalace.tusky.settings.PrefKeys
@@ -96,7 +97,10 @@ class PreferencesProviderViewModel @Inject constructor(
             animateAvatars = this.getBoolean(PrefKeys.ANIMATE_GIF_AVATARS, false),
             useAbsoluteTime = this.getBoolean(PrefKeys.ABSOLUTE_TIME_VIEW, false),
             showStatsInline = this.getBoolean(PrefKeys.SHOW_STATS_INLINE, false),
-            showLinkPreviews = this.getBoolean(PrefKeys.SHOW_CARDS_IN_TIMELINES, false)
+            showLinkPreviews = this.getBoolean(PrefKeys.SHOW_CARDS_IN_TIMELINES, false),
+            readingOrder = ReadingOrder.from(
+                this.getString(PrefKeys.READING_ORDER, null)
+            )
         )
     }
 }

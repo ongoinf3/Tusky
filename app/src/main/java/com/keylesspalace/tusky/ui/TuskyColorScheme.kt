@@ -29,6 +29,7 @@ data class TuskyColorScheme(
     val windowBackground: Color,
     val favoriteButtonActiveColor: Color,
     val bookmarkButtonActiveColor: Color,
+    val placeholderColor: Color
 )
 
 @SuppressLint("CompositionLocalNaming")
@@ -41,7 +42,8 @@ val TuskyColors = staticCompositionLocalOf {
         backgroundAccent = Color.Unspecified,
         windowBackground = Color.Unspecified,
         favoriteButtonActiveColor = Color.Unspecified,
-        bookmarkButtonActiveColor = Color.Unspecified
+        bookmarkButtonActiveColor = Color.Unspecified,
+        placeholderColor = Color.Unspecified
     )
 }
 

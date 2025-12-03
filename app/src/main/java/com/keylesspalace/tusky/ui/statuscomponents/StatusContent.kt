@@ -151,7 +151,7 @@ fun <C : ConcreteViewData> ColumnScope.StatusContent(
     if (trailingHashTags.isNotEmpty()) {
         Hashtags(
             hashtags = trailingHashTags,
-            singleLine = false,
+            singleLine = !statusViewData.isDetailed,
             listener = listener,
             modifier = Modifier.padding(top = 6.dp)
         )
