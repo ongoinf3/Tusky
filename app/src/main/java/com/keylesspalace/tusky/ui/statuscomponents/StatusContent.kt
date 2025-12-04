@@ -91,9 +91,9 @@ fun <C : ConcreteViewData> ColumnScope.StatusContent(
         )
         TuskyOutlinedButton(
             text = if (isExpanded) {
-                stringResource(R.string.post_content_show_less)
+                stringResource(R.string.post_content_warning_show_less)
             } else {
-                stringResource(R.string.post_content_show_more)
+                stringResource(R.string.post_content_warning_show_more)
             },
             onClick = {
                 isExpanded = !isExpanded
@@ -152,6 +152,11 @@ fun <C : ConcreteViewData> ColumnScope.StatusContent(
         Hashtags(
             hashtags = trailingHashTags,
             singleLine = !statusViewData.isDetailed,
+            style = if (statusViewData.isDetailed) {
+                LocalPreferences.current.statusTextStyles.large
+            } else {
+                LocalPreferences.current.statusTextStyles.medium
+            },
             listener = listener,
             modifier = Modifier.padding(top = 6.dp)
         )

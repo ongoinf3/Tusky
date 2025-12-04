@@ -209,6 +209,7 @@ private fun DetailedMetadata(
             withLink(
                 LinkAnnotation.Clickable(
                     tag = "edited",
+                    styles = linkStyles(),
                     linkInteractionListener = {
                         listener.onShowEdits(statusViewData)
                     }
