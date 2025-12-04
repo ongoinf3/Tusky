@@ -22,17 +22,18 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextLinkStyles
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withLink
 import com.keylesspalace.tusky.interfaces.StatusActionListener
-import com.keylesspalace.tusky.ui.preferences.LocalPreferences
 import com.keylesspalace.tusky.viewdata.ConcreteViewData
 
 @Composable
 fun <C : ConcreteViewData> Hashtags(
     hashtags: List<String>,
     singleLine: Boolean,
+    style: TextStyle,
     listener: StatusActionListener<C>,
     modifier: Modifier = Modifier
 ) {
@@ -65,7 +66,7 @@ fun <C : ConcreteViewData> Hashtags(
 
     Text(
         text = content,
-        style = LocalPreferences.current.statusTextStyles.medium,
+        style = style,
         maxLines = if (singleLine) {
             1
         } else {
