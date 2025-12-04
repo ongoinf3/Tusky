@@ -48,10 +48,10 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.channels.BufferOverflow
-import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
@@ -64,13 +64,13 @@ class ViewThreadViewModel @AssistedInject constructor(
     private val db: AppDatabase,
     eventHub: EventHub,
     accountManager: AccountManager,
-    @Assisted("threadId") private val threadId: String
+    @Assisted("threadId") val threadId: String
 ) : ViewModel() {
 
     private val activeAccount = accountManager.activeAccount!!
 
     private val _uiState: MutableStateFlow<ThreadUiState> = MutableStateFlow(ThreadUiState.Loading)
-    val uiState: Flow<ThreadUiState> = _uiState.asStateFlow()
+    val uiState: StateFlow<ThreadUiState> = _uiState.asStateFlow()
 
     private val _errors = MutableSharedFlow<Throwable>(
         replay = 0,
@@ -79,7 +79,8 @@ class ViewThreadViewModel @AssistedInject constructor(
     )
     val errors: SharedFlow<Throwable> = _errors.asSharedFlow()
 
-    var isInitialLoad: Boolean = true
+    private val _finish: MutableSharedFlow<Unit> = MutableSharedFlow()
+    val finish: SharedFlow<Unit> = _finish.asSharedFlow()
 
     private val alwaysShowSensitiveMedia: Boolean = activeAccount.alwaysShowSensitiveMedia
     private val alwaysOpenSpoiler: Boolean = activeAccount.alwaysOpenSpoiler
@@ -92,7 +93,7 @@ class ViewThreadViewModel @AssistedInject constructor(
                         is StatusChangedEvent -> handleStatusChangedEvent(event.status)
                         is BlockEvent -> removeAllByAccountId(event.accountId)
                         is StatusComposedEvent -> handleStatusComposedEvent(event)
-                        is StatusDeletedEvent -> handleStatusDeletedEvent(event)
+                        is StatusDeletedEvent -> removeStatus(event.statusId)
                     }
                 }
         }
@@ -109,10 +110,8 @@ class ViewThreadViewModel @AssistedInject constructor(
         _uiState.update { uiState ->
             if (uiState is ThreadUiState.Success) {
                 refreshable = true
-                ThreadUiState.Refreshing(
-                    statusViewData = uiState.statusViewData,
-                    revealButton = uiState.revealButton,
-                    detailedStatusPosition = uiState.detailedStatusPosition
+                uiState.copy(
+                    isRefreshing = true
                 )
             } else {
                 uiState
@@ -125,10 +124,14 @@ class ViewThreadViewModel @AssistedInject constructor(
 
     private fun loadThread() {
         viewModelScope.launch {
-            Log.d(TAG, "Finding status with: $threadId")
-
             val contextCall = async { api.statusContext(threadId) }
-            val statusAndAccount = db.timelineStatusDao().getStatusWithAccount(activeAccount.id, threadId)
+
+            val isRefreshing = _uiState.value is ThreadUiState.Success
+            val statusAndAccount = if (isRefreshing) {
+                null
+            } else {
+                db.timelineStatusDao().getStatusWithAccount(activeAccount.id, threadId)
+            }
 
             var detailedStatus = if (statusAndAccount != null) {
                 Log.d(TAG, "Loaded status from local timeline")
@@ -152,10 +155,20 @@ class ViewThreadViewModel @AssistedInject constructor(
                 result.toViewData(isDetailed = true)
             }
 
-            _uiState.value = ThreadUiState.LoadingThread(
-                statusViewDatum = detailedStatus,
-                revealButton = detailedStatus.getRevealButtonState()
-            )
+            _uiState.update { uiState ->
+                if (uiState is ThreadUiState.Success) {
+                    uiState.copy(
+                        statusViewData = uiState.ancestors + detailedStatus + uiState.descendants
+                    )
+                } else {
+                    ThreadUiState.Success(
+                        statusViewData = listOf(detailedStatus),
+                        revealButton = detailedStatus.getRevealButtonState(),
+                        isRefreshing = false,
+                        isloadingThread = true
+                    )
+                }
+            }
 
             // If the detailedStatus was loaded from the database it might be out-of-date
             // compared to the remote one. Now the user has a working UI do a background fetch
@@ -179,28 +192,27 @@ class ViewThreadViewModel @AssistedInject constructor(
 
                 _uiState.value = ThreadUiState.Success(
                     statusViewData = statuses,
-                    detailedStatusPosition = ancestors.size,
-                    revealButton = statuses.getRevealButtonState()
+                    revealButton = statuses.getRevealButtonState(),
+                    isRefreshing = false,
+                    isloadingThread = false
                 )
             }, { throwable ->
                 _errors.emit(throwable)
-                _uiState.value = ThreadUiState.Success(
-                    statusViewData = listOf(detailedStatus),
-                    detailedStatusPosition = 0,
-                    revealButton = RevealButtonState.NO_BUTTON
-                )
+                _uiState.update { uiState ->
+                    if (uiState is ThreadUiState.Success) {
+                        uiState.copy(
+                            statusViewData = uiState.ancestors + detailedStatus + uiState.descendants
+                        )
+                    } else {
+                        ThreadUiState.Success(
+                            statusViewData = listOf(detailedStatus),
+                            revealButton = detailedStatus.getRevealButtonState(),
+                            isRefreshing = false,
+                            isloadingThread = false
+                        )
+                    }
+                }
             })
-        }
-    }
-
-    fun detailedStatus(): StatusViewData.Concrete? {
-        return when (val uiState = _uiState.value) {
-            is ThreadUiState.Success -> uiState.statusViewData.find { status ->
-                status.isDetailed
-            }
-
-            is ThreadUiState.LoadingThread -> uiState.statusViewDatum
-            else -> null
         }
     }
 
@@ -263,10 +275,10 @@ class ViewThreadViewModel @AssistedInject constructor(
         updateStatus(status.id) { it.copy(poll = it.poll?.copy(voted = true)) }
     }
 
-    fun removeStatus(statusToRemove: StatusViewData.Concrete) {
+    fun removeStatus(statusIdToRemove: String) {
         updateSuccess { uiState ->
             uiState.copy(
-                statusViewData = uiState.statusViewData.filterNot { status -> status == statusToRemove }
+                statusViewData = uiState.statusViewData.filterNot { status -> status.id == statusIdToRemove }
             )
         }
     }
@@ -365,16 +377,6 @@ class ViewThreadViewModel @AssistedInject constructor(
         }
     }
 
-    private fun handleStatusDeletedEvent(event: StatusDeletedEvent) {
-        updateSuccess { uiState ->
-            uiState.copy(
-                statusViewData = uiState.statusViewData.filter { status ->
-                    status.id != event.statusId
-                }
-            )
-        }
-    }
-
     fun toggleRevealButton() {
         updateSuccess { uiState ->
             when (uiState.revealButton) {
@@ -447,7 +449,7 @@ class ViewThreadViewModel @AssistedInject constructor(
     }
 
     private fun Status.toViewData(isDetailed: Boolean = false): StatusViewData.Concrete {
-        val oldStatus = _uiState.value.statusViewData()?.find {
+        val oldStatus = (_uiState.value as? ThreadUiState.Success)?.statusViewData?.find {
             it.id == this.id
         }
         return toViewData(
@@ -517,39 +519,47 @@ class ViewThreadViewModel @AssistedInject constructor(
 
 sealed interface ThreadUiState {
 
-    /** returns this state's viewData, if available */
-    fun statusViewData(): List<StatusViewData.Concrete>? = null
+    val revealButton: RevealButtonState
 
     /** The initial load of the detailed status for this thread */
-    data object Loading : ThreadUiState
-
-    /** Loading the detailed status has completed, now loading ancestors/descendants */
-    data class LoadingThread(
-        val statusViewDatum: StatusViewData.Concrete,
-        val revealButton: RevealButtonState
-    ) : ThreadUiState {
-        override fun statusViewData() = listOf(statusViewDatum)
+    data object Loading : ThreadUiState {
+        override val revealButton: RevealButtonState
+            get() = RevealButtonState.NO_BUTTON
     }
 
     /** An error occurred at any point */
-    class Error(val throwable: Throwable) : ThreadUiState
+    class Error(val throwable: Throwable) : ThreadUiState {
+        override val revealButton: RevealButtonState
+            get() = RevealButtonState.NO_BUTTON
+    }
 
     /** Successfully loaded the full thread */
     data class Success(
         val statusViewData: List<StatusViewData.Concrete>,
-        val revealButton: RevealButtonState,
-        val detailedStatusPosition: Int
+        val isRefreshing: Boolean,
+        val isloadingThread: Boolean,
+        override val revealButton: RevealButtonState
     ) : ThreadUiState {
-        override fun statusViewData() = statusViewData
-    }
-
-    /** Refreshing the thread with a swipe */
-    data class Refreshing(
-        val statusViewData: List<StatusViewData.Concrete>,
-        val revealButton: RevealButtonState,
-        val detailedStatusPosition: Int
-    ) : ThreadUiState {
-        override fun statusViewData() = statusViewData
+        val ancestors: List<StatusViewData.Concrete>
+            get(): List<StatusViewData.Concrete> {
+                val indexOfDetailed = statusViewData.indexOfFirst { it.isDetailed }
+                return if (indexOfDetailed > 0) {
+                    statusViewData.take(indexOfDetailed)
+                } else {
+                    emptyList()
+                }
+            }
+        val descendants: List<StatusViewData.Concrete>
+            get(): List<StatusViewData.Concrete> {
+                val indexOfDetailed = statusViewData.indexOfFirst { it.isDetailed }
+                return if (indexOfDetailed < statusViewData.size - 1) {
+                    statusViewData.takeLast(statusViewData.size - indexOfDetailed - 1)
+                } else {
+                    emptyList()
+                }
+            }
+        val detailedStatus: StatusViewData.Concrete
+            get() = statusViewData.first { it.isDetailed }
     }
 }
 
