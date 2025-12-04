@@ -166,9 +166,6 @@ abstract class TimelineViewModel(
 
     abstract fun changeFilter(filtered: Boolean, status: StatusViewData.Concrete)
 
-    /** Saves the user's reading position so it can be restored later */
-    abstract fun saveReadingPosition(statusId: String)
-
     /** Triggered when currently displayed data must be reloaded. */
     protected abstract suspend fun invalidate()
 
@@ -233,6 +230,7 @@ abstract class TimelineViewModel(
 
     abstract suspend fun translate(status: StatusViewData.Concrete): NetworkResult<Unit>
     abstract fun untranslate(status: StatusViewData.Concrete)
+    abstract fun saveHomeTimelinePosition(firstVisibleIndex: Int, firstVisibleOffset: Int)
 
     companion object {
         private const val TAG = "TimelineVM"

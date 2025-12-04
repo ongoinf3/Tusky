@@ -313,7 +313,7 @@ class NetworkTimelineViewModel @Inject constructor(
         status.copy(filterActive = filtered).update()
     }
 
-    override fun saveReadingPosition(statusId: String) {
+    override fun saveHomeTimelinePosition(firstVisibleIndex: Int, firstVisibleOffset: Int) {
         /** Does nothing for non-cached timelines */
     }
 
