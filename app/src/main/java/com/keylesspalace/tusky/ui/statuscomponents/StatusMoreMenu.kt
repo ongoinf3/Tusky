@@ -294,7 +294,7 @@ fun <C : ConcreteViewData> StatusMoreMenu(
                 },
                 onClick = {
                     onDismissRequest()
-                    listener.onMuteConversation(status)
+                    listener.onMuteConversation(viewData)
                 }
             )
             if (!isOwnStatus) {

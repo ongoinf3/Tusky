@@ -17,57 +17,81 @@ package com.keylesspalace.tusky.components.conversation
 
 import android.content.SharedPreferences
 import android.os.Bundle
-import android.view.Menu
-import android.view.MenuInflater
-import android.view.MenuItem
+import android.view.LayoutInflater
 import android.view.View
-import androidx.appcompat.widget.PopupMenu
-import androidx.core.view.MenuProvider
+import android.view.ViewGroup
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsBottomHeight
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.MaterialTheme.colorScheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.rememberNestedScrollInteropConnection
+import androidx.compose.ui.res.dimensionResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.fragment.app.viewModels
-import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.paging.LoadState
-import androidx.recyclerview.widget.LinearLayoutManager
-import androidx.recyclerview.widget.RecyclerView
-import androidx.recyclerview.widget.SimpleItemAnimator
+import androidx.paging.compose.collectAsLazyPagingItems
+import androidx.paging.compose.itemKey
 import at.connyduck.sparkbutton.SparkButton
 import at.connyduck.sparkbutton.compose.SparkButtonState
-import at.connyduck.sparkbutton.helpers.Utils
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.keylesspalace.tusky.R
 import com.keylesspalace.tusky.StatusListActivity
-import com.keylesspalace.tusky.adapter.LoadStateFooterAdapter
-import com.keylesspalace.tusky.appstore.ConversationsLoadingEvent
 import com.keylesspalace.tusky.appstore.EventHub
-import com.keylesspalace.tusky.appstore.PreferenceChangedEvent
 import com.keylesspalace.tusky.components.account.AccountActivity
-import com.keylesspalace.tusky.databinding.FragmentTimelineBinding
 import com.keylesspalace.tusky.entity.Status
 import com.keylesspalace.tusky.fragment.SFragment
 import com.keylesspalace.tusky.interfaces.ReselectableFragment
 import com.keylesspalace.tusky.interfaces.StatusActionListener
-import com.keylesspalace.tusky.settings.PrefKeys
-import com.keylesspalace.tusky.util.CardViewMode
-import com.keylesspalace.tusky.util.StatusDisplayOptions
-import com.keylesspalace.tusky.util.ensureBottomPadding
-import com.keylesspalace.tusky.util.hide
-import com.keylesspalace.tusky.util.isAnyLoading
-import com.keylesspalace.tusky.util.show
-import com.keylesspalace.tusky.util.updateRelativeTimePeriodically
-import com.keylesspalace.tusky.util.viewBinding
+import com.keylesspalace.tusky.ui.MessageViewMode
+import com.keylesspalace.tusky.ui.TuskyMessageView
+import com.keylesspalace.tusky.ui.TuskyPullToRefreshBox
+import com.keylesspalace.tusky.ui.TuskyTheme
+import com.keylesspalace.tusky.ui.preferences.textStyle
+import com.keylesspalace.tusky.ui.statuscomponents.Conversation
+import com.keylesspalace.tusky.ui.statuscomponents.StatusPlaceholder
+import com.keylesspalace.tusky.ui.tuskyColors
+import com.keylesspalace.tusky.util.addIconAnnotations
+import com.keylesspalace.tusky.util.iconInlineContent
 import com.keylesspalace.tusky.view.ConfirmationBottomSheet.Companion.confirmFavourite
 import com.keylesspalace.tusky.viewdata.AttachmentViewData
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
-import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.launch
 
 @AndroidEntryPoint
 class ConversationsFragment :
     SFragment<ConversationViewData>(R.layout.fragment_timeline),
     StatusActionListener<ConversationViewData>,
-    ReselectableFragment,
-    MenuProvider {
+    ReselectableFragment {
 
     @Inject
     lateinit var eventHub: EventHub
@@ -77,158 +101,149 @@ class ConversationsFragment :
 
     private val viewModel: ConversationsViewModel by viewModels()
 
-    private val binding by viewBinding(FragmentTimelineBinding::bind)
+    private val jumpUp: MutableSharedFlow<Unit> = MutableSharedFlow()
 
-    private var adapter: ConversationPagingAdapter? = null
+    override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
+        val view = ComposeView(inflater.context)
+        view.setContent {
+            TuskyTheme {
+                ConversationContent()
+            }
+        }
+        return view
+    }
 
-    private var buttonToAnimate: SparkButton? = null
+    @Composable
+    private fun ConversationContent() {
+        Box {
+            val listState = rememberLazyListState()
+            val conversations = viewModel.conversationFlow.collectAsLazyPagingItems()
 
-    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
-        requireActivity().addMenuProvider(this, viewLifecycleOwner, Lifecycle.State.RESUMED)
-
-        val statusDisplayOptions = StatusDisplayOptions(
-            animateAvatars = preferences.getBoolean(PrefKeys.ANIMATE_GIF_AVATARS, false),
-            mediaPreviewEnabled = accountManager.activeAccount?.mediaPreviewEnabled != false,
-            useAbsoluteTime = preferences.getBoolean(PrefKeys.ABSOLUTE_TIME_VIEW, false),
-            showBotOverlay = preferences.getBoolean(PrefKeys.SHOW_BOT_OVERLAY, true),
-            useBlurhash = preferences.getBoolean(PrefKeys.USE_BLURHASH, true),
-            cardViewMode = CardViewMode.NONE,
-            hideStats = preferences.getBoolean(PrefKeys.WELLBEING_HIDE_STATS_POSTS, false),
-            animateEmojis = preferences.getBoolean(PrefKeys.ANIMATE_CUSTOM_EMOJIS, false),
-            showStatsInline = preferences.getBoolean(PrefKeys.SHOW_STATS_INLINE, false),
-            showSensitiveMedia = accountManager.activeAccount!!.alwaysShowSensitiveMedia,
-            openSpoiler = accountManager.activeAccount!!.alwaysOpenSpoiler
-        )
-
-        val adapter = ConversationPagingAdapter(statusDisplayOptions, this, ::deleteConversation)
-        this.adapter = adapter
-
-        setupRecyclerView(adapter)
-
-        binding.swipeRefreshLayout.setOnRefreshListener { refreshContent() }
-
-        adapter.addLoadStateListener { loadState ->
-            if (loadState.refresh != LoadState.Loading && loadState.source.refresh != LoadState.Loading) {
-                binding.swipeRefreshLayout.isRefreshing = false
+            LaunchedEffect(Unit) {
+                jumpUp.collect {
+                    listState.scrollToItem(0)
+                }
             }
 
-            binding.statusView.hide()
-            binding.progressBar.hide()
-
-            if (loadState.isAnyLoading()) {
-                viewLifecycleOwner.lifecycleScope.launch {
-                    eventHub.dispatch(
-                        ConversationsLoadingEvent(
-                            accountManager.activeAccount?.accountId ?: ""
+            if (conversations.itemCount == 0) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxHeight()
+                        .widthIn(min = 640.dp)
+                        .align(Alignment.Center)
+                        .background(colorScheme.background)
+                ) {
+                    val isLoading = conversations.loadState.source.refresh is LoadState.Loading || conversations.loadState.mediator?.refresh is LoadState.Loading
+                    val error = (conversations.loadState.source.refresh as? LoadState.Error)?.error ?: (conversations.loadState.mediator?.refresh as? LoadState.Error)?.error
+                    if (isLoading) {
+                        CircularProgressIndicator(modifier = Modifier.align(Alignment.Center))
+                    } else if (error != null) {
+                        TuskyMessageView(
+                            onRetry = conversations::retry,
+                            error = error,
+                            modifier = Modifier.align(Alignment.Center)
                         )
-                    )
-                }
-            }
-
-            if (adapter.itemCount == 0) {
-                when (loadState.refresh) {
-                    is LoadState.NotLoading -> {
-                        if (loadState.append is LoadState.NotLoading && loadState.source.refresh is LoadState.NotLoading) {
-                            binding.statusView.show()
-                            binding.statusView.setup(
-                                R.drawable.elephant_friend_empty,
-                                R.string.message_empty,
-                                null
+                    } else {
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            Text(
+                                text = addIconAnnotations(stringResource(R.string.help_empty_home)),
+                                style = textStyle(16.sp),
+                                color = tuskyColors.primaryTextColor,
+                                inlineContent = iconInlineContent(tuskyColors.primaryTextColor),
+                                modifier = Modifier
+                                    .padding(16.dp)
+                                    .background(colorScheme.surface, RoundedCornerShape(8.dp))
+                                    .padding(horizontal = 16.dp, vertical = 8.dp)
                             )
-                            binding.statusView.showHelp(R.string.help_empty_conversations)
-                        }
-                    }
-
-                    is LoadState.Error -> {
-                        binding.statusView.show()
-                        binding.statusView.setup(
-                            (loadState.refresh as LoadState.Error).error
-                        ) { refreshContent() }
-                    }
-
-                    is LoadState.Loading -> {
-                        binding.progressBar.show()
-                    }
-                }
-            }
-        }
-
-        adapter.registerAdapterDataObserver(object : RecyclerView.AdapterDataObserver() {
-            override fun onItemRangeInserted(positionStart: Int, itemCount: Int) {
-                val firstPos = (binding.recyclerView.layoutManager as LinearLayoutManager).findFirstCompletelyVisibleItemPosition()
-                if (firstPos == 0 && positionStart == 0 && adapter.itemCount != itemCount) {
-                    binding.recyclerView.post {
-                        if (getView() != null) {
-                            binding.recyclerView.scrollBy(0, Utils.dpToPx(requireContext(), -30))
+                            TuskyMessageView(
+                                modifier = Modifier.weight(1f),
+                                onRetry = null,
+                                message = stringResource(R.string.message_empty),
+                                mode = MessageViewMode.EMPTY,
+                            )
                         }
                     }
                 }
-            }
-        })
+            } else {
+                var refreshing by remember { mutableStateOf(false) }
 
-        // Workaround RecyclerView jumping to bottom on first load because of the load state footer
-        // https://issuetracker.google.com/issues/184874613#comment7
-        var firstLoad = true
-        adapter.addOnPagesUpdatedListener {
-            if (adapter.itemCount > 0 && firstLoad) {
-                (binding.recyclerView.layoutManager as LinearLayoutManager).scrollToPositionWithOffset(0, 0)
-                firstLoad = false
-            }
-        }
+                if (refreshing &&
+                    conversations.loadState.refresh !is LoadState.Loading &&
+                    conversations.loadState.source.refresh !is LoadState.Loading &&
+                    conversations.loadState.mediator?.refresh !is LoadState.Loading
+                ) {
+                    refreshing = false
+                }
 
-        viewLifecycleOwner.lifecycleScope.launch {
-            viewModel.conversationFlow.collectLatest { pagingData ->
-                adapter.submitData(pagingData)
-            }
-        }
+                TuskyPullToRefreshBox(
+                    isRefreshing = refreshing,
+                    onRefresh = {
+                        refreshing = true
+                        conversations.refresh()
+                    },
+                    modifier = Modifier.fillMaxSize(),
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .widthIn(max = 640.dp)
+                            .fillMaxWidth()
+                            .fillMaxHeight()
+                            .align(Alignment.Center)
+                            .background(colorScheme.background)
+                    )
 
-        updateRelativeTimePeriodically(preferences, adapter)
+                    LazyColumn(
+                        state = listState,
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .nestedScroll(rememberNestedScrollInteropConnection()),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        items(
+                            count = conversations.itemCount,
+                            key = conversations.itemKey { it.id }
+                        ) { index ->
+                            println("rendering $index")
+                            when (val viewData = conversations[index]) {
+                                null -> {
+                                    StatusPlaceholder(
+                                        modifier = Modifier.widthIn(max = 640.dp)
+                                    )
+                                }
+                                else -> {
+                                    Conversation(
+                                        viewData = viewData,
+                                        listener = this@ConversationsFragment,
+                                        onDeleteConversation = ::deleteConversation,
+                                        modifier = Modifier.widthIn(max = 640.dp)
+                                    )
+                                }
+                            }
+                        }
 
-        viewLifecycleOwner.lifecycleScope.launch {
-            eventHub.events.collect { event ->
-                if (event is PreferenceChangedEvent) {
-                    onPreferenceChanged(adapter, event.preferenceKey)
+                        item(key = "bottomSpacer") {
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                            ) {
+                                Spacer(
+                                    modifier = Modifier
+                                        .windowInsetsBottomHeight(WindowInsets.systemBars)
+                                        .widthIn(min = 640.dp)
+                                )
+                                Spacer(
+                                    modifier = Modifier
+                                        .height(dimensionResource(R.dimen.recyclerview_bottom_padding_actionbutton))
+                                        .widthIn(min = 640.dp)
+                                )
+                            }
+                        }
+                    }
                 }
             }
         }
-    }
-
-    override fun onDestroyView() {
-        // Clear the adapter to prevent leaking the View
-        adapter = null
-        buttonToAnimate = null
-        super.onDestroyView()
-    }
-
-    override fun onCreateMenu(menu: Menu, menuInflater: MenuInflater) {
-        menuInflater.inflate(R.menu.fragment_conversations, menu)
-    }
-
-    override fun onMenuItemSelected(menuItem: MenuItem): Boolean {
-        return when (menuItem.itemId) {
-            R.id.action_refresh -> {
-                binding.swipeRefreshLayout.isRefreshing = true
-                refreshContent()
-                true
-            }
-
-            else -> false
-        }
-    }
-
-    private fun setupRecyclerView(adapter: ConversationPagingAdapter) {
-        binding.recyclerView.ensureBottomPadding(fab = true)
-        binding.recyclerView.setHasFixedSize(true)
-        binding.recyclerView.layoutManager = LinearLayoutManager(context)
-
-        (binding.recyclerView.itemAnimator as SimpleItemAnimator).supportsChangeAnimations = false
-
-        binding.recyclerView.adapter =
-            adapter.withLoadStateFooter(LoadStateFooterAdapter(adapter::retry))
-    }
-
-    private fun refreshContent() {
-        adapter?.refresh()
     }
 
     override fun onReblog(viewData: ConversationViewData, reblog: Boolean, visibility: Status.Visibility?, button: SparkButton?, state: SparkButtonState?) {
@@ -241,18 +256,13 @@ class ConversationsFragment :
         button: SparkButton?,
         state: SparkButtonState?
     ) {
-        buttonToAnimate = button
-
         if (favourite) {
             confirmFavourite(preferences) {
                 viewModel.favourite(true, viewData)
-                buttonToAnimate?.playAnimation()
-                buttonToAnimate?.isChecked = true
                 state?.animate()
             }
         } else {
             viewModel.favourite(false, viewData)
-            buttonToAnimate?.isChecked = false
         }
     }
 
@@ -263,24 +273,7 @@ class ConversationsFragment :
     override val onMoreTranslate: ((translate: Boolean, viewData: ConversationViewData) -> Unit)? = null
 
     override fun onMore(viewData: ConversationViewData, view: View) {
-        val popup = PopupMenu(requireContext(), view)
-        popup.inflate(R.menu.conversation_more)
-
-        if (viewData.lastStatus.status.muted) {
-            popup.menu.removeItem(R.id.status_mute_conversation)
-        } else {
-            popup.menu.removeItem(R.id.status_unmute_conversation)
-        }
-
-        popup.setOnMenuItemClickListener { item ->
-            when (item.itemId) {
-                R.id.status_mute_conversation -> viewModel.muteConversation(viewData)
-                R.id.status_unmute_conversation -> viewModel.muteConversation(viewData)
-                R.id.conversation_delete -> deleteConversation(viewData)
-            }
-            true
-        }
-        popup.show()
+        // deprecated
     }
 
     override fun onViewMedia(viewData: ConversationViewData, attachmentIndex: Int, view: View?) {
@@ -339,10 +332,13 @@ class ConversationsFragment :
 
     override fun changeFilter(filtered: Boolean, viewData: ConversationViewData) { }
 
+    override fun onMuteConversation(viewData: ConversationViewData) {
+        viewModel.muteConversation(viewData)
+    }
+
     override fun onReselect() {
-        if (view != null) {
-            binding.recyclerView.layoutManager?.scrollToPosition(0)
-            binding.recyclerView.stopScroll()
+        lifecycleScope.launch {
+            jumpUp.emit(Unit)
         }
     }
 
@@ -358,19 +354,6 @@ class ConversationsFragment :
                 viewModel.remove(conversation)
             }
             .show()
-    }
-
-    private fun onPreferenceChanged(adapter: ConversationPagingAdapter, key: String) {
-        when (key) {
-            PrefKeys.MEDIA_PREVIEW_ENABLED -> {
-                val enabled = accountManager.activeAccount!!.mediaPreviewEnabled
-                val oldMediaPreviewEnabled = adapter.mediaPreviewEnabled
-                if (enabled != oldMediaPreviewEnabled) {
-                    adapter.mediaPreviewEnabled = enabled
-                    adapter.notifyItemRangeChanged(0, adapter.itemCount)
-                }
-            }
-        }
     }
 
     companion object {
