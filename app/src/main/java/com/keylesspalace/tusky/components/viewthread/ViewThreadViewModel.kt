@@ -158,7 +158,9 @@ class ViewThreadViewModel @AssistedInject constructor(
             _uiState.update { uiState ->
                 if (uiState is ThreadUiState.Success) {
                     uiState.copy(
-                        statusViewData = uiState.ancestors + detailedStatus + uiState.descendants
+                        statusViewData = uiState.ancestors + detailedStatus + uiState.descendants,
+                        isRefreshing = false,
+                        isloadingThread = true
                     )
                 } else {
                     ThreadUiState.Success(
@@ -180,7 +182,6 @@ class ViewThreadViewModel @AssistedInject constructor(
                     detailedStatus = result.toViewData(isDetailed = true)
                 }
             }
-
             val contextResult = contextCall.await()
 
             contextResult.fold({ statusContext ->
