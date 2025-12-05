@@ -201,7 +201,9 @@ class ViewThreadViewModel @AssistedInject constructor(
                 _uiState.update { uiState ->
                     if (uiState is ThreadUiState.Success) {
                         uiState.copy(
-                            statusViewData = uiState.ancestors + detailedStatus + uiState.descendants
+                            statusViewData = uiState.ancestors + detailedStatus + uiState.descendants,
+                            isRefreshing = false,
+                            isloadingThread = false
                         )
                     } else {
                         ThreadUiState.Success(
