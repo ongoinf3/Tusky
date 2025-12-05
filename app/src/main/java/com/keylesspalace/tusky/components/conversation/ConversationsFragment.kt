@@ -148,7 +148,7 @@ class ConversationsFragment :
                             horizontalAlignment = Alignment.CenterHorizontally
                         ) {
                             Text(
-                                text = addIconAnnotations(stringResource(R.string.help_empty_home)),
+                                text = addIconAnnotations(stringResource(R.string.help_empty_conversations)),
                                 style = textStyle(16.sp),
                                 color = tuskyColors.primaryTextColor,
                                 inlineContent = iconInlineContent(tuskyColors.primaryTextColor),
