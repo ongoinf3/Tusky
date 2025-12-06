@@ -21,6 +21,7 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -34,6 +35,7 @@ import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsBottomHeight
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
@@ -49,6 +51,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.rememberNestedScrollInteropConnection
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.stringResource
@@ -57,6 +60,7 @@ import androidx.compose.ui.unit.sp
 import androidx.fragment.app.viewModels
 import androidx.lifecycle.lifecycleScope
 import androidx.paging.LoadState
+import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.collectAsLazyPagingItems
 import androidx.paging.compose.itemKey
 import at.connyduck.sparkbutton.SparkButton
@@ -64,6 +68,7 @@ import at.connyduck.sparkbutton.compose.SparkButtonState
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.keylesspalace.tusky.R
 import com.keylesspalace.tusky.StatusListActivity
+import com.keylesspalace.tusky.appstore.ConversationsLoadingEvent
 import com.keylesspalace.tusky.appstore.EventHub
 import com.keylesspalace.tusky.components.account.AccountActivity
 import com.keylesspalace.tusky.entity.Status
@@ -74,12 +79,14 @@ import com.keylesspalace.tusky.ui.MessageViewMode
 import com.keylesspalace.tusky.ui.TuskyMessageView
 import com.keylesspalace.tusky.ui.TuskyPullToRefreshBox
 import com.keylesspalace.tusky.ui.TuskyTheme
+import com.keylesspalace.tusky.ui.preferences.LocalAccount
 import com.keylesspalace.tusky.ui.preferences.textStyle
 import com.keylesspalace.tusky.ui.statuscomponents.Conversation
 import com.keylesspalace.tusky.ui.statuscomponents.StatusPlaceholder
 import com.keylesspalace.tusky.ui.tuskyColors
 import com.keylesspalace.tusky.util.addIconAnnotations
 import com.keylesspalace.tusky.util.iconInlineContent
+import com.keylesspalace.tusky.util.isAnyLoading
 import com.keylesspalace.tusky.view.ConfirmationBottomSheet.Companion.confirmFavourite
 import com.keylesspalace.tusky.viewdata.AttachmentViewData
 import dagger.hilt.android.AndroidEntryPoint
@@ -116,12 +123,23 @@ class ConversationsFragment :
     @Composable
     private fun ConversationContent() {
         Box {
+            val activeAccount = LocalAccount.current
             val listState = rememberLazyListState()
             val conversations = viewModel.conversationFlow.collectAsLazyPagingItems()
 
             LaunchedEffect(Unit) {
                 jumpUp.collect {
                     listState.scrollToItem(0)
+                }
+            }
+
+            LaunchedEffect(conversations.loadState.isAnyLoading()) {
+                if (conversations.loadState.isAnyLoading()) {
+                    eventHub.dispatch(
+                        ConversationsLoadingEvent(
+                            activeAccount?.accountId ?: ""
+                        )
+                    )
                 }
             }
 
@@ -167,6 +185,8 @@ class ConversationsFragment :
                     }
                 }
             } else {
+                ConversationTopLoadedEffect(listState, conversations)
+
                 var refreshing by remember { mutableStateOf(false) }
 
                 if (refreshing &&
@@ -242,6 +262,30 @@ class ConversationsFragment :
                         }
                     }
                 }
+            }
+        }
+    }
+
+    /** move the timeline down slightly when new posts at the top have been loaded **/
+    @Composable
+    private fun ConversationTopLoadedEffect(listState: LazyListState, conversations: LazyPagingItems<ConversationViewData>) {
+        val jumpUpDistance = with(LocalDensity.current) { -32.dp.toPx() }
+
+        var previousTopId: String? by remember { mutableStateOf(null) }
+
+        val firstVisibleItemIndex = listState.firstVisibleItemIndex
+        val firstVisibleItemScrollOffset = listState.firstVisibleItemScrollOffset
+
+        // when the list is scrolled all the way to the top, save the id of the topmost item
+        if (listState.firstVisibleItemIndex == 0 && listState.firstVisibleItemScrollOffset == 0) {
+            previousTopId = conversations.peek(0)?.id
+        }
+
+        // when new items are inserted and the first visible item is the one that was previously on top,
+        // jump up a bit to reveal the newly loaded items
+        LaunchedEffect(conversations.itemCount, conversations.peek(0)) {
+            if (firstVisibleItemScrollOffset == 0 && firstVisibleItemIndex == 0 && conversations.peek(0)?.id == previousTopId) {
+                listState.scrollBy(jumpUpDistance)
             }
         }
     }
