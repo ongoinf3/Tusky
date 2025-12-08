@@ -27,15 +27,17 @@ import android.view.View
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.widget.PopupMenu
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.runtime.getValue
 import androidx.core.app.ActivityOptionsCompat
 import androidx.core.content.getSystemService
 import androidx.core.net.toUri
 import androidx.core.view.ViewCompat
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.paging.PagingData
-import androidx.paging.PagingDataAdapter
-import androidx.recyclerview.widget.DividerItemDecoration
-import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.paging.compose.LazyPagingItems
+import androidx.paging.compose.itemKey
 import at.connyduck.calladapter.networkresult.fold
 import at.connyduck.calladapter.networkresult.onFailure
 import at.connyduck.sparkbutton.SparkButton
@@ -47,7 +49,6 @@ import com.keylesspalace.tusky.ViewMediaActivity
 import com.keylesspalace.tusky.components.compose.ComposeActivity
 import com.keylesspalace.tusky.components.compose.ComposeActivity.ComposeOptions
 import com.keylesspalace.tusky.components.report.ReportActivity
-import com.keylesspalace.tusky.components.search.adapter.SearchStatusesAdapter
 import com.keylesspalace.tusky.db.AccountManager
 import com.keylesspalace.tusky.db.entity.AccountEntity
 import com.keylesspalace.tusky.entity.Attachment
@@ -55,14 +56,9 @@ import com.keylesspalace.tusky.entity.Status
 import com.keylesspalace.tusky.entity.Status.Mention
 import com.keylesspalace.tusky.interfaces.AccountSelectionListener
 import com.keylesspalace.tusky.interfaces.StatusActionListener
-import com.keylesspalace.tusky.settings.PrefKeys
-import com.keylesspalace.tusky.util.CardViewMode
-import com.keylesspalace.tusky.util.ListStatusAccessibilityDelegate
-import com.keylesspalace.tusky.util.StatusDisplayOptions
 import com.keylesspalace.tusky.util.copyToClipboard
 import com.keylesspalace.tusky.util.openLink
 import com.keylesspalace.tusky.util.startActivityWithSlideInAnimation
-import com.keylesspalace.tusky.util.updateRelativeTimePeriodically
 import com.keylesspalace.tusky.view.ConfirmationBottomSheet.Companion.confirmFavourite
 import com.keylesspalace.tusky.view.ConfirmationBottomSheet.Companion.confirmReblog
 import com.keylesspalace.tusky.view.showMuteAccountDialog
@@ -104,19 +100,28 @@ class SearchStatusesFragment :
             pendingMediaDownloads = null
         }
 
-    private var buttonToAnimate: SparkButton? = null
-
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         pendingMediaDownloads = savedInstanceState?.getStringArrayList(PENDING_MEDIA_DOWNLOADS_STATE_KEY)
     }
 
-    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
-        super.onViewCreated(view, savedInstanceState)
-
-        adapter?.let {
-            updateRelativeTimePeriodically(preferences, it)
-        }
+    override fun LazyListScope.searchResult(result: LazyPagingItems<StatusViewData.Concrete>) {
+        items(
+            count = result.itemCount,
+            key = result.itemKey { viewData -> viewData.id },
+            itemContent = { index ->
+                val accounts by accountManager.accountsFlow.collectAsStateWithLifecycle()
+                result[index]?.let { viewData ->
+                    com.keylesspalace.tusky.ui.statuscomponents.Status(
+                        viewData,
+                        this@SearchStatusesFragment,
+                        showStatusInfo = false,
+                        translationEnabled = false,
+                        accounts = accounts
+                    )
+                }
+            }
+        )
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
@@ -124,53 +129,6 @@ class SearchStatusesFragment :
         pendingMediaDownloads?.let {
             outState.putStringArrayList(PENDING_MEDIA_DOWNLOADS_STATE_KEY, ArrayList(it))
         }
-    }
-
-    override fun createAdapter(): PagingDataAdapter<StatusViewData.Concrete, *> {
-        val statusDisplayOptions = StatusDisplayOptions(
-            animateAvatars = preferences.getBoolean(PrefKeys.ANIMATE_GIF_AVATARS, false),
-            mediaPreviewEnabled = viewModel.mediaPreviewEnabled,
-            useAbsoluteTime = preferences.getBoolean(PrefKeys.ABSOLUTE_TIME_VIEW, false),
-            showBotOverlay = preferences.getBoolean(PrefKeys.SHOW_BOT_OVERLAY, true),
-            useBlurhash = preferences.getBoolean(PrefKeys.USE_BLURHASH, true),
-            cardViewMode = CardViewMode.NONE,
-            hideStats = preferences.getBoolean(PrefKeys.WELLBEING_HIDE_STATS_POSTS, false),
-            animateEmojis = preferences.getBoolean(PrefKeys.ANIMATE_CUSTOM_EMOJIS, false),
-            showStatsInline = preferences.getBoolean(PrefKeys.SHOW_STATS_INLINE, false),
-            showSensitiveMedia = accountManager.activeAccount!!.alwaysShowSensitiveMedia,
-            openSpoiler = accountManager.activeAccount!!.alwaysOpenSpoiler
-        )
-        val adapter = SearchStatusesAdapter(statusDisplayOptions, this)
-
-        binding.searchRecyclerView.setAccessibilityDelegateCompat(
-            ListStatusAccessibilityDelegate(binding.searchRecyclerView, this) { pos ->
-                if (pos in 0 until adapter.itemCount) {
-                    adapter.peek(pos)
-                } else {
-                    null
-                }
-            }
-        )
-
-        binding.searchRecyclerView.addItemDecoration(
-            DividerItemDecoration(
-                binding.searchRecyclerView.context,
-                DividerItemDecoration.VERTICAL
-            )
-        )
-        binding.searchRecyclerView.layoutManager =
-            LinearLayoutManager(binding.searchRecyclerView.context)
-        return adapter
-    }
-
-    override fun onDestroyView() {
-        buttonToAnimate = null
-        super.onDestroyView()
-    }
-
-    override fun onRefresh() {
-        viewModel.clearStatusCache()
-        super.onRefresh()
     }
 
     override fun onContentHiddenChange(viewData: StatusViewData.Concrete, isShowing: Boolean) {
@@ -190,13 +148,10 @@ class SearchStatusesFragment :
         if (favourite) {
             confirmFavourite(preferences) {
                 viewModel.favorite(viewData, true)
-                buttonToAnimate?.playAnimation()
-                buttonToAnimate?.isChecked = true
                 state?.animate()
             }
         } else {
             viewModel.favorite(viewData, false)
-            buttonToAnimate?.isChecked = false
         }
     }
 
@@ -275,22 +230,16 @@ class SearchStatusesFragment :
         button: SparkButton?,
         state: SparkButtonState?
     ) {
-        buttonToAnimate = button
-
         if (reblog && visibility == null) {
             confirmReblog(preferences) { visibility ->
                 viewModel.reblog(viewData, true, visibility)
-                buttonToAnimate?.playAnimation()
-                buttonToAnimate?.isChecked = true
                 state?.animate()
             }
         } else {
             viewModel.reblog(viewData, reblog, visibility ?: Status.Visibility.PUBLIC)
             if (reblog) {
-                buttonToAnimate?.playAnimation()
                 state?.animate()
             }
-            buttonToAnimate?.isChecked = false
         }
     }
 
