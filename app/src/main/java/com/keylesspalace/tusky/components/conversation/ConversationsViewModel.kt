@@ -47,7 +47,8 @@ class ConversationsViewModel @Inject constructor(
     @OptIn(ExperimentalPagingApi::class)
     val conversationFlow = Pager(
         config = PagingConfig(
-            pageSize = 30
+            pageSize = 30,
+            initialLoadSize = 40
         ),
         remoteMediator = ConversationsRemoteMediator(api, database, this),
         pagingSourceFactory = {

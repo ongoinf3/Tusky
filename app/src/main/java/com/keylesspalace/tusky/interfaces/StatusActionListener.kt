@@ -90,7 +90,7 @@ interface StatusActionListener<in C : ConcreteViewData> : LinkListener {
 
     fun onMute(accountId: String, accountUsername: String)
 
-    fun onMuteConversation(status: Status) {}
+    fun onMuteConversation(viewData: C) {}
 
     fun onEdit(status: Status)
 

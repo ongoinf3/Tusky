@@ -563,9 +563,9 @@ class TimelineFragment :
         viewModel.untranslate(viewData)
     }
 
-    override fun onMuteConversation(status: Status) {
+    override fun onMuteConversation(viewData: StatusViewData.Concrete) {
         lifecycleScope.launch {
-            timelineCases.muteConversation(status.id, !status.muted)
+            timelineCases.muteConversation(viewData.id, !viewData.status.muted)
         }
     }
 

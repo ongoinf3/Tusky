@@ -15,6 +15,7 @@
 
 package com.keylesspalace.tusky.components.conversation
 
+import androidx.compose.runtime.Stable
 import androidx.room.Embedded
 import androidx.room.Entity
 import androidx.room.TypeConverters
@@ -58,6 +59,7 @@ data class ConversationEntity(
     }
 }
 
+@Stable
 @JsonClass(generateAdapter = true)
 data class ConversationAccountEntity(
     val id: String,

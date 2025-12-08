@@ -15,10 +15,12 @@
 
 package com.keylesspalace.tusky.components.conversation
 
+import androidx.compose.runtime.Stable
 import com.keylesspalace.tusky.entity.Poll
 import com.keylesspalace.tusky.viewdata.ConcreteViewData
 import com.keylesspalace.tusky.viewdata.StatusViewData
 
+@Stable
 data class ConversationViewData(
     val id: String,
     val order: Int,
