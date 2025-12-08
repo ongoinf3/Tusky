@@ -43,8 +43,9 @@
 
     <View
         android:id="@+id/overlayPagesClickView"
+        android:layout_gravity="fill"
         android:layout_width="match_parent"
-        android:layout_height="match_parent"
+        android:layout_height="222dp"
         android:background="@android:color/transparent" />
 
     <include layout="@layout/item_status_bottom_sheet" />

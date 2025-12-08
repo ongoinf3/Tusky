@@ -41,6 +41,8 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.async
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
 @HiltViewModel
@@ -55,7 +57,9 @@ class SearchViewModel @Inject constructor(
         instanceInfoRepository.precache()
     }
 
-    var currentQuery: String = ""
+    private val _currentQuery: MutableStateFlow<String> = MutableStateFlow("")
+    val currentQuery = _currentQuery.asStateFlow()
+
     var currentSearchFieldContent: String? = null
 
     val activeAccount: AccountEntity?
@@ -118,6 +122,7 @@ class SearchViewModel @Inject constructor(
         .cachedIn(viewModelScope)
 
     fun search(query: String) {
+        _currentQuery.value = query
         loadedStatuses.clear()
         statusesPagingSourceFactory.newSearch(query)
         accountsPagingSourceFactory.newSearch(query)
@@ -132,10 +137,6 @@ class SearchViewModel @Inject constructor(
                 }
             }
         }
-    }
-
-    fun clearStatusCache() {
-        loadedStatuses.clear()
     }
 
     fun expandedChange(statusViewData: StatusViewData.Concrete, expanded: Boolean) {
