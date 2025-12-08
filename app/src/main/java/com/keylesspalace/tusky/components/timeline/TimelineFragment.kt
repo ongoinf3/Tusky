@@ -258,16 +258,18 @@ class TimelineFragment :
                         Column(
                             horizontalAlignment = Alignment.CenterHorizontally
                         ) {
-                            Text(
-                                text = addIconAnnotations(stringResource(R.string.help_empty_home)),
-                                style = textStyle(16.sp),
-                                color = tuskyColors.primaryTextColor,
-                                inlineContent = iconInlineContent(tuskyColors.primaryTextColor),
-                                modifier = Modifier
-                                    .padding(16.dp)
-                                    .background(colorScheme.surface, RoundedCornerShape(8.dp))
-                                    .padding(horizontal = 16.dp, vertical = 8.dp)
-                            )
+                            if (kind == TimelineViewModel.Kind.HOME) {
+                                Text(
+                                    text = addIconAnnotations(stringResource(R.string.help_empty_home)),
+                                    style = textStyle(16.sp),
+                                    color = tuskyColors.primaryTextColor,
+                                    inlineContent = iconInlineContent(tuskyColors.primaryTextColor),
+                                    modifier = Modifier
+                                        .padding(16.dp)
+                                        .background(colorScheme.surface, RoundedCornerShape(8.dp))
+                                        .padding(horizontal = 16.dp, vertical = 8.dp)
+                                )
+                            }
                             TuskyMessageView(
                                 modifier = Modifier.weight(1f),
                                 onRetry = null,

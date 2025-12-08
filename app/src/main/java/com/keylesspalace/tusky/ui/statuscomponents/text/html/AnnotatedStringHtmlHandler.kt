@@ -395,11 +395,14 @@ internal class AnnotatedStringHtmlHandler(
             !currentLinkText.startsWith("@") &&
             currentLinkText != currentLink
         ) {
-            writeText(" (")
-            builder.appendInlineContent(LINK_ICON_ID, "🔗")
-            writeText(" ")
-            writeText(getDomain(currentLink))
-            writeText(")")
+            val linkDomain = getDomain(currentLink)
+            if (currentLinkText != linkDomain) {
+                writeText(" (")
+                builder.appendInlineContent(LINK_ICON_ID, "🔗")
+                writeText(" ")
+                writeText(linkDomain)
+                writeText(")")
+            }
         }
 
         currentLink = ""
