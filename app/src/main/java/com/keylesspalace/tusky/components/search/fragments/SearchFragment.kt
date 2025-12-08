@@ -185,6 +185,9 @@ abstract class SearchFragment<T : Any> :
 
             LaunchedEffect(results.loadState.refresh) {
                 if (results.loadState.refresh is LoadState.Error) {
+                    // TODO once ConversationActivity is also migrated to Compose
+                    // The Compose Snackbar is not positioned correctly when inside a CoordinatorLayout with collapsing toolbar
+                    // Using old Snackbars for now.
                     /*val snackbarResult = snackbarHostState.showSnackbar(
                         message = snackBarMessage,
                         actionLabel = snackBarAction,
