@@ -114,6 +114,7 @@ fun <C : ConcreteViewData> ColumnScope.StatusContent(
         status = statusViewData,
         isCollapsed = isCollapsed,
         isExpanded = isExpanded,
+        textColor = tuskyColors.primaryTextColor,
         onContentCollapsedChange = {
             isCollapsed = !isCollapsed
             listener.onContentCollapsedChange(viewData, isCollapsed)

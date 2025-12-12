@@ -277,7 +277,6 @@ class ViewThreadFragment :
                         Status(
                             viewData,
                             listener = this@ViewThreadFragment,
-                            showStatusInfo = false,
                             translationEnabled = instanceInfoRepository.cachedInstanceInfoOrFallback.translationEnabled == true,
                             accounts = accounts,
                             modifier = Modifier

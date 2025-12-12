@@ -28,6 +28,7 @@ import androidx.compose.ui.platform.ComposeView
 import com.keylesspalace.tusky.ui.TuskyTheme
 import com.keylesspalace.tusky.ui.statuscomponents.StatusText
 import com.keylesspalace.tusky.ui.statuscomponents.text.mastodonHtmlText
+import com.keylesspalace.tusky.ui.tuskyColors
 import com.keylesspalace.tusky.viewdata.ConcreteViewData
 import kotlinx.coroutines.flow.MutableStateFlow
 
@@ -66,6 +67,7 @@ class MastodonHtmlTextView @JvmOverloads constructor(
                             status = status,
                             isCollapsed = isCollapsed,
                             isExpanded = status.isExpanded,
+                            textColor = tuskyColors.primaryTextColor,
                             onContentCollapsedChange = {
                                 isCollapsed = !isCollapsed
                                 onContentCollapsedChange(data!!, isCollapsed)

@@ -100,6 +100,7 @@ import com.keylesspalace.tusky.ui.preferences.LocalPreferences
 import com.keylesspalace.tusky.ui.preferences.textStyle
 import com.keylesspalace.tusky.ui.statuscomponents.Status
 import com.keylesspalace.tusky.ui.statuscomponents.StatusPlaceholder
+import com.keylesspalace.tusky.ui.statuscomponents.TimelineStatusInfo
 import com.keylesspalace.tusky.ui.tuskyColors
 import com.keylesspalace.tusky.util.addIconAnnotations
 import com.keylesspalace.tusky.util.iconInlineContent
@@ -338,7 +339,12 @@ class TimelineFragment :
                                         Status(
                                             viewData = viewData,
                                             listener = this@TimelineFragment,
-                                            showStatusInfo = true,
+                                            statusInfo = {
+                                                TimelineStatusInfo(
+                                                    statusViewData = viewData,
+                                                    listener = this@TimelineFragment
+                                                )
+                                            },
                                             translationEnabled = false,
                                             accounts = emptyList(),
                                             modifier = Modifier.widthIn(max = 640.dp)
