@@ -1,5 +1,6 @@
 package com.keylesspalace.tusky.ui.statuscomponents
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -11,6 +12,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme.colorScheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -27,12 +29,18 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import com.keylesspalace.tusky.R
+import com.keylesspalace.tusky.entity.Notification
 import com.keylesspalace.tusky.interfaces.StatusActionListener
 import com.keylesspalace.tusky.ui.TuskyButtonSize
 import com.keylesspalace.tusky.ui.TuskyOutlinedButton
+import com.keylesspalace.tusky.ui.TuskyPreviewTheme
 import com.keylesspalace.tusky.ui.preferences.LocalPreferences
+import com.keylesspalace.tusky.ui.statuscomponents.fake.fakeStatusViewData
+import com.keylesspalace.tusky.ui.statuscomponents.fake.fakeTimelineAccount
+import com.keylesspalace.tusky.ui.statuscomponents.fake.noopListener
 import com.keylesspalace.tusky.ui.statuscomponents.text.emojify
 import com.keylesspalace.tusky.ui.statuscomponents.text.mastodonHtmlText
 import com.keylesspalace.tusky.ui.statuscomponents.text.toAnnotatedString
@@ -46,10 +54,11 @@ import com.keylesspalace.tusky.viewdata.NotificationViewData
 @Composable
 fun StatusNotification(
     viewData: NotificationViewData.Concrete,
-    listener: StatusActionListener<NotificationViewData.Concrete>
+    listener: StatusActionListener<NotificationViewData.Concrete>,
+    modifier: Modifier = Modifier
 ) {
     Column(
-        modifier = Modifier.clickable {
+        modifier = modifier.clickable {
             listener.onViewThread(viewData)
         }
             .padding(top = 8.dp)
@@ -226,5 +235,25 @@ fun StatusNotification(
         Spacer(modifier = Modifier.height(8.dp))
         // TODO: Enable this once this Composable is no longer used in a RecyclerView
         // HorizontalDivider()
+    }
+}
+
+@PreviewLightDark
+@Composable
+fun StatusNotificationPreview() {
+    TuskyPreviewTheme {
+        StatusNotification(
+            viewData = NotificationViewData.Concrete(
+                id = "1",
+                type = Notification.Type.Favourite,
+                account = fakeTimelineAccount,
+                statusViewData = fakeStatusViewData(),
+                report = null,
+                event = null,
+                moderationWarning = null
+            ),
+            listener = noopListener,
+            modifier = Modifier.background(colorScheme.background)
+        )
     }
 }
