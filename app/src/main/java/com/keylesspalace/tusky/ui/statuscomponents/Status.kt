@@ -61,7 +61,8 @@ fun <C : ConcreteViewData> Status(
     accounts: List<AccountEntity>,
     modifier: Modifier = Modifier,
     statusInfo: (@Composable () -> Unit) = {},
-    showDivider: Boolean = true // Todo: remove once no longer needed for notifications
+    // Todo: remove once no longer needed for notifications
+    showDivider: Boolean = true
 ) {
     val statusViewData = viewData.viewData
     val status = statusViewData.actionable

@@ -38,7 +38,6 @@ fun NotificationInfo(
     notificationViewData: NotificationViewData.Concrete,
     listener: StatusActionListener<NotificationViewData.Concrete>
 ) {
-
     when (notificationViewData.type) {
         Notification.Type.Mention -> {
             MentionNotificationStatusInfo(notificationViewData)
