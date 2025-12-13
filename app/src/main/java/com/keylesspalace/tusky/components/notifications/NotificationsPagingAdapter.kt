@@ -42,7 +42,7 @@ import com.keylesspalace.tusky.interfaces.AccountActionListener
 import com.keylesspalace.tusky.interfaces.LoadMoreActionListener
 import com.keylesspalace.tusky.interfaces.StatusActionListener
 import com.keylesspalace.tusky.ui.TuskyTheme
-import com.keylesspalace.tusky.ui.statuscomponents.NotificationStatusInfo
+import com.keylesspalace.tusky.ui.statuscomponents.NotificationInfo
 import com.keylesspalace.tusky.ui.statuscomponents.Status
 import com.keylesspalace.tusky.ui.statuscomponents.StatusNotification
 import com.keylesspalace.tusky.util.StatusDisplayOptions
@@ -182,8 +182,9 @@ class NotificationsPagingAdapter(
                                         notification,
                                         statusListener,
                                         statusInfo = {
-                                            NotificationStatusInfo(
-                                                notificationViewData = notification
+                                            NotificationInfo(
+                                                notificationViewData = notification,
+                                                listener = statusListener
                                             )
                                         },
                                         translationEnabled = false,
@@ -197,8 +198,8 @@ class NotificationsPagingAdapter(
                             (viewHolder as ComposeViewHolder).composeView.setContent {
                                 TuskyTheme {
                                     StatusNotification(
-                                        notification,
-                                        statusListener
+                                        viewData = notification,
+                                        listener = statusListener
                                     )
                                 }
                             }

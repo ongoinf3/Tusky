@@ -54,12 +54,12 @@ fun StatusNotification(
         }
             .padding(top = 8.dp)
     ) {
-        NotificationStatusInfo(
-            notificationViewData = viewData
+        NotificationInfo(
+            notificationViewData = viewData,
+            listener = listener
         )
 
         val status = viewData.viewData.status
-        val statusAccount = status.account
 
         Row(
             modifier = Modifier.padding(start = 14.dp, top = 6.dp, end = 14.dp)
@@ -68,8 +68,8 @@ fun StatusNotification(
                 url = status.account.avatar,
                 staticUrl = status.account.staticAvatar,
                 isBot = status.account.bot,
-                boostedAvatarUrl = statusAccount.avatar,
-                staticBoostedAvatarUrl = statusAccount.staticAvatar,
+                boostedAvatarUrl = viewData.account.avatar,
+                staticBoostedAvatarUrl = viewData.account.staticAvatar,
                 onOpenProfile = {
                     listener.onViewAccount(status.account.id)
                 },
