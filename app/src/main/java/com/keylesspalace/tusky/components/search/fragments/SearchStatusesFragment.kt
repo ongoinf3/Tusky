@@ -56,6 +56,7 @@ import com.keylesspalace.tusky.entity.Status
 import com.keylesspalace.tusky.entity.Status.Mention
 import com.keylesspalace.tusky.interfaces.AccountSelectionListener
 import com.keylesspalace.tusky.interfaces.StatusActionListener
+import com.keylesspalace.tusky.ui.statuscomponents.Status
 import com.keylesspalace.tusky.util.copyToClipboard
 import com.keylesspalace.tusky.util.openLink
 import com.keylesspalace.tusky.util.startActivityWithSlideInAnimation
@@ -112,7 +113,7 @@ class SearchStatusesFragment :
             itemContent = { index ->
                 val accounts by accountManager.accountsFlow.collectAsStateWithLifecycle()
                 result[index]?.let { viewData ->
-                    com.keylesspalace.tusky.ui.statuscomponents.Status(
+                    Status(
                         viewData,
                         this@SearchStatusesFragment,
                         showStatusInfo = false,
