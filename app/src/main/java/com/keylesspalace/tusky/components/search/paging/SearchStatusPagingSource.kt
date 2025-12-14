@@ -28,7 +28,7 @@ class SearchStatusPagingSource(
 
     override suspend fun load(params: LoadParams<Int>): LoadResult<Int, StatusViewData.Concrete> {
         return if (params is LoadParams.Refresh) {
-            LoadResult.Page(items, null, nextKey)
+            LoadResult.Page(items.toList(), null, nextKey)
         } else {
             LoadResult.Page(emptyList(), null, null)
         }

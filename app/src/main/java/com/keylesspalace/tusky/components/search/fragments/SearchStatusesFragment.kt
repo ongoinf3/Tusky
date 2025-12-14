@@ -109,7 +109,8 @@ class SearchStatusesFragment :
     override fun LazyListScope.searchResult(result: LazyPagingItems<StatusViewData.Concrete>) {
         items(
             count = result.itemCount,
-            key = result.itemKey { viewData -> viewData.id },
+            // We cannot use ids as keys because in rare cases search result pages can include posts already found in previous pages.
+            // key = result.itemKey { viewData -> viewData.id },
             itemContent = { index ->
                 val accounts by accountManager.accountsFlow.collectAsStateWithLifecycle()
                 result[index]?.let { viewData ->
