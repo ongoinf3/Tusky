@@ -35,6 +35,7 @@ import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.itemKey
 import com.keylesspalace.tusky.R
 import com.keylesspalace.tusky.entity.HashTag
+import com.keylesspalace.tusky.ui.tuskyColors
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.flow.Flow
 
@@ -64,6 +65,7 @@ class SearchHashtagsFragment : SearchFragment<HashTag>() {
                                 text = stringResource(R.string.hashtag_format, hashtag.name),
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 16.sp,
+                                color = tuskyColors.primaryTextColor,
                                 modifier = Modifier
                                     .align(Alignment.CenterStart)
                             )
