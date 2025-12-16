@@ -40,6 +40,7 @@ fun ColumnScope.StatusText(
     status: StatusViewData.Concrete,
     isCollapsed: Boolean,
     isExpanded: Boolean,
+    textColor: Color,
     onContentCollapsedChange: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -66,7 +67,7 @@ fun ColumnScope.StatusText(
         Text(
             modifier = modifier.drawBehind(backgroundPainters),
             text = content,
-            color = tuskyColors.primaryTextColor,
+            color = textColor,
             maxLines = if (!status.isCollapsible || !isCollapsed || status.isDetailed) Int.MAX_VALUE else 10,
             onTextLayout = { result ->
                 backgroundPainters.onTextLayout(result)

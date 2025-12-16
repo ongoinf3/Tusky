@@ -25,6 +25,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -32,7 +33,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.keylesspalace.tusky.R
 import com.keylesspalace.tusky.ui.preferences.LocalPreferences
-import com.keylesspalace.tusky.ui.tuskyColors
 import com.keylesspalace.tusky.util.AbsoluteTimeFormatter
 import com.keylesspalace.tusky.util.getRelativeTimeSpanString
 import java.util.Date
@@ -49,6 +49,7 @@ private val UPDATE_INTERVAL = 1.minutes
 fun Timestamp(
     date: Date,
     isEdited: Boolean,
+    textColor: Color,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -97,7 +98,7 @@ fun Timestamp(
 
     Text(
         text = timestamp,
-        color = tuskyColors.secondaryTextColor,
+        color = textColor,
         style = LocalPreferences.current.statusTextStyles.medium,
         maxLines = 1,
         modifier = modifier.semantics {

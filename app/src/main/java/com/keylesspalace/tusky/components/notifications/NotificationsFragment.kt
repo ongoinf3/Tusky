@@ -119,8 +119,6 @@ class NotificationsFragment :
     private var loadMorePosition: Int? = null
     private var statusIdBelowLoadMore: String? = null
 
-    private var buttonToAnimate: SparkButton? = null
-
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         requireActivity().addMenuProvider(this, viewLifecycleOwner, Lifecycle.State.RESUMED)
 
@@ -158,7 +156,6 @@ class NotificationsFragment :
         // Setup the RecyclerView.
         binding.recyclerView.setHasFixedSize(true)
         val adapter = NotificationsPagingAdapter(
-            accountId = activeAccount.accountId,
             statusListener = this,
             notificationActionListener = this,
             loadMoreListener = this,
@@ -286,7 +283,6 @@ class NotificationsFragment :
         // Clear the adapters to prevent leaking the View
         notificationsAdapter = null
         notificationsPolicyAdapter = null
-        buttonToAnimate = null
         super.onDestroyView()
     }
 
@@ -346,22 +342,17 @@ class NotificationsFragment :
         state: SparkButtonState?
     ) {
         val status = viewData.asStatusOrNull() ?: return
-        buttonToAnimate = button
 
         if (reblog && visibility == null) {
             confirmReblog(preferences) { visibility ->
                 viewModel.reblog(true, status, visibility)
-                buttonToAnimate?.playAnimation()
-                buttonToAnimate?.isChecked = true
                 state?.animate()
             }
         } else {
             viewModel.reblog(reblog, status, visibility ?: Status.Visibility.PUBLIC)
             if (reblog) {
-                buttonToAnimate?.playAnimation()
                 state?.animate()
             }
-            buttonToAnimate?.isChecked = reblog
         }
     }
 
@@ -400,18 +391,14 @@ class NotificationsFragment :
         state: SparkButtonState?
     ) {
         val status = viewData.asStatusOrNull() ?: return
-        buttonToAnimate = button
 
         if (favourite) {
             confirmFavourite(preferences) {
                 viewModel.favorite(true, status)
-                buttonToAnimate?.playAnimation()
-                buttonToAnimate?.isChecked = true
                 state?.animate()
             }
         } else {
             viewModel.favorite(false, status)
-            buttonToAnimate?.isChecked = false
         }
     }
 

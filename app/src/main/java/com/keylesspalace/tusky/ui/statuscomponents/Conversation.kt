@@ -181,6 +181,7 @@ fun Conversation(
                     Timestamp(
                         date = status.createdAt,
                         isEdited = status.editedAt != null,
+                        textColor = tuskyColors.secondaryTextColor,
                         modifier = Modifier.padding(start = 4.dp)
                     )
                 }

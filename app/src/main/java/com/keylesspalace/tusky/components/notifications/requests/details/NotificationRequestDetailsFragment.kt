@@ -76,8 +76,6 @@ class NotificationRequestDetailsFragment :
 
     private var adapter: NotificationsPagingAdapter? = null
 
-    private var buttonToAnimate: SparkButton? = null
-
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
 
@@ -134,7 +132,6 @@ class NotificationRequestDetailsFragment :
         )
 
         return NotificationsPagingAdapter(
-            accountId = activeAccount.accountId,
             statusDisplayOptions = statusDisplayOptions,
             statusListener = this,
             loadMoreListener = this,
@@ -182,26 +179,21 @@ class NotificationRequestDetailsFragment :
         state: SparkButtonState?
     ) {
         val status = viewData.asStatusOrNull() ?: return
-        buttonToAnimate = button
 
         if (reblog && visibility == null) {
             confirmReblog(preferences) { visibility ->
                 viewModel.reblog(true, status, visibility)
-                buttonToAnimate?.playAnimation()
-                buttonToAnimate?.isChecked = true
                 state?.animate()
             }
         } else {
             viewModel.reblog(reblog, status, visibility ?: Status.Visibility.PUBLIC)
             if (reblog) {
-                buttonToAnimate?.playAnimation()
                 state?.animate()
             }
-            buttonToAnimate?.isChecked = reblog
         }
     }
 
-    override val onMoreTranslate: ((Boolean, NotificationViewData.Concrete) -> Unit)?
+    override val onMoreTranslate: ((Boolean, NotificationViewData.Concrete) -> Unit)
         get() = { translate: Boolean, viewData: NotificationViewData.Concrete ->
             if (translate) {
                 onTranslate(viewData)
@@ -217,18 +209,14 @@ class NotificationRequestDetailsFragment :
         state: SparkButtonState?
     ) {
         val status = viewData.asStatusOrNull() ?: return
-        buttonToAnimate = button
 
         if (favourite) {
             confirmFavourite(preferences) {
                 viewModel.favorite(true, status)
-                buttonToAnimate?.playAnimation()
-                buttonToAnimate?.isChecked = true
                 state?.animate()
             }
         } else {
             viewModel.favorite(false, status)
-            buttonToAnimate?.isChecked = false
         }
     }
 
@@ -333,7 +321,6 @@ class NotificationRequestDetailsFragment :
 
     override fun onDestroyView() {
         adapter = null
-        buttonToAnimate = null
         super.onDestroyView()
     }
 

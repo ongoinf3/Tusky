@@ -115,7 +115,6 @@ class SearchStatusesFragment :
                     com.keylesspalace.tusky.ui.statuscomponents.Status(
                         viewData,
                         this@SearchStatusesFragment,
-                        showStatusInfo = false,
                         translationEnabled = false,
                         accounts = accounts
                     )
