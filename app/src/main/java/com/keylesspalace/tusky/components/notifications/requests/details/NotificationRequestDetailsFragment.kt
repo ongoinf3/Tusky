@@ -28,7 +28,6 @@ import androidx.recyclerview.widget.DividerItemDecoration
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.SimpleItemAnimator
 import at.connyduck.calladapter.networkresult.onFailure
-import at.connyduck.sparkbutton.SparkButton
 import at.connyduck.sparkbutton.compose.SparkButtonState
 import com.google.android.material.snackbar.BaseTransientBottomBar.LENGTH_LONG
 import com.google.android.material.snackbar.Snackbar
@@ -175,7 +174,6 @@ class NotificationRequestDetailsFragment :
         viewData: NotificationViewData.Concrete,
         reblog: Boolean,
         visibility: Status.Visibility?,
-        button: SparkButton?,
         state: SparkButtonState?
     ) {
         val status = viewData.asStatusOrNull() ?: return
@@ -205,7 +203,6 @@ class NotificationRequestDetailsFragment :
     override fun onFavourite(
         viewData: NotificationViewData.Concrete,
         favourite: Boolean,
-        button: SparkButton?,
         state: SparkButtonState?
     ) {
         val status = viewData.asStatusOrNull() ?: return

@@ -67,7 +67,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.swiperefreshlayout.widget.SwipeRefreshLayout.OnRefreshListener
 import at.connyduck.calladapter.networkresult.onFailure
-import at.connyduck.sparkbutton.SparkButton
 import at.connyduck.sparkbutton.compose.SparkButtonState
 import com.google.android.material.snackbar.Snackbar
 import com.keylesspalace.tusky.R
@@ -430,7 +429,6 @@ class ViewThreadFragment :
         viewData: StatusViewData.Concrete,
         reblog: Boolean,
         visibility: Status.Visibility?,
-        button: SparkButton?,
         state: SparkButtonState?
     ) {
         if (reblog && visibility == null) {
@@ -481,7 +479,6 @@ class ViewThreadFragment :
     override fun onFavourite(
         viewData: StatusViewData.Concrete,
         favourite: Boolean,
-        button: SparkButton?,
         state: SparkButtonState?
     ) {
         if (favourite) {

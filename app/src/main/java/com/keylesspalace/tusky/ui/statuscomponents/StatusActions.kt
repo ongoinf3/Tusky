@@ -59,7 +59,7 @@ fun <C : ConcreteViewData> statusActions(
                 stringResource(R.string.action_reblog)
             },
             action = {
-                listener.onReblog(viewData, !status.reblogged, null, null, null)
+                listener.onReblog(viewData, !status.reblogged, null, null)
             }
         )
     }
@@ -71,7 +71,7 @@ fun <C : ConcreteViewData> statusActions(
             stringResource(R.string.action_favourite)
         },
         action = {
-            listener.onFavourite(viewData, !status.favourited, null, null)
+            listener.onFavourite(viewData, !status.favourited, null)
         }
     )
 

@@ -47,7 +47,6 @@ okhttp = "5.2.0"
 okio = "3.16.0"
 retrofit = "3.0.0"
 robolectric = "4.14.1"
-sparkbutton = "4.2.0"
 sparkbutton-compose = "1.0.0-beta1"
 touchimageview = "3.7.1"
 turbine = "1.2.1"
@@ -141,7 +140,6 @@ okio = { module = "com.squareup.okio:okio", version.ref = "okio" }
 retrofit-converter-moshi = { module = "com.squareup.retrofit2:converter-moshi", version.ref = "retrofit" }
 retrofit-core = { module = "com.squareup.retrofit2:retrofit", version.ref = "retrofit" }
 robolectric = { module = "org.robolectric:robolectric", version.ref = "robolectric" }
-sparkbutton = { module = "at.connyduck.sparkbutton:sparkbutton", version.ref = "sparkbutton" }
 sparkbutton-compose = { module = "at.connyduck.sparkbutton:sparkbutton-compose", version.ref = "sparkbutton-compose" }
 touchimageview = { module = "com.github.MikeOrtiz:TouchImageView", version.ref = "touchimageview" }
 turbine = { module = "app.cash.turbine:turbine", version.ref = "turbine" }

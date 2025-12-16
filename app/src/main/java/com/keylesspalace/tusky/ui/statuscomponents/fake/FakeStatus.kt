@@ -16,7 +16,6 @@
 package com.keylesspalace.tusky.ui.statuscomponents.fake
 
 import android.view.View
-import at.connyduck.sparkbutton.SparkButton
 import at.connyduck.sparkbutton.compose.SparkButtonState
 import com.keylesspalace.tusky.components.conversation.ConversationAccountEntity
 import com.keylesspalace.tusky.components.conversation.ConversationViewData
@@ -193,8 +192,8 @@ fun fakeConversation() = ConversationViewData(
 
 val noopListener = object : StatusActionListener<ConcreteViewData> {
     override fun onReply(viewData: ConcreteViewData) { }
-    override fun onReblog(viewData: ConcreteViewData, reblog: Boolean, visibility: Status.Visibility?, button: SparkButton?, state: SparkButtonState?) {}
-    override fun onFavourite(viewData: ConcreteViewData, favourite: Boolean, button: SparkButton?, state: SparkButtonState?) { }
+    override fun onReblog(viewData: ConcreteViewData, reblog: Boolean, visibility: Status.Visibility?, state: SparkButtonState?) {}
+    override fun onFavourite(viewData: ConcreteViewData, favourite: Boolean, state: SparkButtonState?) { }
     override fun onBookmark(viewData: ConcreteViewData, bookmark: Boolean) { }
     override fun onViewMedia(viewData: ConcreteViewData, attachmentIndex: Int, view: View?) { }
     override fun onViewThread(viewData: ConcreteViewData) { }

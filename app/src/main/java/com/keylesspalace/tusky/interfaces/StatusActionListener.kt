@@ -15,7 +15,6 @@
 package com.keylesspalace.tusky.interfaces
 
 import android.view.View
-import at.connyduck.sparkbutton.SparkButton
 import at.connyduck.sparkbutton.compose.SparkButtonState
 import com.keylesspalace.tusky.entity.Status
 import com.keylesspalace.tusky.viewdata.ConcreteViewData
@@ -27,22 +26,20 @@ interface StatusActionListener<in C : ConcreteViewData> : LinkListener {
      * Reblog the post represented by [viewData]
      * @param reblog true to reblog, false to undo a reblog
      * @param visibility The visibility to use for the reblog, if the user has already chosen it, null otherwise
-     * @param button Optional button to animate
      * @param state Optional SparkButtonState for delayed animation
      */
     fun onReblog(
         viewData: C,
         reblog: Boolean,
         visibility: Status.Visibility?,
-        button: SparkButton? = null,
         state: SparkButtonState?
     )
 
     /**
      * Favourite the post represented by [viewData]
-     * @param button Optional button to animate
+     * @param state Optional SparkButtonState to trigger delayed animation
      */
-    fun onFavourite(viewData: C, favourite: Boolean, button: SparkButton? = null, state: SparkButtonState?)
+    fun onFavourite(viewData: C, favourite: Boolean, state: SparkButtonState?)
     fun onBookmark(viewData: C, bookmark: Boolean)
     fun onViewMedia(viewData: C, attachmentIndex: Int, view: View?)
     fun onViewThread(viewData: C)

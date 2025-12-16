@@ -35,7 +35,6 @@ import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
 import at.connyduck.calladapter.networkresult.fold
 import at.connyduck.calladapter.networkresult.onFailure
-import at.connyduck.sparkbutton.SparkButton
 import at.connyduck.sparkbutton.compose.SparkButtonState
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.snackbar.Snackbar
@@ -78,7 +77,7 @@ import kotlinx.coroutines.launch
  * up what needs to be where. */
 abstract class SFragment<C : ConcreteViewData>(@LayoutRes contentLayoutId: Int) : Fragment(contentLayoutId) {
     protected abstract fun removeItem(viewData: C)
-    protected abstract fun onReblog(viewData: C, reblog: Boolean, visibility: Status.Visibility?, button: SparkButton?, state: SparkButtonState?)
+    protected abstract fun onReblog(viewData: C, reblog: Boolean, visibility: Status.Visibility?, state: SparkButtonState?)
     protected abstract fun changeFilter(filtered: Boolean, viewData: C)
 
     /** `null` if translation is not supported on this screen */
@@ -311,12 +310,12 @@ abstract class SFragment<C : ConcreteViewData>(@LayoutRes contentLayoutId: Int) 
                 }
 
                 R.id.status_unreblog_private -> {
-                    onReblog(viewData, false, Status.Visibility.PRIVATE, null, null)
+                    onReblog(viewData, false, Status.Visibility.PRIVATE, null)
                     return@setOnMenuItemClickListener true
                 }
 
                 R.id.status_reblog_private -> {
-                    onReblog(viewData, true, Status.Visibility.PRIVATE, null, null)
+                    onReblog(viewData, true, Status.Visibility.PRIVATE, null)
                     return@setOnMenuItemClickListener true
                 }
 

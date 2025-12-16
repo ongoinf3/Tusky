@@ -252,7 +252,7 @@ fun <C : ConcreteViewData> StatusMoreMenu(
                         text = { Text(stringResource(R.string.unreblog_private)) },
                         onClick = {
                             onDismissRequest()
-                            listener.onReblog(viewData, false, Status.Visibility.PRIVATE, null, null)
+                            listener.onReblog(viewData, false, Status.Visibility.PRIVATE, null)
                         }
                     )
                 } else {
@@ -260,7 +260,7 @@ fun <C : ConcreteViewData> StatusMoreMenu(
                         text = { Text(stringResource(R.string.reblog_private)) },
                         onClick = {
                             onDismissRequest()
-                            listener.onReblog(viewData, true, Status.Visibility.PRIVATE, null, null)
+                            listener.onReblog(viewData, true, Status.Visibility.PRIVATE, null)
                         }
                     )
                 }

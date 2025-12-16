@@ -42,9 +42,7 @@ import androidx.recyclerview.widget.RecyclerView
 import androidx.recyclerview.widget.SimpleItemAnimator
 import androidx.swiperefreshlayout.widget.SwipeRefreshLayout
 import at.connyduck.calladapter.networkresult.onFailure
-import at.connyduck.sparkbutton.SparkButton
 import at.connyduck.sparkbutton.compose.SparkButtonState
-import at.connyduck.sparkbutton.helpers.Utils
 import com.google.android.material.appbar.AppBarLayout
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.snackbar.Snackbar
@@ -67,6 +65,7 @@ import com.keylesspalace.tusky.interfaces.StatusActionListener
 import com.keylesspalace.tusky.settings.PrefKeys
 import com.keylesspalace.tusky.util.CardViewMode
 import com.keylesspalace.tusky.util.StatusDisplayOptions
+import com.keylesspalace.tusky.util.dpToPx
 import com.keylesspalace.tusky.util.ensureBottomPadding
 import com.keylesspalace.tusky.util.hide
 import com.keylesspalace.tusky.util.openLink
@@ -219,7 +218,7 @@ class NotificationsFragment :
                         if (getView() != null) {
                             binding.recyclerView.scrollBy(
                                 0,
-                                Utils.dpToPx(binding.recyclerView.context, -30)
+                                dpToPx(binding.recyclerView.context, -30)
                             )
                         }
                     }
@@ -319,7 +318,6 @@ class NotificationsFragment :
         viewData: NotificationViewData.Concrete,
         reblog: Boolean,
         visibility: Status.Visibility?,
-        button: SparkButton?,
         state: SparkButtonState?
     ) {
         val status = viewData.asStatusOrNull() ?: return
@@ -368,7 +366,6 @@ class NotificationsFragment :
     override fun onFavourite(
         viewData: NotificationViewData.Concrete,
         favourite: Boolean,
-        button: SparkButton?,
         state: SparkButtonState?
     ) {
         val status = viewData.asStatusOrNull() ?: return

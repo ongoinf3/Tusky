@@ -63,7 +63,6 @@ import androidx.paging.LoadState
 import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.collectAsLazyPagingItems
 import androidx.paging.compose.itemKey
-import at.connyduck.sparkbutton.SparkButton
 import at.connyduck.sparkbutton.compose.SparkButtonState
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.keylesspalace.tusky.R
@@ -290,14 +289,13 @@ class ConversationsFragment :
         }
     }
 
-    override fun onReblog(viewData: ConversationViewData, reblog: Boolean, visibility: Status.Visibility?, button: SparkButton?, state: SparkButtonState?) {
+    override fun onReblog(viewData: ConversationViewData, reblog: Boolean, visibility: Status.Visibility?, state: SparkButtonState?) {
         // its impossible to reblog private messages
     }
 
     override fun onFavourite(
         viewData: ConversationViewData,
         favourite: Boolean,
-        button: SparkButton?,
         state: SparkButtonState?
     ) {
         if (favourite) {

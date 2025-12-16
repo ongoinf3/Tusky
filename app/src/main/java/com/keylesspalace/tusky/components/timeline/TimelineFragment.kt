@@ -69,7 +69,6 @@ import androidx.paging.compose.collectAsLazyPagingItems
 import androidx.paging.compose.itemContentType
 import androidx.paging.compose.itemKey
 import at.connyduck.calladapter.networkresult.onFailure
-import at.connyduck.sparkbutton.SparkButton
 import at.connyduck.sparkbutton.compose.SparkButtonState
 import com.google.android.material.snackbar.Snackbar
 import com.keylesspalace.tusky.R
@@ -541,7 +540,6 @@ class TimelineFragment :
         viewData: StatusViewData.Concrete,
         reblog: Boolean,
         visibility: Status.Visibility?,
-        button: SparkButton?,
         state: SparkButtonState?
     ) {
         if (reblog && visibility == null) {
@@ -600,7 +598,6 @@ class TimelineFragment :
     override fun onFavourite(
         viewData: StatusViewData.Concrete,
         favourite: Boolean,
-        button: SparkButton?,
         state: SparkButtonState?
     ) {
         if (favourite) {

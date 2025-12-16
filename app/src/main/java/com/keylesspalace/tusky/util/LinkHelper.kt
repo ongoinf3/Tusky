@@ -41,7 +41,6 @@ import androidx.browser.customtabs.CustomTabColorSchemeParams
 import androidx.browser.customtabs.CustomTabsIntent
 import androidx.core.net.toUri
 import androidx.preference.PreferenceManager
-import at.connyduck.sparkbutton.helpers.Utils
 import com.google.android.material.R as materialR
 import com.google.android.material.color.MaterialColors
 import com.keylesspalace.tusky.R
@@ -264,8 +263,8 @@ private fun SpannableStringBuilder.styleQuoteSpans(view: TextView) {
         val newQuoteSpan = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
             QuoteSpan(
                 quoteColor,
-                Utils.dpToPx(view.context, 3),
-                Utils.dpToPx(view.context, 8)
+                dpToPx(view.context, 3),
+                dpToPx(view.context, 8)
             )
         } else {
             QuoteSpan(quoteColor)

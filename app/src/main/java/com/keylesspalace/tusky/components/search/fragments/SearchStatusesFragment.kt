@@ -25,7 +25,6 @@ import androidx.lifecycle.lifecycleScope
 import androidx.paging.PagingData
 import androidx.paging.compose.LazyPagingItems
 import at.connyduck.calladapter.networkresult.onFailure
-import at.connyduck.sparkbutton.SparkButton
 import at.connyduck.sparkbutton.compose.SparkButtonState
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.snackbar.Snackbar
@@ -109,7 +108,6 @@ class SearchStatusesFragment :
     override fun onFavourite(
         viewData: StatusViewData.Concrete,
         favourite: Boolean,
-        button: SparkButton?,
         state: SparkButtonState?
     ) {
         if (favourite) {
@@ -186,7 +184,6 @@ class SearchStatusesFragment :
         viewData: StatusViewData.Concrete,
         reblog: Boolean,
         visibility: Status.Visibility?,
-        button: SparkButton?,
         state: SparkButtonState?
     ) {
         if (reblog && visibility == null) {
