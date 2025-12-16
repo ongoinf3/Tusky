@@ -34,6 +34,8 @@ import androidx.compose.ui.unit.dp
 import androidx.paging.PagingData
 import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.itemKey
+import com.keylesspalace.tusky.components.instanceinfo.InstanceInfo
+import com.keylesspalace.tusky.db.entity.AccountEntity
 import com.keylesspalace.tusky.entity.TimelineAccount
 import com.keylesspalace.tusky.ui.preferences.LocalPreferences
 import com.keylesspalace.tusky.ui.statuscomponents.Avatar
@@ -53,7 +55,11 @@ class SearchAccountsFragment : SearchFragment<TimelineAccount>() {
     override val data: Flow<PagingData<TimelineAccount>>
         get() = viewModel.accountsFlow
 
-    override fun LazyListScope.searchResult(result: LazyPagingItems<TimelineAccount>) {
+    override fun LazyListScope.searchResult(
+        result: LazyPagingItems<TimelineAccount>,
+        instanceInfo: InstanceInfo,
+        accounts: List<AccountEntity>
+    ) {
         items(
             count = result.itemCount,
             key = result.itemKey { account -> account.id },

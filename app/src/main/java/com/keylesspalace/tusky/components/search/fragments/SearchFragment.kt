@@ -51,7 +51,11 @@ import com.keylesspalace.tusky.BottomSheetActivity
 import com.keylesspalace.tusky.R
 import com.keylesspalace.tusky.StatusListActivity
 import com.keylesspalace.tusky.components.account.AccountActivity
+import com.keylesspalace.tusky.components.instanceinfo.InstanceInfo
+import com.keylesspalace.tusky.components.instanceinfo.InstanceInfoRepository
 import com.keylesspalace.tusky.components.search.SearchViewModel
+import com.keylesspalace.tusky.db.AccountManager
+import com.keylesspalace.tusky.db.entity.AccountEntity
 import com.keylesspalace.tusky.interfaces.LinkListener
 import com.keylesspalace.tusky.network.MastodonApi
 import com.keylesspalace.tusky.ui.MessageViewMode
@@ -69,11 +73,21 @@ abstract class SearchFragment<T : Any> :
     @Inject
     lateinit var mastodonApi: MastodonApi
 
+    @Inject
+    lateinit var instanceInfoRepository: InstanceInfoRepository
+
+    @Inject
+    lateinit var accountManager: AccountManager
+
     protected val viewModel: SearchViewModel by activityViewModels()
 
     abstract val data: Flow<PagingData<T>>
 
-    abstract fun LazyListScope.searchResult(result: LazyPagingItems<T>)
+    abstract fun LazyListScope.searchResult(
+        result: LazyPagingItems<T>,
+        instanceInfo: InstanceInfo,
+        accounts: List<AccountEntity>
+    )
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
         val view = ComposeView(inflater.context)
@@ -113,6 +127,9 @@ abstract class SearchFragment<T : Any> :
                     }
                 }
             } else {
+                val instanceInfo by instanceInfoRepository.instanceInfoFlow().collectAsStateWithLifecycle(instanceInfoRepository.defaultInstanceInfo)
+                val accounts by accountManager.accountsFlow.collectAsStateWithLifecycle()
+
                 var refreshing by remember { mutableStateOf(false) }
 
                 if (refreshing &&
@@ -147,7 +164,11 @@ abstract class SearchFragment<T : Any> :
                             .nestedScroll(rememberNestedScrollInteropConnection()),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
-                        searchResult(results)
+                        searchResult(
+                            result = results,
+                            instanceInfo = instanceInfo,
+                            accounts = accounts
+                        )
 
                         item(key = "bottomSpacer") {
                             Column(

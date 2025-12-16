@@ -225,10 +225,6 @@ class NotificationRequestDetailsFragment :
         viewModel.bookmark(bookmark, status)
     }
 
-    override fun onMore(viewData: NotificationViewData.Concrete, view: View) {
-        super.more(viewData, view)
-    }
-
     override fun onViewMedia(viewData: NotificationViewData.Concrete, attachmentIndex: Int, view: View?) {
         val status = viewData.asStatusOrNull() ?: return
         super.viewMedia(attachmentIndex, AttachmentViewData.list(status), view)

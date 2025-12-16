@@ -61,6 +61,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.paging.LoadState
 import androidx.paging.compose.LazyPagingItems
@@ -297,6 +298,10 @@ class TimelineFragment :
                             .align(Alignment.Center)
                             .background(colorScheme.background)
                     )
+
+                    val instanceInfo by instanceInfoRepository.instanceInfoFlow().collectAsStateWithLifecycle(instanceInfoRepository.defaultInstanceInfo)
+                    val accounts by accountManager.accountsFlow.collectAsStateWithLifecycle()
+
                     var itemCount: Int by remember { mutableIntStateOf(statuses.itemCount) }
                     var firstItemId: String? by remember { mutableStateOf(statuses.getOptId(0)) }
                     var lastItemId: String? by remember { mutableStateOf(statuses.getOptId(statuses.itemCount - 1)) }
@@ -345,8 +350,8 @@ class TimelineFragment :
                                                     listener = this@TimelineFragment
                                                 )
                                             },
-                                            translationEnabled = false,
-                                            accounts = emptyList(),
+                                            translationEnabled = instanceInfo.translationEnabled,
+                                            accounts = accounts,
                                             modifier = Modifier.widthIn(max = 640.dp)
                                         )
                                     }
@@ -625,10 +630,6 @@ class TimelineFragment :
     override fun changeFilter(filtered: Boolean, viewData: StatusViewData.Concrete) {
         val status = viewData.asStatusOrNull() ?: return
         viewModel.changeFilter(filtered, status)
-    }
-
-    override fun onMore(viewData: StatusViewData.Concrete, view: View) {
-        super.more(viewData, view)
     }
 
     override fun onOpenReblog(viewData: StatusViewData.Concrete) {

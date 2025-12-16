@@ -316,10 +316,6 @@ class ConversationsFragment :
 
     override val onMoreTranslate: ((translate: Boolean, viewData: ConversationViewData) -> Unit)? = null
 
-    override fun onMore(viewData: ConversationViewData, view: View) {
-        // deprecated
-    }
-
     override fun onViewMedia(viewData: ConversationViewData, attachmentIndex: Int, view: View?) {
         viewMedia(
             attachmentIndex,
@@ -384,6 +380,10 @@ class ConversationsFragment :
         lifecycleScope.launch {
             jumpUp.emit(Unit)
         }
+    }
+
+    override fun onTranslate(viewData: ConversationViewData) {
+        // not needed
     }
 
     override fun onUntranslate(viewData: ConversationViewData) {

@@ -34,6 +34,8 @@ import androidx.paging.PagingData
 import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.itemKey
 import com.keylesspalace.tusky.R
+import com.keylesspalace.tusky.components.instanceinfo.InstanceInfo
+import com.keylesspalace.tusky.db.entity.AccountEntity
 import com.keylesspalace.tusky.entity.HashTag
 import com.keylesspalace.tusky.ui.tuskyColors
 import dagger.hilt.android.AndroidEntryPoint
@@ -45,7 +47,11 @@ class SearchHashtagsFragment : SearchFragment<HashTag>() {
     override val data: Flow<PagingData<HashTag>>
         get() = viewModel.hashtagsFlow
 
-    override fun LazyListScope.searchResult(result: LazyPagingItems<HashTag>) {
+    override fun LazyListScope.searchResult(
+        result: LazyPagingItems<HashTag>,
+        instanceInfo: InstanceInfo,
+        accounts: List<AccountEntity>
+    ) {
         items(
             count = result.itemCount,
             key = result.itemKey { tag -> tag.name },

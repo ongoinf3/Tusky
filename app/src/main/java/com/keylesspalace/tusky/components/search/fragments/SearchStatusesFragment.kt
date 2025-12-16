@@ -15,29 +15,15 @@
 
 package com.keylesspalace.tusky.components.search.fragments
 
-import android.Manifest
-import android.app.DownloadManager
-import android.content.Intent
 import android.content.SharedPreferences
-import android.os.Build
 import android.os.Bundle
-import android.os.Environment
-import android.util.Log
 import android.view.View
-import android.widget.Toast
-import androidx.activity.result.contract.ActivityResultContracts
-import androidx.appcompat.widget.PopupMenu
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.runtime.getValue
 import androidx.core.app.ActivityOptionsCompat
-import androidx.core.content.getSystemService
-import androidx.core.net.toUri
 import androidx.core.view.ViewCompat
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.paging.PagingData
 import androidx.paging.compose.LazyPagingItems
-import at.connyduck.calladapter.networkresult.fold
 import at.connyduck.calladapter.networkresult.onFailure
 import at.connyduck.sparkbutton.SparkButton
 import at.connyduck.sparkbutton.compose.SparkButtonState
@@ -47,16 +33,12 @@ import com.keylesspalace.tusky.R
 import com.keylesspalace.tusky.ViewMediaActivity
 import com.keylesspalace.tusky.components.compose.ComposeActivity
 import com.keylesspalace.tusky.components.compose.ComposeActivity.ComposeOptions
-import com.keylesspalace.tusky.components.report.ReportActivity
-import com.keylesspalace.tusky.db.AccountManager
+import com.keylesspalace.tusky.components.instanceinfo.InstanceInfo
 import com.keylesspalace.tusky.db.entity.AccountEntity
 import com.keylesspalace.tusky.entity.Attachment
 import com.keylesspalace.tusky.entity.Status
-import com.keylesspalace.tusky.entity.Status.Mention
-import com.keylesspalace.tusky.interfaces.AccountSelectionListener
 import com.keylesspalace.tusky.interfaces.StatusActionListener
 import com.keylesspalace.tusky.ui.statuscomponents.Status
-import com.keylesspalace.tusky.util.copyToClipboard
 import com.keylesspalace.tusky.util.openLink
 import com.keylesspalace.tusky.util.startActivityWithSlideInAnimation
 import com.keylesspalace.tusky.view.ConfirmationBottomSheet.Companion.confirmFavourite
@@ -65,7 +47,6 @@ import com.keylesspalace.tusky.view.showMuteAccountDialog
 import com.keylesspalace.tusky.viewdata.AttachmentViewData
 import com.keylesspalace.tusky.viewdata.StatusViewData
 import dagger.hilt.android.AndroidEntryPoint
-import java.util.Locale
 import javax.inject.Inject
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
@@ -76,9 +57,6 @@ class SearchStatusesFragment :
     StatusActionListener<StatusViewData.Concrete> {
 
     @Inject
-    lateinit var accountManager: AccountManager
-
-    @Inject
     lateinit var preferences: SharedPreferences
 
     override val data: Flow<PagingData<StatusViewData.Concrete>>
@@ -86,37 +64,26 @@ class SearchStatusesFragment :
 
     private var pendingMediaDownloads: List<String>? = null
 
-    private val downloadAllMediaPermissionLauncher =
-        registerForActivityResult(ActivityResultContracts.RequestPermission()) { isGranted ->
-            if (isGranted) {
-                pendingMediaDownloads?.let { downloadAllMedia(it) }
-            } else {
-                Toast.makeText(
-                    context,
-                    R.string.error_media_download_permission,
-                    Toast.LENGTH_SHORT
-                ).show()
-            }
-            pendingMediaDownloads = null
-        }
-
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         pendingMediaDownloads = savedInstanceState?.getStringArrayList(PENDING_MEDIA_DOWNLOADS_STATE_KEY)
     }
 
-    override fun LazyListScope.searchResult(result: LazyPagingItems<StatusViewData.Concrete>) {
+    override fun LazyListScope.searchResult(
+        result: LazyPagingItems<StatusViewData.Concrete>,
+        instanceInfo: InstanceInfo,
+        accounts: List<AccountEntity>
+    ) {
         items(
             count = result.itemCount,
             // We cannot use ids as keys because in rare cases search result pages can include posts already found in previous pages.
             // key = result.itemKey { viewData -> viewData.id },
             itemContent = { index ->
-                val accounts by accountManager.accountsFlow.collectAsStateWithLifecycle()
                 result[index]?.let { viewData ->
                     Status(
                         viewData,
                         this@SearchStatusesFragment,
-                        translationEnabled = false,
+                        translationEnabled = instanceInfo.translationEnabled,
                         accounts = accounts
                     )
                 }
@@ -157,10 +124,6 @@ class SearchStatusesFragment :
 
     override fun onBookmark(viewData: StatusViewData.Concrete, bookmark: Boolean) {
         viewModel.bookmark(viewData, bookmark)
-    }
-
-    override fun onMore(viewData: StatusViewData.Concrete, view: View) {
-        more(viewData, view)
     }
 
     override fun onViewMedia(viewData: StatusViewData.Concrete, attachmentIndex: Int, view: View?) {
@@ -219,10 +182,6 @@ class SearchStatusesFragment :
     override fun changeFilter(filtered: Boolean, viewData: StatusViewData.Concrete) {
     }
 
-    private fun removeItem(viewData: StatusViewData.Concrete, deleteMedia: Boolean) {
-        viewModel.removeItem(viewData, deleteMedia)
-    }
-
     override fun onReblog(
         viewData: StatusViewData.Concrete,
         reblog: Boolean,
@@ -240,6 +199,19 @@ class SearchStatusesFragment :
             if (reblog) {
                 state?.animate()
             }
+        }
+    }
+
+    override fun onTranslate(viewData: StatusViewData.Concrete) {
+        viewLifecycleOwner.lifecycleScope.launch {
+            viewModel.translate(viewData)
+                .onFailure {
+                    Snackbar.make(
+                        requireView(),
+                        getString(R.string.ui_error_translate, it.message),
+                        Snackbar.LENGTH_LONG
+                    ).show()
+                }
         }
     }
 
@@ -272,200 +244,6 @@ class SearchStatusesFragment :
         bottomSheetActivity?.startActivityWithSlideInAnimation(intent)
     }
 
-    private fun more(viewData: StatusViewData.Concrete, view: View) {
-        val status = viewData.status
-        val id = status.actionableId
-        val accountId = status.actionableStatus.account.id
-        val accountUsername = status.actionableStatus.account.username
-        val statusUrl = status.actionableStatus.url
-        val loggedInAccountId = viewModel.activeAccount?.accountId
-
-        val popup = PopupMenu(view.context, view)
-        val statusIsByCurrentUser = loggedInAccountId?.equals(accountId) == true
-        // Give a different menu depending on whether this is the user's own toot or not.
-        if (statusIsByCurrentUser) {
-            popup.inflate(R.menu.status_more_for_user)
-            val menu = popup.menu
-            menu.findItem(R.id.status_open_as).isVisible = !statusUrl.isNullOrBlank()
-            when (status.visibility) {
-                Status.Visibility.PUBLIC, Status.Visibility.UNLISTED -> {
-                    val textId =
-                        getString(
-                            if (status.pinned) R.string.unpin_action else R.string.pin_action
-                        )
-                    menu.add(0, R.id.pin, 1, textId)
-                }
-
-                Status.Visibility.PRIVATE -> {
-                    var reblogged = status.reblogged
-                    if (status.reblog != null) reblogged = status.reblog.reblogged
-                    menu.findItem(R.id.status_reblog_private).isVisible = !reblogged
-                    menu.findItem(R.id.status_unreblog_private).isVisible = reblogged
-                }
-
-                Status.Visibility.UNKNOWN, Status.Visibility.DIRECT -> {
-                } // Ignore
-            }
-        } else {
-            popup.inflate(R.menu.status_more)
-            val menu = popup.menu
-            menu.findItem(R.id.status_download_media).isVisible = status.attachments.isNotEmpty()
-        }
-
-        val openAsItem = popup.menu.findItem(R.id.status_open_as)
-        val openAsText = bottomSheetActivity?.openAsText
-        if (openAsText == null) {
-            openAsItem.isVisible = false
-        } else {
-            openAsItem.title = openAsText
-        }
-
-        val mutable =
-            statusIsByCurrentUser || accountIsInMentions(viewModel.activeAccount, status.mentions)
-        val muteConversationItem = popup.menu.findItem(R.id.status_mute_conversation).apply {
-            isVisible = mutable
-        }
-        if (mutable) {
-            muteConversationItem.setTitle(
-                if (status.muted) {
-                    R.string.action_unmute_conversation
-                } else {
-                    R.string.action_mute_conversation
-                }
-            )
-        }
-
-        // translation not there for your own posts
-        popup.menu.findItem(R.id.status_translate)?.let { translateItem ->
-            translateItem.isVisible =
-                !status.language.equals(Locale.getDefault().language, ignoreCase = true) &&
-                viewModel.supportsTranslation()
-            translateItem.setTitle(if (viewData.translation != null) R.string.action_show_original else R.string.action_translate)
-        }
-
-        popup.setOnMenuItemClickListener { item ->
-            when (item.itemId) {
-                R.id.post_share_content -> {
-                    val statusToShare: Status = status.actionableStatus
-
-                    val sendIntent = Intent()
-                    sendIntent.action = Intent.ACTION_SEND
-
-                    val stringToShare = statusToShare.account.username +
-                        " - " +
-                        statusToShare.content
-                    sendIntent.putExtra(Intent.EXTRA_TEXT, stringToShare)
-                    sendIntent.type = "text/plain"
-                    startActivity(
-                        Intent.createChooser(
-                            sendIntent,
-                            resources.getText(R.string.send_post_content_to)
-                        )
-                    )
-                    return@setOnMenuItemClickListener true
-                }
-
-                R.id.post_share_link -> {
-                    val sendIntent = Intent()
-                    sendIntent.action = Intent.ACTION_SEND
-                    sendIntent.putExtra(Intent.EXTRA_TEXT, statusUrl)
-                    sendIntent.type = "text/plain"
-                    startActivity(
-                        Intent.createChooser(
-                            sendIntent,
-                            resources.getText(R.string.send_post_link_to)
-                        )
-                    )
-                    return@setOnMenuItemClickListener true
-                }
-
-                R.id.status_copy_link -> {
-                    statusUrl?.let { requireActivity().copyToClipboard(it, getString(R.string.url_copied)) }
-                    return@setOnMenuItemClickListener true
-                }
-
-                R.id.status_open_as -> {
-                    showOpenAsDialog(statusUrl!!, item.title)
-                    return@setOnMenuItemClickListener true
-                }
-
-                R.id.status_download_media -> {
-                    requestDownloadAllMedia(status)
-                    return@setOnMenuItemClickListener true
-                }
-
-                R.id.status_mute_conversation -> {
-                    viewModel.muteConversation(viewData, !status.muted)
-                    return@setOnMenuItemClickListener true
-                }
-
-                R.id.status_mute -> {
-                    onMute(accountId, accountUsername)
-                    return@setOnMenuItemClickListener true
-                }
-
-                R.id.status_block -> {
-                    onBlock(accountId, accountUsername)
-                    return@setOnMenuItemClickListener true
-                }
-
-                R.id.status_report -> {
-                    openReportPage(accountId, accountUsername, id)
-                    return@setOnMenuItemClickListener true
-                }
-
-                R.id.status_unreblog_private -> {
-                    onReblog(viewData, false, Status.Visibility.PRIVATE, null, null)
-                    return@setOnMenuItemClickListener true
-                }
-
-                R.id.status_reblog_private -> {
-                    onReblog(viewData, true, Status.Visibility.PRIVATE, null, null)
-                    return@setOnMenuItemClickListener true
-                }
-
-                R.id.status_delete -> {
-                    showConfirmDeleteDialog(viewData)
-                    return@setOnMenuItemClickListener true
-                }
-
-                R.id.status_delete_and_redraft -> {
-                    showConfirmEditDialog(viewData)
-                    return@setOnMenuItemClickListener true
-                }
-
-                R.id.status_edit -> {
-                    editStatus(id, status)
-                    return@setOnMenuItemClickListener true
-                }
-
-                R.id.pin -> {
-                    viewModel.pinAccount(status, !status.pinned)
-                    return@setOnMenuItemClickListener true
-                }
-
-                R.id.status_translate -> {
-                    if (viewData.translation != null) {
-                        viewModel.untranslate(viewData)
-                    } else {
-                        viewLifecycleOwner.lifecycleScope.launch {
-                            viewModel.translate(viewData)
-                                .onFailure {
-                                    Snackbar.make(
-                                        requireView(),
-                                        getString(R.string.ui_error_translate, it.message),
-                                        Snackbar.LENGTH_LONG
-                                    ).show()
-                                }
-                        }
-                    }
-                }
-            }
-            false
-        }
-        popup.show()
-    }
-
     override fun onBlock(accountId: String, accountUsername: String) {
         MaterialAlertDialogBuilder(requireContext())
             .setMessage(getString(R.string.dialog_block_warning, accountUsername))
@@ -493,148 +271,6 @@ class SearchStatusesFragment :
 
     override fun onRedraft(viewData: StatusViewData.Concrete) {
         // TODO
-    }
-
-    private fun accountIsInMentions(account: AccountEntity?, mentions: List<Mention>): Boolean {
-        return mentions.firstOrNull {
-            account?.username == it.username && account.domain == it.url.toUri().host
-        } != null
-    }
-
-    private fun showOpenAsDialog(statusUrl: String, dialogTitle: CharSequence?) {
-        bottomSheetActivity?.showAccountChooserDialog(
-            dialogTitle,
-            false,
-            object : AccountSelectionListener {
-                override fun onAccountSelected(account: AccountEntity) {
-                    bottomSheetActivity?.openAsAccount(statusUrl, account)
-                }
-            }
-        )
-    }
-
-    private fun downloadAllMedia(mediaUrls: List<String>) {
-        Toast.makeText(context, R.string.downloading_media, Toast.LENGTH_SHORT).show()
-        val downloadManager: DownloadManager = requireContext().getSystemService()!!
-
-        for (url in mediaUrls) {
-            val uri = url.toUri()
-            val request = DownloadManager.Request(uri)
-            request.setDestinationInExternalPublicDir(
-                Environment.DIRECTORY_DOWNLOADS,
-                uri.lastPathSegment
-            )
-            downloadManager.enqueue(request)
-        }
-    }
-
-    private fun requestDownloadAllMedia(status: Status) {
-        if (status.attachments.isEmpty()) {
-            return
-        }
-        val mediaUrls = status.attachments.map { it.url }
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
-            pendingMediaDownloads = mediaUrls
-            downloadAllMediaPermissionLauncher.launch(Manifest.permission.WRITE_EXTERNAL_STORAGE)
-        } else {
-            downloadAllMedia(mediaUrls)
-        }
-    }
-
-    private fun openReportPage(accountId: String, accountUsername: String, statusId: String) {
-        startActivity(
-            ReportActivity.getIntent(requireContext(), accountId, accountUsername, statusId)
-        )
-    }
-
-    private fun showConfirmDeleteDialog(viewData: StatusViewData.Concrete) {
-        context?.let {
-            MaterialAlertDialogBuilder(it)
-                .setMessage(R.string.dialog_delete_post_warning)
-                .setPositiveButton(android.R.string.ok) { _, _ ->
-                    viewModel.deleteStatusAsync(viewData.id, true)
-                    removeItem(viewData, true)
-                }
-                .setNegativeButton(android.R.string.cancel, null)
-                .show()
-        }
-    }
-
-    private fun showConfirmEditDialog(viewData: StatusViewData.Concrete) {
-        context?.let { context ->
-            MaterialAlertDialogBuilder(context)
-                .setMessage(R.string.dialog_redraft_post_warning)
-                .setPositiveButton(android.R.string.ok) { _, _ ->
-                    viewLifecycleOwner.lifecycleScope.launch {
-                        viewModel.deleteStatusAsync(viewData.id, false).await().fold(
-                            { deletedStatus ->
-                                removeItem(viewData, false)
-
-                                val redraftStatus = if (deletedStatus.isEmpty) {
-                                    viewData.status.toDeletedStatus()
-                                } else {
-                                    deletedStatus
-                                }
-
-                                val intent = ComposeActivity.startIntent(
-                                    context,
-                                    ComposeOptions(
-                                        content = redraftStatus.text.orEmpty(),
-                                        inReplyToId = redraftStatus.inReplyToId,
-                                        visibility = redraftStatus.visibility,
-                                        contentWarning = redraftStatus.spoilerText,
-                                        mediaAttachments = redraftStatus.attachments,
-                                        sensitive = redraftStatus.sensitive,
-                                        poll = redraftStatus.poll?.toNewPoll(viewData.status.createdAt),
-                                        language = redraftStatus.language,
-                                        kind = ComposeActivity.ComposeKind.NEW
-                                    )
-                                )
-                                startActivity(intent)
-                            },
-                            { error ->
-                                Log.w("SearchStatusesFragment", "error deleting status", error)
-                                Toast.makeText(
-                                    context,
-                                    R.string.error_generic,
-                                    Toast.LENGTH_SHORT
-                                ).show()
-                            }
-                        )
-                    }
-                }
-                .setNegativeButton(android.R.string.cancel, null)
-                .show()
-        }
-    }
-
-    private fun editStatus(id: String, status: Status) {
-        viewLifecycleOwner.lifecycleScope.launch {
-            mastodonApi.statusSource(id).fold(
-                { source ->
-                    val composeOptions = ComposeOptions(
-                        content = source.text,
-                        inReplyToId = status.inReplyToId,
-                        visibility = status.visibility,
-                        contentWarning = source.spoilerText,
-                        mediaAttachments = status.attachments,
-                        sensitive = status.sensitive,
-                        language = status.language,
-                        statusId = source.id,
-                        poll = status.poll?.toNewPoll(status.createdAt),
-                        kind = ComposeActivity.ComposeKind.EDIT_POSTED
-                    )
-                    startActivity(ComposeActivity.startIntent(requireContext(), composeOptions))
-                },
-                {
-                    Snackbar.make(
-                        requireView(),
-                        getString(R.string.error_status_source_load),
-                        Snackbar.LENGTH_SHORT
-                    ).show()
-                }
-            )
-        }
     }
 
     companion object {

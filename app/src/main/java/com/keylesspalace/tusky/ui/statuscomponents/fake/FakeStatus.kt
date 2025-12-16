@@ -196,7 +196,6 @@ val noopListener = object : StatusActionListener<ConcreteViewData> {
     override fun onReblog(viewData: ConcreteViewData, reblog: Boolean, visibility: Status.Visibility?, button: SparkButton?, state: SparkButtonState?) {}
     override fun onFavourite(viewData: ConcreteViewData, favourite: Boolean, button: SparkButton?, state: SparkButtonState?) { }
     override fun onBookmark(viewData: ConcreteViewData, bookmark: Boolean) { }
-    override fun onMore(viewData: ConcreteViewData, view: View) { }
     override fun onViewMedia(viewData: ConcreteViewData, attachmentIndex: Int, view: View?) { }
     override fun onViewThread(viewData: ConcreteViewData) { }
     override fun onOpenReblog(viewData: ConcreteViewData) { }
@@ -206,6 +205,7 @@ val noopListener = object : StatusActionListener<ConcreteViewData> {
     override fun onVoteInPoll(viewData: ConcreteViewData, choices: List<Int>) { }
     override fun onShowPollResults(viewData: ConcreteViewData) { }
     override fun changeFilter(filtered: Boolean, viewData: ConcreteViewData) { }
+    override fun onTranslate(viewData: ConcreteViewData) { }
     override fun onUntranslate(viewData: ConcreteViewData) { }
     override fun onBlock(accountId: String, accountUsername: String) { }
     override fun onMute(accountId: String, accountUsername: String) { }

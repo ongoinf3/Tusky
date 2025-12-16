@@ -66,15 +66,12 @@ import com.keylesspalace.tusky.interfaces.ReselectableFragment
 import com.keylesspalace.tusky.interfaces.StatusActionListener
 import com.keylesspalace.tusky.settings.PrefKeys
 import com.keylesspalace.tusky.util.CardViewMode
-import com.keylesspalace.tusky.util.ListStatusAccessibilityDelegate
 import com.keylesspalace.tusky.util.StatusDisplayOptions
-import com.keylesspalace.tusky.util.StatusProvider
 import com.keylesspalace.tusky.util.ensureBottomPadding
 import com.keylesspalace.tusky.util.hide
 import com.keylesspalace.tusky.util.openLink
 import com.keylesspalace.tusky.util.show
 import com.keylesspalace.tusky.util.startActivityWithSlideInAnimation
-import com.keylesspalace.tusky.util.updateRelativeTimePeriodically
 import com.keylesspalace.tusky.util.viewBinding
 import com.keylesspalace.tusky.view.ConfirmationBottomSheet.Companion.confirmFavourite
 import com.keylesspalace.tusky.view.ConfirmationBottomSheet.Companion.confirmReblog
@@ -165,20 +162,6 @@ class NotificationsFragment :
         )
         this.notificationsAdapter = adapter
         binding.recyclerView.layoutManager = LinearLayoutManager(context)
-        binding.recyclerView.setAccessibilityDelegateCompat(
-            ListStatusAccessibilityDelegate(
-                binding.recyclerView,
-                this,
-                StatusProvider { pos: Int ->
-                    if (pos in 0 until adapter.itemCount) {
-                        val notification = adapter.peek(pos)?.takeIf { it.asStatusOrNull() != null }
-                        return@StatusProvider notification as? NotificationViewData.Concrete?
-                    } else {
-                        null
-                    }
-                }
-            )
-        )
 
         val notificationsPolicyAdapter = NotificationPolicySummaryAdapter {
             (activity as BaseActivity).startActivityWithSlideInAnimation(NotificationRequestsActivity.newIntent(requireContext()))
@@ -269,8 +252,6 @@ class NotificationsFragment :
                 }
             }
         }
-
-        updateRelativeTimePeriodically(preferences, adapter)
 
         viewLifecycleOwner.lifecycleScope.launch {
             viewModel.notificationPolicy.collect {
@@ -420,10 +401,6 @@ class NotificationsFragment :
     override fun changeFilter(filtered: Boolean, viewData: NotificationViewData.Concrete) {
         val status = viewData.asStatusOrNull() ?: return
         viewModel.changeFilter(filtered, status)
-    }
-
-    override fun onMore(viewData: NotificationViewData.Concrete, view: View) {
-        super.more(viewData, view)
     }
 
     override fun onViewMedia(viewData: NotificationViewData.Concrete, attachmentIndex: Int, view: View?) {

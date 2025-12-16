@@ -227,6 +227,7 @@ class ViewThreadFragment :
                     .background(colorScheme.background)
             )
 
+            val instanceInfo by instanceInfoRepository.instanceInfoFlow().collectAsStateWithLifecycle(instanceInfoRepository.defaultInstanceInfo)
             val accounts by accountManager.accountsFlow.collectAsStateWithLifecycle()
 
             val lineColor = tuskyColors.backgroundAccent
@@ -249,7 +250,7 @@ class ViewThreadFragment :
                         DetailedStatus(
                             viewData,
                             listener = this@ViewThreadFragment,
-                            translationEnabled = instanceInfoRepository.cachedInstanceInfoOrFallback.translationEnabled == true,
+                            translationEnabled = instanceInfo.translationEnabled,
                             accounts = accounts,
                             modifier = Modifier
                                 .widthIn(max = 640.dp)
@@ -277,7 +278,7 @@ class ViewThreadFragment :
                         Status(
                             viewData,
                             listener = this@ViewThreadFragment,
-                            translationEnabled = instanceInfoRepository.cachedInstanceInfoOrFallback.translationEnabled == true,
+                            translationEnabled = instanceInfo.translationEnabled,
                             accounts = accounts,
                             modifier = Modifier
                                 .widthIn(max = 640.dp)
@@ -495,10 +496,6 @@ class ViewThreadFragment :
 
     override fun onBookmark(viewData: StatusViewData.Concrete, bookmark: Boolean) {
         viewModel.bookmark(bookmark, viewData)
-    }
-
-    override fun onMore(viewData: StatusViewData.Concrete, view: View) {
-        super.more(viewData, view)
     }
 
     override fun onViewMedia(viewData: StatusViewData.Concrete, attachmentIndex: Int, view: View?) {

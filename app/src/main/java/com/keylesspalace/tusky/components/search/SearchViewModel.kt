@@ -59,10 +59,6 @@ class SearchViewModel @Inject constructor(
     private val instanceInfoRepository: InstanceInfoRepository,
 ) : ViewModel() {
 
-    init {
-        instanceInfoRepository.precache()
-    }
-
     private val _currentQuery: MutableStateFlow<String> = MutableStateFlow("")
     val currentQuery = _currentQuery.asStateFlow()
 
@@ -259,9 +255,6 @@ class SearchViewModel @Inject constructor(
             timelineCases.muteConversation(statusViewData.id, mute)
         }
     }
-
-    fun supportsTranslation(): Boolean =
-        instanceInfoRepository.cachedInstanceInfoOrFallback.translationEnabled == true
 
     suspend fun translate(statusViewData: StatusViewData.Concrete): NetworkResult<Unit> {
         updateStatusViewData(statusViewData.copy(translation = TranslationViewData.Loading))

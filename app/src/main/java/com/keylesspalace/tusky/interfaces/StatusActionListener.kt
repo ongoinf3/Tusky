@@ -44,7 +44,6 @@ interface StatusActionListener<in C : ConcreteViewData> : LinkListener {
      */
     fun onFavourite(viewData: C, favourite: Boolean, button: SparkButton? = null, state: SparkButtonState?)
     fun onBookmark(viewData: C, bookmark: Boolean)
-    fun onMore(viewData: C, view: View)
     fun onViewMedia(viewData: C, attachmentIndex: Int, view: View?)
     fun onViewThread(viewData: C)
 
@@ -82,7 +81,7 @@ interface StatusActionListener<in C : ConcreteViewData> : LinkListener {
 
     fun changeFilter(filtered: Boolean, viewData: C)
 
-    fun onTranslate(viewData: C) {}
+    fun onTranslate(viewData: C)
 
     fun onUntranslate(viewData: C)
 
