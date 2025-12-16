@@ -18,6 +18,8 @@ package com.keylesspalace.tusky.components.search
 import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import androidx.paging.ExperimentalPagingApi
+import androidx.paging.InvalidatingPagingSourceFactory
 import androidx.paging.Pager
 import androidx.paging.PagingConfig
 import androidx.paging.cachedIn
@@ -26,7 +28,9 @@ import at.connyduck.calladapter.networkresult.fold
 import at.connyduck.calladapter.networkresult.map
 import at.connyduck.calladapter.networkresult.onFailure
 import com.keylesspalace.tusky.components.instanceinfo.InstanceInfoRepository
-import com.keylesspalace.tusky.components.search.adapter.SearchPagingSourceFactory
+import com.keylesspalace.tusky.components.search.paging.SearchPagingSource
+import com.keylesspalace.tusky.components.search.paging.SearchRemoteMediator
+import com.keylesspalace.tusky.components.search.paging.SearchStatusPagingSource
 import com.keylesspalace.tusky.db.AccountManager
 import com.keylesspalace.tusky.db.entity.AccountEntity
 import com.keylesspalace.tusky.entity.DeletedStatus
@@ -40,9 +44,11 @@ import com.keylesspalace.tusky.viewdata.TranslationViewData
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.Deferred
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.launch
 
 @HiltViewModel
@@ -71,62 +77,88 @@ class SearchViewModel @Inject constructor(
 
     private val loadedStatuses: MutableList<StatusViewData.Concrete> = mutableListOf()
 
-    private val statusesPagingSourceFactory =
-        SearchPagingSourceFactory(mastodonApi, SearchType.Status, loadedStatuses) {
-            it.statuses.map { status ->
-                status.toViewData(
-                    isShowingContent = status.shouldShowContent(alwaysShowSensitiveMedia, Filter.Kind.PUBLIC),
-                    isExpanded = alwaysOpenSpoiler,
-                    isCollapsed = true,
-                    filterKind = Filter.Kind.PUBLIC,
-                    filterActive = true
-                )
-            }.apply {
-                loadedStatuses.addAll(this)
+    val statusesPagingSourceFactory = InvalidatingPagingSourceFactory {
+        SearchStatusPagingSource(loadedStatuses, loadedStatuses.size)
+    }
+
+    /**
+     * Statuses can be changed through local interaction (e.g. favs/boost), so we need a PagingSource and a RemoteMediator.
+     * Accounts and Hashtags are only displayed, so a PagingSource is enough.
+     */
+
+    @OptIn(ExperimentalCoroutinesApi::class, ExperimentalPagingApi::class)
+    val statusesFlow = currentQuery.flatMapLatest { query ->
+        Pager(
+            config = PagingConfig(
+                pageSize = DEFAULT_LOAD_SIZE,
+                initialLoadSize = DEFAULT_LOAD_SIZE
+            ),
+            pagingSourceFactory = statusesPagingSourceFactory,
+            remoteMediator = SearchRemoteMediator(
+                api = mastodonApi,
+                searchRequest = query,
+                searchType = SearchType.Status,
+                onPageLoaded = { searchResult ->
+                    val statuses = searchResult.statuses.map { status ->
+                        status.toViewData(
+                            isShowingContent = status.shouldShowContent(alwaysShowSensitiveMedia, Filter.Kind.PUBLIC),
+                            isExpanded = alwaysOpenSpoiler,
+                            isCollapsed = true,
+                            filterKind = Filter.Kind.PUBLIC,
+                            filterActive = true
+                        )
+                    }
+                    loadedStatuses.addAll(statuses)
+                    statusesPagingSourceFactory.invalidate()
+                    statuses.isEmpty()
+                }
+            )
+        ).flow
+    }.cachedIn(viewModelScope)
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val accountsFlow = currentQuery.flatMapLatest { query ->
+        Pager(
+            config = PagingConfig(
+                pageSize = DEFAULT_LOAD_SIZE,
+                initialLoadSize = DEFAULT_LOAD_SIZE
+            ),
+            pagingSourceFactory = {
+                SearchPagingSource(
+                    mastodonApi,
+                    SearchType.Account,
+                    searchRequest = query
+                ) {
+                    it.accounts
+                }
             }
-        }
-    private val accountsPagingSourceFactory =
-        SearchPagingSourceFactory(mastodonApi, SearchType.Account) {
-            it.accounts
-        }
-    private val hashtagsPagingSourceFactory =
-        SearchPagingSourceFactory(mastodonApi, SearchType.Hashtag) {
-            it.hashtags
-        }
-
-    val statusesFlow = Pager(
-        config = PagingConfig(
-            pageSize = DEFAULT_LOAD_SIZE,
-            initialLoadSize = DEFAULT_LOAD_SIZE
-        ),
-        pagingSourceFactory = statusesPagingSourceFactory
-    ).flow
+        ).flow
+    }
         .cachedIn(viewModelScope)
 
-    val accountsFlow = Pager(
-        config = PagingConfig(
-            pageSize = DEFAULT_LOAD_SIZE,
-            initialLoadSize = DEFAULT_LOAD_SIZE
-        ),
-        pagingSourceFactory = accountsPagingSourceFactory
-    ).flow
-        .cachedIn(viewModelScope)
-
-    val hashtagsFlow = Pager(
-        config = PagingConfig(
-            pageSize = DEFAULT_LOAD_SIZE,
-            initialLoadSize = DEFAULT_LOAD_SIZE
-        ),
-        pagingSourceFactory = hashtagsPagingSourceFactory
-    ).flow
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val hashtagsFlow = currentQuery.flatMapLatest { query ->
+        Pager(
+            config = PagingConfig(
+                pageSize = DEFAULT_LOAD_SIZE,
+                initialLoadSize = DEFAULT_LOAD_SIZE
+            ),
+            pagingSourceFactory = {
+                SearchPagingSource(
+                    mastodonApi,
+                    SearchType.Hashtag,
+                    searchRequest = query
+                ) {
+                    it.hashtags
+                }
+            }
+        ).flow
+    }
         .cachedIn(viewModelScope)
 
     fun search(query: String) {
-        _currentQuery.value = query
         loadedStatuses.clear()
-        statusesPagingSourceFactory.newSearch(query)
-        accountsPagingSourceFactory.newSearch(query)
-        hashtagsPagingSourceFactory.newSearch(query)
+        _currentQuery.value = query
     }
 
     fun removeItem(statusViewData: StatusViewData.Concrete, deleteMedia: Boolean) {
@@ -269,6 +301,7 @@ class SearchViewModel @Inject constructor(
 
     companion object {
         private const val TAG = "SearchViewModel"
-        private const val DEFAULT_LOAD_SIZE = 20
+
+        internal const val DEFAULT_LOAD_SIZE = 20
     }
 }

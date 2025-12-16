@@ -72,7 +72,7 @@ class SearchAccountsFragment : SearchFragment<TimelineAccount>() {
                             Avatar(
                                 url = account.avatar,
                                 staticUrl = account.staticAvatar,
-                                isBot = false,
+                                isBot = account.bot,
                                 boostedAvatarUrl = null,
                                 staticBoostedAvatarUrl = null,
                                 onOpenProfile = null,

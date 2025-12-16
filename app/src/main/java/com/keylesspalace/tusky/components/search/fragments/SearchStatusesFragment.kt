@@ -37,7 +37,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.paging.PagingData
 import androidx.paging.compose.LazyPagingItems
-import androidx.paging.compose.itemKey
 import at.connyduck.calladapter.networkresult.fold
 import at.connyduck.calladapter.networkresult.onFailure
 import at.connyduck.sparkbutton.SparkButton
@@ -56,6 +55,7 @@ import com.keylesspalace.tusky.entity.Status
 import com.keylesspalace.tusky.entity.Status.Mention
 import com.keylesspalace.tusky.interfaces.AccountSelectionListener
 import com.keylesspalace.tusky.interfaces.StatusActionListener
+import com.keylesspalace.tusky.ui.statuscomponents.Status
 import com.keylesspalace.tusky.util.copyToClipboard
 import com.keylesspalace.tusky.util.openLink
 import com.keylesspalace.tusky.util.startActivityWithSlideInAnimation
@@ -108,11 +108,12 @@ class SearchStatusesFragment :
     override fun LazyListScope.searchResult(result: LazyPagingItems<StatusViewData.Concrete>) {
         items(
             count = result.itemCount,
-            key = result.itemKey { viewData -> viewData.id },
+            // We cannot use ids as keys because in rare cases search result pages can include posts already found in previous pages.
+            // key = result.itemKey { viewData -> viewData.id },
             itemContent = { index ->
                 val accounts by accountManager.accountsFlow.collectAsStateWithLifecycle()
                 result[index]?.let { viewData ->
-                    com.keylesspalace.tusky.ui.statuscomponents.Status(
+                    Status(
                         viewData,
                         this@SearchStatusesFragment,
                         translationEnabled = false,

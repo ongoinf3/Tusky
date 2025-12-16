@@ -13,20 +13,20 @@
  * You should have received a copy of the GNU General Public License along with Tusky; if not,
  * see <http://www.gnu.org/licenses>. */
 
-package com.keylesspalace.tusky.components.search.adapter
+package com.keylesspalace.tusky.components.search.paging
 
 import androidx.paging.PagingSource
 import androidx.paging.PagingState
-import at.connyduck.calladapter.networkresult.getOrThrow
+import at.connyduck.calladapter.networkresult.fold
 import com.keylesspalace.tusky.components.search.SearchType
 import com.keylesspalace.tusky.entity.SearchResult
 import com.keylesspalace.tusky.network.MastodonApi
 
+/** for account and hashtag search */
 class SearchPagingSource<T : Any>(
     private val mastodonApi: MastodonApi,
     private val searchType: SearchType,
     private val searchRequest: String,
-    private val initialItems: List<T>?,
     private val parser: (SearchResult) -> List<T>
 ) : PagingSource<Int, T>() {
 
@@ -43,41 +43,34 @@ class SearchPagingSource<T : Any>(
             )
         }
 
-        if (params.key == null && !initialItems.isNullOrEmpty()) {
-            return LoadResult.Page(
-                data = initialItems.toList(),
-                prevKey = null,
-                nextKey = initialItems.size
-            )
-        }
-
         val currentKey = params.key ?: 0
 
-        try {
-            val data = mastodonApi.search(
-                query = searchRequest,
-                type = searchType.apiParameter,
-                resolve = true,
-                limit = params.loadSize,
-                offset = currentKey,
-                following = false
-            ).getOrThrow()
+        return mastodonApi.search(
+            query = searchRequest,
+            type = searchType.apiParameter,
+            resolve = true,
+            limit = params.loadSize,
+            offset = currentKey,
+            following = false
+        ).fold(
+            onSuccess = { searchResult ->
+                val res = parser(searchResult)
 
-            val res = parser(data)
+                val nextKey = if (res.isEmpty()) {
+                    null
+                } else {
+                    currentKey + params.loadSize
+                }
 
-            val nextKey = if (res.isEmpty()) {
-                null
-            } else {
-                currentKey + res.size
+                return LoadResult.Page(
+                    data = res,
+                    prevKey = null,
+                    nextKey = nextKey
+                )
+            },
+            onFailure = { e ->
+                LoadResult.Error(e)
             }
-
-            return LoadResult.Page(
-                data = res,
-                prevKey = null,
-                nextKey = nextKey
-            )
-        } catch (e: Exception) {
-            return LoadResult.Error(e)
-        }
+        )
     }
 }
