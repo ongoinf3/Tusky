@@ -48,6 +48,8 @@ fun ColumnScope.StatusText(
         return
     }
 
+    val isCollapsible = content.length > 750 || content.lines().size > 14
+
     Box(modifier = modifier) {
         val quoteColor = tuskyColors.tertiaryTextColor
         val density = LocalDensity.current
@@ -68,7 +70,7 @@ fun ColumnScope.StatusText(
             modifier = modifier.drawBehind(backgroundPainters),
             text = content,
             color = textColor,
-            maxLines = if (!status.isCollapsible || !isCollapsed || status.isDetailed) Int.MAX_VALUE else 10,
+            maxLines = if (!isCollapsible || !isCollapsed || status.isDetailed) Int.MAX_VALUE else 10,
             onTextLayout = { result ->
                 backgroundPainters.onTextLayout(result)
             },
@@ -92,7 +94,7 @@ fun ColumnScope.StatusText(
                 )
         )
 
-        if ((isExpanded || status.actionable.spoilerText.isEmpty()) && status.isCollapsible && isCollapsed && !status.isDetailed) {
+        if ((isExpanded || status.actionable.spoilerText.isEmpty()) && isCollapsible && isCollapsed && !status.isDetailed) {
             // Fading Edge overlay
             Box(
                 modifier = Modifier
@@ -107,7 +109,7 @@ fun ColumnScope.StatusText(
             )
         }
     }
-    if ((isExpanded || status.actionable.spoilerText.isEmpty()) && status.isCollapsible && !status.isDetailed) {
+    if ((isExpanded || status.actionable.spoilerText.isEmpty()) && isCollapsible && !status.isDetailed) {
         TuskyTextButton(
             text = if (isCollapsed) {
                 stringResource(R.string.post_content_show_more)

@@ -61,7 +61,7 @@ interface NotificationsViewHolder {
 
 class NotificationsPagingAdapter(
     private var statusDisplayOptions: StatusDisplayOptions,
-    private val statusListener: StatusActionListener<NotificationViewData.Concrete>,
+    private val statusListener: StatusActionListener,
     private val loadMoreListener: LoadMoreActionListener<NotificationViewData.LoadMore>,
     private val notificationActionListener: NotificationActionListener,
     private val accountActionListener: AccountActionListener,
@@ -178,7 +178,7 @@ class NotificationsPagingAdapter(
                             (viewHolder as ComposeViewHolder).composeView.setContent {
                                 TuskyTheme {
                                     Status(
-                                        notification,
+                                        notification.statusViewData!!,
                                         statusListener,
                                         statusInfo = {
                                             NotificationInfo(
@@ -197,7 +197,7 @@ class NotificationsPagingAdapter(
                             (viewHolder as ComposeViewHolder).composeView.setContent {
                                 TuskyTheme {
                                     StatusNotification(
-                                        viewData = notification,
+                                        notificationViewData = notification,
                                         listener = statusListener
                                     )
                                 }

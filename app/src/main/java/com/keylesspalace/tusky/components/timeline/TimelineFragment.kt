@@ -60,6 +60,7 @@ import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.fragment.app.Fragment
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
@@ -71,20 +72,19 @@ import androidx.paging.compose.itemKey
 import at.connyduck.calladapter.networkresult.onFailure
 import at.connyduck.sparkbutton.compose.SparkButtonState
 import com.google.android.material.snackbar.Snackbar
+import com.keylesspalace.tusky.BottomSheetActivity
 import com.keylesspalace.tusky.R
 import com.keylesspalace.tusky.appstore.EventHub
 import com.keylesspalace.tusky.appstore.PreferenceChangedEvent
 import com.keylesspalace.tusky.appstore.StatusComposedEvent
-import com.keylesspalace.tusky.components.accountlist.AccountListActivity
-import com.keylesspalace.tusky.components.accountlist.AccountListActivity.Companion.newIntent
+import com.keylesspalace.tusky.components.instanceinfo.InstanceInfoRepository
 import com.keylesspalace.tusky.components.preference.PreferencesFragment.ReadingOrder
-import com.keylesspalace.tusky.components.report.ReportActivity.Companion.getIntent
 import com.keylesspalace.tusky.components.timeline.viewmodel.CachedTimelineViewModel
 import com.keylesspalace.tusky.components.timeline.viewmodel.NetworkTimelineViewModel
 import com.keylesspalace.tusky.components.timeline.viewmodel.TimelineViewModel
+import com.keylesspalace.tusky.db.AccountManager
 import com.keylesspalace.tusky.entity.Filter
 import com.keylesspalace.tusky.entity.Status
-import com.keylesspalace.tusky.fragment.SFragment
 import com.keylesspalace.tusky.interfaces.RefreshableFragment
 import com.keylesspalace.tusky.interfaces.ReselectableFragment
 import com.keylesspalace.tusky.interfaces.StatusActionListener
@@ -104,8 +104,13 @@ import com.keylesspalace.tusky.ui.statuscomponents.TimelineStatusInfo
 import com.keylesspalace.tusky.ui.tuskyColors
 import com.keylesspalace.tusky.util.addIconAnnotations
 import com.keylesspalace.tusky.util.iconInlineContent
-import com.keylesspalace.tusky.util.startActivityWithSlideInAnimation
+import com.keylesspalace.tusky.util.reply
+import com.keylesspalace.tusky.util.report
 import com.keylesspalace.tusky.util.unsafeLazy
+import com.keylesspalace.tusky.util.viewAccount
+import com.keylesspalace.tusky.util.viewMedia
+import com.keylesspalace.tusky.util.viewTag
+import com.keylesspalace.tusky.util.viewThread
 import com.keylesspalace.tusky.view.ConfirmationBottomSheet.Companion.confirmFavourite
 import com.keylesspalace.tusky.view.ConfirmationBottomSheet.Companion.confirmReblog
 import com.keylesspalace.tusky.viewdata.AttachmentViewData
@@ -118,8 +123,8 @@ import kotlinx.coroutines.launch
 
 @AndroidEntryPoint
 class TimelineFragment :
-    SFragment<StatusViewData.Concrete>(R.layout.fragment_timeline),
-    StatusActionListener<StatusViewData.Concrete>,
+    Fragment(),
+    StatusActionListener,
     ReselectableFragment,
     RefreshableFragment {
 
@@ -128,6 +133,12 @@ class TimelineFragment :
 
     @Inject
     lateinit var preferences: SharedPreferences
+
+    @Inject
+    lateinit var accountManager: AccountManager
+
+    @Inject
+    lateinit var instanceInfoRepository: InstanceInfoRepository
 
     private val viewModel: TimelineViewModel by unsafeLazy {
         val viewModelProvider = ViewModelProvider(
@@ -191,7 +202,11 @@ class TimelineFragment :
 
     @Composable
     private fun TimelineContent() {
-        Box {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(tuskyColors.windowBackground)
+        ) {
             val oldestFirst = LocalPreferences.current.readingOrder == ReadingOrder.OLDEST_FIRST
 
             val activeAccount = LocalAccount.current
@@ -240,8 +255,8 @@ class TimelineFragment :
             if (statuses.itemCount == 0) {
                 Box(
                     modifier = Modifier
-                        .fillMaxHeight()
-                        .widthIn(min = 640.dp)
+                        .widthIn(max = 640.dp)
+                        .fillMaxSize()
                         .align(Alignment.Center)
                         .background(colorScheme.background)
                 ) {
@@ -257,7 +272,8 @@ class TimelineFragment :
                         )
                     } else {
                         Column(
-                            horizontalAlignment = Alignment.CenterHorizontally
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            modifier = Modifier.fillMaxWidth()
                         ) {
                             if (kind == TimelineViewModel.Kind.HOME) {
                                 Text(
@@ -341,7 +357,7 @@ class TimelineFragment :
                                         )
                                     } else {
                                         Status(
-                                            viewData = viewData,
+                                            statusViewData = viewData,
                                             listener = this@TimelineFragment,
                                             statusInfo = {
                                                 TimelineStatusInfo(
@@ -371,19 +387,12 @@ class TimelineFragment :
                         }
 
                         item(key = "bottomSpacer") {
-                            Column(
-                                modifier = Modifier
-                                    .fillMaxSize()
-                            ) {
+                            Column {
                                 Spacer(
-                                    modifier = Modifier
-                                        .windowInsetsBottomHeight(WindowInsets.systemBars)
-                                        .widthIn(min = 640.dp)
+                                    modifier = Modifier.windowInsetsBottomHeight(WindowInsets.systemBars)
                                 )
                                 Spacer(
-                                    modifier = Modifier
-                                        .height(dimensionResource(R.dimen.recyclerview_bottom_padding_actionbutton))
-                                        .widthIn(min = 640.dp)
+                                    modifier = Modifier.height(dimensionResource(R.dimen.recyclerview_bottom_padding_actionbutton))
                                 )
                             }
                         }
@@ -523,19 +532,6 @@ class TimelineFragment :
         }
     }
 
-    override val onMoreTranslate =
-        { translate: Boolean, viewData: StatusViewData.Concrete ->
-            if (translate) {
-                onTranslate(viewData)
-            } else {
-                onUntranslate(viewData)
-            }
-        }
-
-    override fun onReply(viewData: StatusViewData.Concrete) {
-        super.reply(viewData.status)
-    }
-
     override fun onReblog(
         viewData: StatusViewData.Concrete,
         reblog: Boolean,
@@ -544,11 +540,11 @@ class TimelineFragment :
     ) {
         if (reblog && visibility == null) {
             confirmReblog(preferences) { visibility ->
-                viewModel.reblog(true, viewData, visibility)
+                viewModel.reblog(viewData.id, reblog, visibility)
                 state?.animate()
             }
         } else {
-            viewModel.reblog(reblog, viewData, visibility ?: Status.Visibility.PUBLIC)
+            viewModel.reblog(viewData.id, reblog, visibility ?: Status.Visibility.PUBLIC)
             if (reblog) {
                 state?.animate()
             }
@@ -572,27 +568,40 @@ class TimelineFragment :
         viewModel.untranslate(viewData)
     }
 
+    override fun onBlock(accountId: String) {
+        viewModel.block(accountId)
+    }
+
+    override fun onMute(accountId: String, hideNotifications: Boolean, duration: Int?) {
+        viewModel.mute(accountId, hideNotifications, duration)
+    }
+
     override fun onMuteConversation(viewData: StatusViewData.Concrete) {
-        lifecycleScope.launch {
-            timelineCases.muteConversation(viewData.id, !viewData.status.muted)
-        }
+        viewModel.muteConversation(viewData.id, !viewData.status.muted)
+    }
+
+    override fun onEdit(viewData: StatusViewData.Concrete) {
+        viewModel.editStatus(viewData.status)
+    }
+
+    override fun onReply(viewData: StatusViewData.Concrete) {
+        requireContext().reply(viewData, viewModel.activeAccountFlow.value!!)
     }
 
     override fun onReport(viewData: StatusViewData.Concrete) {
-        val account = viewData.actionable.account
-        startActivity(getIntent(requireContext(), account.id, account.username, viewData.id))
+        requireContext().report(viewData)
+    }
+
+    override fun onDelete(viewData: StatusViewData.Concrete) {
+        viewModel.delete(viewData.id)
+    }
+
+    override fun onRedraft(viewData: StatusViewData.Concrete) {
+        viewModel.redraftStatus(viewData.status)
     }
 
     override fun onPin(viewData: StatusViewData.Concrete, pin: Boolean) {
-        viewLifecycleOwner.lifecycleScope.launch {
-            timelineCases.pin(viewData.actionableId, pin)
-                .onFailure { e: Throwable ->
-                    val message = e.message
-                        ?: getString(if (pin) R.string.failed_to_pin else R.string.failed_to_unpin)
-                    Snackbar.make(requireView(), message, Snackbar.LENGTH_LONG)
-                        .show()
-                }
-        }
+        viewModel.pin(viewData.id, pin)
     }
 
     override fun onFavourite(
@@ -602,35 +611,29 @@ class TimelineFragment :
     ) {
         if (favourite) {
             confirmFavourite(preferences) {
-                viewModel.favorite(true, viewData)
+                viewModel.favorite(viewData.id, true)
                 state?.animate()
             }
         } else {
-            viewModel.favorite(false, viewData)
+            viewModel.favorite(viewData.id, false)
         }
     }
 
     override fun onBookmark(viewData: StatusViewData.Concrete, bookmark: Boolean) {
-        viewModel.bookmark(bookmark, viewData)
+        viewModel.bookmark(viewData.id, bookmark)
     }
 
     override fun onVoteInPoll(viewData: StatusViewData.Concrete, choices: List<Int>) {
-        val status = viewData.asStatusOrNull() ?: return
-        viewModel.voteInPoll(choices, status)
+        viewModel.voteInPoll(viewData.id, viewData.status.poll!!.id, choices)
     }
 
     override fun onShowPollResults(viewData: StatusViewData.Concrete) {
-        val status = viewData.asStatusOrNull() ?: return
-        viewModel.showPollResults(status)
+        viewModel.showPollResults(viewData)
     }
 
-    override fun changeFilter(filtered: Boolean, viewData: StatusViewData.Concrete) {
+    override fun changeFilter(viewData: StatusViewData.Concrete, filtered: Boolean) {
         val status = viewData.asStatusOrNull() ?: return
         viewModel.changeFilter(filtered, status)
-    }
-
-    override fun onOpenReblog(viewData: StatusViewData.Concrete) {
-        super.openReblog(viewData.status)
     }
 
     override fun onExpandedChange(viewData: StatusViewData.Concrete, expanded: Boolean) {
@@ -641,33 +644,20 @@ class TimelineFragment :
         viewModel.changeContentShowing(isShowing, viewData)
     }
 
-    override fun onShowReblogs(viewData: StatusViewData.Concrete) {
-        val statusId = viewData.asStatusOrNull()?.id ?: return
-        val intent = newIntent(requireContext(), AccountListActivity.Type.REBLOGGED, statusId)
-        activity?.startActivityWithSlideInAnimation(intent)
-    }
-
-    override fun onShowFavs(viewData: StatusViewData.Concrete) {
-        val statusId = viewData.asStatusOrNull()?.id ?: return
-        val intent = newIntent(requireContext(), AccountListActivity.Type.FAVOURITED, statusId)
-        activity?.startActivityWithSlideInAnimation(intent)
-    }
-
     override fun onContentCollapsedChange(viewData: StatusViewData.Concrete, isCollapsed: Boolean) {
         val status = viewData.asStatusOrNull() ?: return
         viewModel.changeContentCollapsed(isCollapsed, status)
     }
 
-    override fun onViewMedia(viewData: StatusViewData.Concrete, attachmentIndex: Int, view: View?) {
-        super.viewMedia(
+    override fun onViewMedia(viewData: StatusViewData.Concrete, attachmentIndex: Int) {
+        requireContext().viewMedia(
             attachmentIndex,
             AttachmentViewData.list(viewData),
-            view
         )
     }
 
     override fun onViewThread(viewData: StatusViewData.Concrete) {
-        super.viewThread(viewData.actionableId, viewData.actionable.url)
+        requireContext().viewThread(viewData)
     }
 
     override fun onViewTag(tag: String) {
@@ -678,21 +668,25 @@ class TimelineFragment :
             // If already viewing a tag page, then ignore any request to view that tag again.
             return
         }
-        super.viewTag(tag)
+        requireContext().viewTag(tag)
     }
 
-    override fun onViewAccount(id: String) {
+    override fun onViewAccount(accountId: String) {
         if ((
                 viewModel.kind == TimelineViewModel.Kind.USER ||
                     viewModel.kind == TimelineViewModel.Kind.USER_WITH_REPLIES
                 ) &&
-            viewModel.id == id
+            viewModel.id == accountId
         ) {
             /* If already viewing an account page, then any requests to view that account page
              * should be ignored. */
             return
         }
-        super.viewAccount(id)
+        requireContext().viewAccount(accountId)
+    }
+
+    override fun onViewUrl(url: String) {
+        (requireActivity() as BottomSheetActivity).viewUrl(url)
     }
 
     private fun onPreferenceChanged(key: String) {
@@ -703,10 +697,6 @@ class TimelineFragment :
                 )
             }
         }
-    }
-
-    public override fun removeItem(viewData: StatusViewData.Concrete) {
-        viewModel.removeStatusWithId(viewData.id)
     }
 
     override fun onReselect() {

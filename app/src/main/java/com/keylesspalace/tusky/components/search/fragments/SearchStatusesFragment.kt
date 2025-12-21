@@ -17,32 +17,24 @@ package com.keylesspalace.tusky.components.search.fragments
 
 import android.content.SharedPreferences
 import android.os.Bundle
-import android.view.View
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.core.app.ActivityOptionsCompat
-import androidx.core.view.ViewCompat
 import androidx.lifecycle.lifecycleScope
 import androidx.paging.PagingData
 import androidx.paging.compose.LazyPagingItems
 import at.connyduck.calladapter.networkresult.onFailure
 import at.connyduck.sparkbutton.compose.SparkButtonState
-import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.snackbar.Snackbar
 import com.keylesspalace.tusky.R
-import com.keylesspalace.tusky.ViewMediaActivity
-import com.keylesspalace.tusky.components.compose.ComposeActivity
-import com.keylesspalace.tusky.components.compose.ComposeActivity.ComposeOptions
 import com.keylesspalace.tusky.components.instanceinfo.InstanceInfo
 import com.keylesspalace.tusky.db.entity.AccountEntity
-import com.keylesspalace.tusky.entity.Attachment
 import com.keylesspalace.tusky.entity.Status
 import com.keylesspalace.tusky.interfaces.StatusActionListener
 import com.keylesspalace.tusky.ui.statuscomponents.Status
-import com.keylesspalace.tusky.util.openLink
-import com.keylesspalace.tusky.util.startActivityWithSlideInAnimation
+import com.keylesspalace.tusky.util.reply
+import com.keylesspalace.tusky.util.report
+import com.keylesspalace.tusky.util.viewMedia
 import com.keylesspalace.tusky.view.ConfirmationBottomSheet.Companion.confirmFavourite
 import com.keylesspalace.tusky.view.ConfirmationBottomSheet.Companion.confirmReblog
-import com.keylesspalace.tusky.view.showMuteAccountDialog
 import com.keylesspalace.tusky.viewdata.AttachmentViewData
 import com.keylesspalace.tusky.viewdata.StatusViewData
 import dagger.hilt.android.AndroidEntryPoint
@@ -53,7 +45,7 @@ import kotlinx.coroutines.launch
 @AndroidEntryPoint
 class SearchStatusesFragment :
     SearchFragment<StatusViewData.Concrete>(),
-    StatusActionListener<StatusViewData.Concrete> {
+    StatusActionListener {
 
     @Inject
     lateinit var preferences: SharedPreferences
@@ -101,10 +93,6 @@ class SearchStatusesFragment :
         viewModel.contentHiddenChange(viewData, isShowing)
     }
 
-    override fun onReply(viewData: StatusViewData.Concrete) {
-        reply(viewData)
-    }
-
     override fun onFavourite(
         viewData: StatusViewData.Concrete,
         favourite: Boolean,
@@ -112,53 +100,20 @@ class SearchStatusesFragment :
     ) {
         if (favourite) {
             confirmFavourite(preferences) {
-                viewModel.favorite(viewData, true)
+                viewModel.favorite(viewData.id, true)
                 state?.animate()
             }
         } else {
-            viewModel.favorite(viewData, false)
+            viewModel.favorite(viewData.id, false)
         }
     }
 
     override fun onBookmark(viewData: StatusViewData.Concrete, bookmark: Boolean) {
-        viewModel.bookmark(viewData, bookmark)
-    }
-
-    override fun onViewMedia(viewData: StatusViewData.Concrete, attachmentIndex: Int, view: View?) {
-        when (viewData.attachments[attachmentIndex].type) {
-            Attachment.Type.GIFV, Attachment.Type.VIDEO, Attachment.Type.IMAGE, Attachment.Type.AUDIO -> {
-                val attachments = AttachmentViewData.list(viewData)
-                val intent = ViewMediaActivity.newIntent(
-                    requireContext(),
-                    attachments,
-                    attachmentIndex
-                )
-                if (view != null) {
-                    val url = viewData.attachments[attachmentIndex].url
-                    ViewCompat.setTransitionName(view, url)
-                    val options = ActivityOptionsCompat.makeSceneTransitionAnimation(
-                        requireActivity(),
-                        view,
-                        url
-                    )
-                    startActivity(intent, options.toBundle())
-                } else {
-                    startActivity(intent)
-                }
-            }
-
-            Attachment.Type.UNKNOWN -> {
-                context?.openLink(viewData.attachments[attachmentIndex].unknownUrl)
-            }
-        }
+        viewModel.bookmark(viewData.id, bookmark)
     }
 
     override fun onViewThread(viewData: StatusViewData.Concrete) {
         bottomSheetActivity?.viewThread(viewData.id, viewData.status.url)
-    }
-
-    override fun onOpenReblog(viewData: StatusViewData.Concrete) {
-        bottomSheetActivity?.viewAccount(viewData.status.account.id)
     }
 
     override fun onExpandedChange(viewData: StatusViewData.Concrete, expanded: Boolean) {
@@ -170,14 +125,16 @@ class SearchStatusesFragment :
     }
 
     override fun onVoteInPoll(viewData: StatusViewData.Concrete, choices: List<Int>) {
-        viewModel.voteInPoll(viewData, choices)
+        viewModel.voteInPoll(viewData.id, viewData.status.poll!!.id, choices)
     }
 
     override fun onShowPollResults(viewData: StatusViewData.Concrete) {
-        viewModel.showPollResults(viewData)
+        // viewModel.showPollResults(viewData)
+        // TODO
     }
 
-    override fun changeFilter(filtered: Boolean, viewData: StatusViewData.Concrete) {
+    override fun changeFilter(viewData: StatusViewData.Concrete, filtered: Boolean) {
+        // TODO
     }
 
     override fun onReblog(
@@ -188,11 +145,11 @@ class SearchStatusesFragment :
     ) {
         if (reblog && visibility == null) {
             confirmReblog(preferences) { visibility ->
-                viewModel.reblog(viewData, true, visibility)
+                viewModel.reblog(viewData.id, true, visibility)
                 state?.animate()
             }
         } else {
-            viewModel.reblog(viewData, reblog, visibility ?: Status.Visibility.PUBLIC)
+            viewModel.reblog(viewData.id, reblog, visibility ?: Status.Visibility.PUBLIC)
             if (reblog) {
                 state?.animate()
             }
@@ -216,58 +173,47 @@ class SearchStatusesFragment :
         viewModel.untranslate(viewData)
     }
 
-    private fun reply(status: StatusViewData.Concrete) {
-        val actionableStatus = status.actionable
-        val mentionedUsernames = actionableStatus.mentions.map { it.username }
-            .toMutableSet()
-            .apply {
-                add(actionableStatus.account.username)
-                remove(viewModel.activeAccount?.username)
-            }
-
-        val intent = ComposeActivity.startIntent(
-            requireContext(),
-            ComposeOptions(
-                inReplyToId = status.actionableId,
-                replyVisibility = actionableStatus.visibility,
-                contentWarning = actionableStatus.spoilerText,
-                mentionedUsernames = mentionedUsernames,
-                replyingStatusAuthor = actionableStatus.account.localUsername,
-                replyingStatusContent = status.content.toString(),
-                language = actionableStatus.language,
-                kind = ComposeActivity.ComposeKind.NEW
-            )
-        )
-        bottomSheetActivity?.startActivityWithSlideInAnimation(intent)
+    override fun onBlock(accountId: String) {
+        viewModel.block(accountId)
     }
 
-    override fun onBlock(accountId: String, accountUsername: String) {
-        MaterialAlertDialogBuilder(requireContext())
-            .setMessage(getString(R.string.dialog_block_warning, accountUsername))
-            .setPositiveButton(android.R.string.ok) { _, _ -> viewModel.blockAccount(accountId) }
-            .setNegativeButton(android.R.string.cancel, null)
-            .show()
+    override fun onMute(accountId: String, hideNotifications: Boolean, duration: Int?) {
+        viewModel.mute(accountId, hideNotifications, duration)
     }
 
-    override fun onMute(accountId: String, accountUsername: String) {
-        showMuteAccountDialog(
-            this.requireActivity(),
-            accountUsername
-        ) { notifications, duration ->
-            viewModel.muteAccount(accountId, notifications, duration)
-        }
+    override fun onMuteConversation(viewData: StatusViewData.Concrete) {
+        viewModel.muteConversation(viewData.id, !viewData.status.muted)
     }
 
-    override fun onEdit(status: Status) {
-        // TODO
+    override fun onEdit(viewData: StatusViewData.Concrete) {
+        viewModel.editStatus(viewData.status)
+    }
+
+    override fun onReply(viewData: StatusViewData.Concrete) {
+        requireContext().reply(viewData, viewModel.activeAccount!!)
+    }
+
+    override fun onReport(viewData: StatusViewData.Concrete) {
+        requireContext().report(viewData)
     }
 
     override fun onDelete(viewData: StatusViewData.Concrete) {
-        // TODO
+        viewModel.delete(viewData.id)
     }
 
     override fun onRedraft(viewData: StatusViewData.Concrete) {
-        // TODO
+        viewModel.redraftStatus(viewData.status)
+    }
+
+    override fun onPin(viewData: StatusViewData.Concrete, pin: Boolean) {
+        viewModel.pin(viewData.id, pin)
+    }
+
+    override fun onViewMedia(viewData: StatusViewData.Concrete, attachmentIndex: Int) {
+        requireContext().viewMedia(
+            attachmentIndex,
+            AttachmentViewData.list(viewData),
+        )
     }
 
     companion object {

@@ -21,6 +21,7 @@ import android.content.SharedPreferences
 import android.os.Bundle
 import android.util.Log
 import android.view.View
+import androidx.fragment.app.Fragment
 import androidx.fragment.app.activityViewModels
 import androidx.lifecycle.lifecycleScope
 import androidx.paging.LoadState
@@ -32,11 +33,12 @@ import at.connyduck.sparkbutton.compose.SparkButtonState
 import com.google.android.material.snackbar.BaseTransientBottomBar.LENGTH_LONG
 import com.google.android.material.snackbar.Snackbar
 import com.keylesspalace.tusky.R
+import com.keylesspalace.tusky.components.instanceinfo.InstanceInfoRepository
 import com.keylesspalace.tusky.components.notifications.NotificationActionListener
 import com.keylesspalace.tusky.components.notifications.NotificationsPagingAdapter
 import com.keylesspalace.tusky.databinding.FragmentNotificationRequestDetailsBinding
+import com.keylesspalace.tusky.db.AccountManager
 import com.keylesspalace.tusky.entity.Status
-import com.keylesspalace.tusky.fragment.SFragment
 import com.keylesspalace.tusky.interfaces.AccountActionListener
 import com.keylesspalace.tusky.interfaces.LoadMoreActionListener
 import com.keylesspalace.tusky.interfaces.StatusActionListener
@@ -46,13 +48,20 @@ import com.keylesspalace.tusky.util.StatusDisplayOptions
 import com.keylesspalace.tusky.util.getErrorString
 import com.keylesspalace.tusky.util.hide
 import com.keylesspalace.tusky.util.openLink
+import com.keylesspalace.tusky.util.reply
+import com.keylesspalace.tusky.util.report
 import com.keylesspalace.tusky.util.show
+import com.keylesspalace.tusky.util.viewAccount
 import com.keylesspalace.tusky.util.viewBinding
+import com.keylesspalace.tusky.util.viewMedia
+import com.keylesspalace.tusky.util.viewTag
+import com.keylesspalace.tusky.util.viewThread
 import com.keylesspalace.tusky.util.visible
 import com.keylesspalace.tusky.view.ConfirmationBottomSheet.Companion.confirmFavourite
 import com.keylesspalace.tusky.view.ConfirmationBottomSheet.Companion.confirmReblog
 import com.keylesspalace.tusky.viewdata.AttachmentViewData
 import com.keylesspalace.tusky.viewdata.NotificationViewData
+import com.keylesspalace.tusky.viewdata.StatusViewData
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
 import kotlinx.coroutines.flow.collectLatest
@@ -60,14 +69,20 @@ import kotlinx.coroutines.launch
 
 @AndroidEntryPoint
 class NotificationRequestDetailsFragment :
-    SFragment<NotificationViewData.Concrete>(R.layout.fragment_notification_request_details),
-    StatusActionListener<NotificationViewData.Concrete>,
+    Fragment(),
+    StatusActionListener,
     LoadMoreActionListener<NotificationViewData.LoadMore>,
     NotificationActionListener,
     AccountActionListener {
 
     @Inject
     lateinit var preferences: SharedPreferences
+
+    @Inject
+    lateinit var accountManager: AccountManager
+
+    @Inject
+    lateinit var instanceInfoRepository: InstanceInfoRepository
 
     private val viewModel: NotificationRequestDetailsViewModel by activityViewModels()
 
@@ -161,115 +176,80 @@ class NotificationRequestDetailsFragment :
         // not relevant here
     }
 
-    override fun onReply(viewData: NotificationViewData.Concrete) {
-        val status = viewData.asStatusOrNull() ?: return
-        super.reply(status.status)
-    }
-
-    override fun removeItem(viewData: NotificationViewData.Concrete) {
-        viewModel.remove(viewData)
-    }
-
     override fun onReblog(
-        viewData: NotificationViewData.Concrete,
+        viewData: StatusViewData.Concrete,
         reblog: Boolean,
         visibility: Status.Visibility?,
         state: SparkButtonState?
     ) {
-        val status = viewData.asStatusOrNull() ?: return
-
         if (reblog && visibility == null) {
             confirmReblog(preferences) { visibility ->
-                viewModel.reblog(true, status, visibility)
+                viewModel.reblog(viewData.id, reblog, visibility)
                 state?.animate()
             }
         } else {
-            viewModel.reblog(reblog, status, visibility ?: Status.Visibility.PUBLIC)
+            viewModel.reblog(viewData.id, reblog, visibility ?: Status.Visibility.PUBLIC)
             if (reblog) {
                 state?.animate()
             }
         }
     }
 
-    override val onMoreTranslate: ((Boolean, NotificationViewData.Concrete) -> Unit)
-        get() = { translate: Boolean, viewData: NotificationViewData.Concrete ->
-            if (translate) {
-                onTranslate(viewData)
-            } else {
-                onUntranslate(viewData)
-            }
-        }
-
     override fun onFavourite(
-        viewData: NotificationViewData.Concrete,
+        viewData: StatusViewData.Concrete,
         favourite: Boolean,
         state: SparkButtonState?
     ) {
-        val status = viewData.asStatusOrNull() ?: return
-
         if (favourite) {
             confirmFavourite(preferences) {
-                viewModel.favorite(true, status)
+                viewModel.favorite(viewData.id, true)
                 state?.animate()
             }
         } else {
-            viewModel.favorite(false, status)
+            viewModel.favorite(viewData.id, false)
         }
     }
 
-    override fun onBookmark(viewData: NotificationViewData.Concrete, bookmark: Boolean) {
-        val status = viewData.asStatusOrNull() ?: return
-        viewModel.bookmark(bookmark, status)
+    override fun onBookmark(viewData: StatusViewData.Concrete, bookmark: Boolean) {
+        viewModel.bookmark(viewData.id, bookmark)
     }
 
-    override fun onViewMedia(viewData: NotificationViewData.Concrete, attachmentIndex: Int, view: View?) {
-        val status = viewData.asStatusOrNull() ?: return
-        super.viewMedia(attachmentIndex, AttachmentViewData.list(status), view)
+    override fun onViewMedia(viewData: StatusViewData.Concrete, attachmentIndex: Int) {
+        requireContext().viewMedia(attachmentIndex, AttachmentViewData.list(viewData))
     }
 
-    override fun onViewThread(viewData: NotificationViewData.Concrete) {
-        val status = viewData.asStatusOrNull()?.status ?: return
-        super.viewThread(status.id, status.url)
+    override fun onViewThread(viewData: StatusViewData.Concrete) {
+        requireContext().viewThread(viewData)
     }
 
-    override fun onOpenReblog(viewData: NotificationViewData.Concrete) {
-        val status = viewData.asStatusOrNull() ?: return
-        super.openReblog(status.status)
+    override fun onExpandedChange(viewData: StatusViewData.Concrete, expanded: Boolean) {
+        viewModel.changeExpanded(expanded, viewData)
     }
 
-    override fun onExpandedChange(viewData: NotificationViewData.Concrete, expanded: Boolean) {
-        val status = viewData.asStatusOrNull() ?: return
-        viewModel.changeExpanded(expanded, status)
+    override fun onContentHiddenChange(viewData: StatusViewData.Concrete, isShowing: Boolean) {
+        viewModel.changeContentShowing(isShowing, viewData)
     }
 
-    override fun onContentHiddenChange(viewData: NotificationViewData.Concrete, isShowing: Boolean) {
-        val status = viewData.asStatusOrNull() ?: return
-        viewModel.changeContentShowing(isShowing, status)
-    }
-
-    override fun onContentCollapsedChange(viewData: NotificationViewData.Concrete, isCollapsed: Boolean) {
+    override fun onContentCollapsedChange(viewData: StatusViewData.Concrete, isCollapsed: Boolean) {
         val status = viewData.asStatusOrNull() ?: return
         viewModel.changeContentCollapsed(isCollapsed, status)
     }
 
-    override fun onVoteInPoll(viewData: NotificationViewData.Concrete, choices: List<Int>) {
-        val status = viewData.asStatusOrNull() ?: return
-        viewModel.voteInPoll(choices, status)
+    override fun onVoteInPoll(viewData: StatusViewData.Concrete, choices: List<Int>) {
+        viewModel.voteInPoll(viewData.id, viewData.status.poll!!.id, choices)
     }
 
-    override fun onShowPollResults(viewData: NotificationViewData.Concrete) {
-        val status = viewData.asStatusOrNull() ?: return
-        viewModel.showPollResults(status)
+    override fun onShowPollResults(viewData: StatusViewData.Concrete) {
+        viewModel.showPollResults(viewData)
     }
 
-    override fun changeFilter(filtered: Boolean, viewData: NotificationViewData.Concrete) {
+    override fun changeFilter(viewData: StatusViewData.Concrete, filtered: Boolean) {
         // not applicable here
     }
 
-    override fun onTranslate(viewData: NotificationViewData.Concrete) {
-        val status = viewData.asStatusOrNull() ?: return
+    override fun onTranslate(viewData: StatusViewData.Concrete) {
         viewLifecycleOwner.lifecycleScope.launch {
-            viewModel.translate(status)
+            viewModel.translate(viewData)
                 .onFailure {
                     Snackbar.make(
                         requireView(),
@@ -280,17 +260,56 @@ class NotificationRequestDetailsFragment :
         }
     }
 
-    override fun onUntranslate(viewData: NotificationViewData.Concrete) {
-        val status = viewData.asStatusOrNull() ?: return
-        viewModel.untranslate(status)
+    override fun onUntranslate(viewData: StatusViewData.Concrete) {
+        viewModel.untranslate(viewData)
+    }
+
+    override fun onBlock(accountId: String) {
+        viewModel.block(accountId)
+    }
+
+    override fun onMute(accountId: String, hideNotifications: Boolean, duration: Int?) {
+        viewModel.mute(accountId, hideNotifications, duration)
+    }
+
+    override fun onMuteConversation(viewData: StatusViewData.Concrete) {
+        viewModel.muteConversation(viewData.id, !viewData.status.muted)
+    }
+
+    override fun onEdit(viewData: StatusViewData.Concrete) {
+        viewModel.editStatus(viewData.status)
+    }
+
+    override fun onReply(viewData: StatusViewData.Concrete) {
+        requireContext().reply(viewData, accountManager.activeAccount!!)
+    }
+
+    override fun onReport(viewData: StatusViewData.Concrete) {
+        requireContext().report(viewData)
+    }
+
+    override fun onDelete(viewData: StatusViewData.Concrete) {
+        viewModel.delete(viewData.id)
+    }
+
+    override fun onRedraft(viewData: StatusViewData.Concrete) {
+        viewModel.redraftStatus(viewData.status)
+    }
+
+    override fun onPin(viewData: StatusViewData.Concrete, pin: Boolean) {
+        viewModel.pin(viewData.id, pin)
     }
 
     override fun onViewTag(tag: String) {
-        super.viewTag(tag)
+        requireContext().viewTag(tag)
     }
 
-    override fun onViewAccount(id: String) {
-        super.viewAccount(id)
+    override fun onViewAccount(accountId: String) {
+        requireContext().viewAccount(accountId)
+    }
+
+    override fun onViewUrl(url: String) {
+        TODO("Not yet implemented")
     }
 
     override fun onViewReport(reportId: String) {
@@ -299,12 +318,12 @@ class NotificationRequestDetailsFragment :
         )
     }
 
-    override fun onMute(mute: Boolean, id: String, position: Int, notifications: Boolean) {
-        // not needed, muting via the more menu on statuses is handled in SFragment
+    override fun onMute(mute: Boolean, accountId: String, position: Int, notifications: Boolean) {
+        viewModel.mute(accountId, notifications, null)
     }
 
-    override fun onBlock(block: Boolean, id: String, position: Int) {
-        // not needed, blocking via the more menu on statuses is handled in SFragment
+    override fun onBlock(block: Boolean, accountId: String, position: Int) {
+        viewModel.block(accountId)
     }
 
     override fun onRespondToFollowRequest(accept: Boolean, accountIdRequestingFollow: String, position: Int) {

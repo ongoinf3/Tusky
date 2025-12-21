@@ -57,7 +57,6 @@ import com.keylesspalace.tusky.components.search.SearchViewModel
 import com.keylesspalace.tusky.db.AccountManager
 import com.keylesspalace.tusky.db.entity.AccountEntity
 import com.keylesspalace.tusky.interfaces.LinkListener
-import com.keylesspalace.tusky.network.MastodonApi
 import com.keylesspalace.tusky.ui.MessageViewMode
 import com.keylesspalace.tusky.ui.TuskyMessageView
 import com.keylesspalace.tusky.ui.TuskyPullToRefreshBox
@@ -69,9 +68,6 @@ import kotlinx.coroutines.flow.Flow
 abstract class SearchFragment<T : Any> :
     Fragment(),
     LinkListener {
-
-    @Inject
-    lateinit var mastodonApi: MastodonApi
 
     @Inject
     lateinit var instanceInfoRepository: InstanceInfoRepository
@@ -171,19 +167,12 @@ abstract class SearchFragment<T : Any> :
                         )
 
                         item(key = "bottomSpacer") {
-                            Column(
-                                modifier = Modifier
-                                    .fillMaxSize()
-                            ) {
+                            Column {
                                 Spacer(
-                                    modifier = Modifier
-                                        .windowInsetsBottomHeight(WindowInsets.systemBars)
-                                        .widthIn(min = 640.dp)
+                                    modifier = Modifier.windowInsetsBottomHeight(WindowInsets.systemBars)
                                 )
                                 Spacer(
-                                    modifier = Modifier
-                                        .height(dimensionResource(R.dimen.recyclerview_bottom_padding_no_actionbutton))
-                                        .widthIn(min = 640.dp)
+                                    modifier = Modifier.height(dimensionResource(R.dimen.recyclerview_bottom_padding_no_actionbutton))
                                 )
                             }
                         }
@@ -229,9 +218,9 @@ abstract class SearchFragment<T : Any> :
         }
     }
 
-    override fun onViewAccount(id: String) {
+    override fun onViewAccount(accountId: String) {
         bottomSheetActivity?.startActivityWithSlideInAnimation(
-            AccountActivity.getIntent(requireContext(), id)
+            AccountActivity.newIntent(requireContext(), accountId)
         )
     }
 

@@ -31,10 +31,8 @@ import kotlin.collections.orEmpty
 @Composable
 fun TimelineStatusInfo(
     statusViewData: StatusViewData.Concrete,
-    listener: StatusActionListener<StatusViewData.Concrete>,
+    listener: StatusActionListener,
 ) {
-    val status = statusViewData.status
-
     var onClick: (() -> Unit)? = null
 
     @DrawableRes var icon: Int = -1
@@ -50,16 +48,14 @@ fun TimelineStatusInfo(
         text = stringResource(R.string.post_boosted_format, statusViewData.rebloggingStatus?.account?.name.orEmpty().unicodeWrap())
             .emojify(statusViewData.rebloggingStatus?.account?.emojis.orEmpty())
         emojis = rebloggingStatus.account.emojis
-    } else if (status.isReply) {
-        if (statusViewData.repliedToAccount != null && statusViewData.repliedToAccount.id != status.account.id) {
+    } else if (statusViewData.isReply) {
+        icon = R.drawable.ic_reply_18dp
+        text = if (statusViewData.isSelfReply) {
+            AnnotatedString(stringResource(R.string.post_replied_self))
+        } else if (statusViewData.repliedToAccount != null) {
             onClick = {
                 listener.onViewAccount(statusViewData.repliedToAccount.id)
             }
-        }
-        icon = R.drawable.ic_reply_18dp
-        text = if (status.account.id == status.inReplyToAccountId) {
-            AnnotatedString(stringResource(R.string.post_replied_self))
-        } else if (statusViewData.repliedToAccount != null) {
             stringResource(R.string.post_replied_format, statusViewData.repliedToAccount.name.unicodeWrap())
                 .emojify(statusViewData.repliedToAccount.emojis)
         } else {

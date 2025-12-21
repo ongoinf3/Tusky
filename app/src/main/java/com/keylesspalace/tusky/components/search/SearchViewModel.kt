@@ -15,8 +15,6 @@
 
 package com.keylesspalace.tusky.components.search
 
-import android.util.Log
-import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.paging.ExperimentalPagingApi
 import androidx.paging.InvalidatingPagingSourceFactory
@@ -24,28 +22,25 @@ import androidx.paging.Pager
 import androidx.paging.PagingConfig
 import androidx.paging.cachedIn
 import at.connyduck.calladapter.networkresult.NetworkResult
-import at.connyduck.calladapter.networkresult.fold
 import at.connyduck.calladapter.networkresult.map
 import at.connyduck.calladapter.networkresult.onFailure
-import com.keylesspalace.tusky.components.instanceinfo.InstanceInfoRepository
+import com.keylesspalace.tusky.appstore.EventHub
 import com.keylesspalace.tusky.components.search.paging.SearchPagingSource
 import com.keylesspalace.tusky.components.search.paging.SearchRemoteMediator
 import com.keylesspalace.tusky.components.search.paging.SearchStatusPagingSource
 import com.keylesspalace.tusky.db.AccountManager
 import com.keylesspalace.tusky.db.entity.AccountEntity
-import com.keylesspalace.tusky.entity.DeletedStatus
 import com.keylesspalace.tusky.entity.Filter
 import com.keylesspalace.tusky.entity.Status
 import com.keylesspalace.tusky.network.MastodonApi
-import com.keylesspalace.tusky.usecase.TimelineCases
+import com.keylesspalace.tusky.ui.statuscomponents.StatusActionsViewModel
 import com.keylesspalace.tusky.util.toViewData
 import com.keylesspalace.tusky.viewdata.StatusViewData
 import com.keylesspalace.tusky.viewdata.TranslationViewData
 import dagger.hilt.android.lifecycle.HiltViewModel
+import java.util.Locale
 import javax.inject.Inject
-import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.flatMapLatest
@@ -53,11 +48,10 @@ import kotlinx.coroutines.launch
 
 @HiltViewModel
 class SearchViewModel @Inject constructor(
-    mastodonApi: MastodonApi,
-    private val timelineCases: TimelineCases,
-    private val accountManager: AccountManager,
-    private val instanceInfoRepository: InstanceInfoRepository,
-) : ViewModel() {
+    private val mastodonApi: MastodonApi,
+    eventHub: EventHub,
+    private val accountManager: AccountManager
+) : StatusActionsViewModel(mastodonApi, eventHub) {
 
     private val _currentQuery: MutableStateFlow<String> = MutableStateFlow("")
     val currentQuery = _currentQuery.asStateFlow()
@@ -152,42 +146,21 @@ class SearchViewModel @Inject constructor(
     }
         .cachedIn(viewModelScope)
 
+    init {
+        viewModelScope.launch {
+            eventHub.events.collect { event ->
+                // TODO
+            }
+        }
+    }
+
     fun search(query: String) {
         loadedStatuses.clear()
         _currentQuery.value = query
     }
 
-    fun removeItem(statusViewData: StatusViewData.Concrete, deleteMedia: Boolean) {
-        viewModelScope.launch {
-            if (timelineCases.delete(statusViewData.id, deleteMedia).isSuccess) {
-                if (loadedStatuses.remove(statusViewData)) {
-                    statusesPagingSourceFactory.invalidate()
-                }
-            }
-        }
-    }
-
     fun expandedChange(statusViewData: StatusViewData.Concrete, expanded: Boolean) {
         updateStatusViewData(statusViewData.copy(isExpanded = expanded))
-    }
-
-    fun reblog(
-        statusViewData: StatusViewData.Concrete,
-        reblog: Boolean,
-        visibility: Status.Visibility = Status.Visibility.PUBLIC
-    ) {
-        viewModelScope.launch {
-            timelineCases.reblog(statusViewData.id, reblog, visibility).fold({
-                updateStatus(
-                    statusViewData.status.copy(
-                        reblogged = reblog,
-                        reblog = statusViewData.status.reblog?.copy(reblogged = reblog)
-                    )
-                )
-            }, { t ->
-                Log.d(TAG, "Failed to reblog status ${statusViewData.id}", t)
-            })
-        }
     }
 
     fun contentHiddenChange(statusViewData: StatusViewData.Concrete, isShowing: Boolean) {
@@ -198,67 +171,9 @@ class SearchViewModel @Inject constructor(
         updateStatusViewData(statusViewData.copy(isCollapsed = collapsed))
     }
 
-    fun voteInPoll(statusViewData: StatusViewData.Concrete, choices: List<Int>) {
-        val votedPoll = statusViewData.status.actionableStatus.poll!!.votedCopy(choices)
-        updateStatus(statusViewData.status.copy(poll = votedPoll))
-        viewModelScope.launch {
-            timelineCases.voteInPoll(statusViewData.id, votedPoll.id, choices)
-                .onFailure { t -> Log.d(TAG, "Failed to vote in poll: ${statusViewData.id}", t) }
-        }
-    }
-
-    fun showPollResults(status: StatusViewData.Concrete) = viewModelScope.launch {
-        timelineCases.showPollResults(status.actionableId)
-    }
-
-    fun favorite(statusViewData: StatusViewData.Concrete, isFavorited: Boolean) {
-        updateStatus(statusViewData.status.copy(favourited = isFavorited))
-        viewModelScope.launch {
-            timelineCases.favourite(statusViewData.id, isFavorited)
-        }
-    }
-
-    fun bookmark(statusViewData: StatusViewData.Concrete, isBookmarked: Boolean) {
-        updateStatus(statusViewData.status.copy(bookmarked = isBookmarked))
-        viewModelScope.launch {
-            timelineCases.bookmark(statusViewData.id, isBookmarked)
-        }
-    }
-
-    fun muteAccount(accountId: String, notifications: Boolean, duration: Int?) {
-        viewModelScope.launch {
-            timelineCases.mute(accountId, notifications, duration)
-        }
-    }
-
-    fun pinAccount(status: Status, isPin: Boolean) {
-        viewModelScope.launch {
-            timelineCases.pin(status.id, isPin)
-        }
-    }
-
-    fun blockAccount(accountId: String) {
-        viewModelScope.launch {
-            timelineCases.block(accountId)
-        }
-    }
-
-    fun deleteStatusAsync(id: String, deleteMedia: Boolean): Deferred<NetworkResult<DeletedStatus>> {
-        return viewModelScope.async {
-            timelineCases.delete(id, deleteMedia)
-        }
-    }
-
-    fun muteConversation(statusViewData: StatusViewData.Concrete, mute: Boolean) {
-        updateStatus(statusViewData.status.copy(muted = mute))
-        viewModelScope.launch {
-            timelineCases.muteConversation(statusViewData.id, mute)
-        }
-    }
-
     suspend fun translate(statusViewData: StatusViewData.Concrete): NetworkResult<Unit> {
         updateStatusViewData(statusViewData.copy(translation = TranslationViewData.Loading))
-        return timelineCases.translate(statusViewData.actionableId)
+        return mastodonApi.translate(statusViewData.actionableId, Locale.getDefault().language)
             .map { translation ->
                 updateStatusViewData(
                     statusViewData.copy(
@@ -293,8 +208,6 @@ class SearchViewModel @Inject constructor(
     }
 
     companion object {
-        private const val TAG = "SearchViewModel"
-
         internal const val DEFAULT_LOAD_SIZE = 20
     }
 }

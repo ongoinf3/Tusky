@@ -35,11 +35,7 @@ sealed class NotificationViewData {
         val report: Report?,
         val event: RelationshipSeveranceEvent?,
         val moderationWarning: AccountWarning?
-    ) : NotificationViewData(), ConcreteViewData {
-
-        override val viewData: StatusViewData.Concrete
-            get() = statusViewData ?: throw IllegalStateException("notification type $type has no status attached")
-
+    ) : NotificationViewData() {
         override fun asStatusOrNull() = statusViewData
 
         override fun asPlaceholderOrNull() = null

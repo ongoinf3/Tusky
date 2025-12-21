@@ -57,6 +57,7 @@ import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
 import androidx.lifecycle.lifecycleScope
 import androidx.paging.LoadState
@@ -71,7 +72,6 @@ import com.keylesspalace.tusky.appstore.ConversationsLoadingEvent
 import com.keylesspalace.tusky.appstore.EventHub
 import com.keylesspalace.tusky.components.account.AccountActivity
 import com.keylesspalace.tusky.entity.Status
-import com.keylesspalace.tusky.fragment.SFragment
 import com.keylesspalace.tusky.interfaces.ReselectableFragment
 import com.keylesspalace.tusky.interfaces.StatusActionListener
 import com.keylesspalace.tusky.ui.MessageViewMode
@@ -86,8 +86,13 @@ import com.keylesspalace.tusky.ui.tuskyColors
 import com.keylesspalace.tusky.util.addIconAnnotations
 import com.keylesspalace.tusky.util.iconInlineContent
 import com.keylesspalace.tusky.util.isAnyLoading
+import com.keylesspalace.tusky.util.reply
+import com.keylesspalace.tusky.util.report
+import com.keylesspalace.tusky.util.viewMedia
+import com.keylesspalace.tusky.util.viewThread
 import com.keylesspalace.tusky.view.ConfirmationBottomSheet.Companion.confirmFavourite
 import com.keylesspalace.tusky.viewdata.AttachmentViewData
+import com.keylesspalace.tusky.viewdata.StatusViewData
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -95,8 +100,8 @@ import kotlinx.coroutines.launch
 
 @AndroidEntryPoint
 class ConversationsFragment :
-    SFragment<ConversationViewData>(R.layout.fragment_timeline),
-    StatusActionListener<ConversationViewData>,
+    Fragment(),
+    StatusActionListener,
     ReselectableFragment {
 
     @Inject
@@ -243,19 +248,12 @@ class ConversationsFragment :
                         }
 
                         item(key = "bottomSpacer") {
-                            Column(
-                                modifier = Modifier
-                                    .fillMaxSize()
-                            ) {
+                            Column {
                                 Spacer(
-                                    modifier = Modifier
-                                        .windowInsetsBottomHeight(WindowInsets.systemBars)
-                                        .widthIn(min = 640.dp)
+                                    modifier = Modifier.windowInsetsBottomHeight(WindowInsets.systemBars)
                                 )
                                 Spacer(
-                                    modifier = Modifier
-                                        .height(dimensionResource(R.dimen.recyclerview_bottom_padding_actionbutton))
-                                        .widthIn(min = 640.dp)
+                                    modifier = Modifier.height(dimensionResource(R.dimen.recyclerview_bottom_padding_actionbutton))
                                 )
                             }
                         }
@@ -289,62 +287,59 @@ class ConversationsFragment :
         }
     }
 
-    override fun onReblog(viewData: ConversationViewData, reblog: Boolean, visibility: Status.Visibility?, state: SparkButtonState?) {
+    override fun onReblog(viewData: StatusViewData.Concrete, reblog: Boolean, visibility: Status.Visibility?, state: SparkButtonState?) {
         // its impossible to reblog private messages
     }
 
     override fun onFavourite(
-        viewData: ConversationViewData,
+        viewData: StatusViewData.Concrete,
         favourite: Boolean,
         state: SparkButtonState?
     ) {
         if (favourite) {
             confirmFavourite(preferences) {
-                viewModel.favourite(true, viewData)
+                viewModel.favorite(viewData.id, true)
                 state?.animate()
             }
         } else {
-            viewModel.favourite(false, viewData)
+            viewModel.favorite(viewData.id, false)
         }
     }
 
-    override fun onBookmark(viewData: ConversationViewData, bookmark: Boolean) {
-        viewModel.bookmark(bookmark, viewData)
+    override fun onBookmark(viewData: StatusViewData.Concrete, bookmark: Boolean) {
+        viewModel.bookmark(viewData.id, bookmark)
     }
 
-    override val onMoreTranslate: ((translate: Boolean, viewData: ConversationViewData) -> Unit)? = null
-
-    override fun onViewMedia(viewData: ConversationViewData, attachmentIndex: Int, view: View?) {
-        viewMedia(
+    override fun onViewMedia(viewData: StatusViewData.Concrete, attachmentIndex: Int) {
+        requireContext().viewMedia(
             attachmentIndex,
-            AttachmentViewData.list(viewData.lastStatus),
-            view
+            AttachmentViewData.list(viewData)
         )
     }
 
-    override fun onViewThread(viewData: ConversationViewData) {
-        viewThread(viewData.lastStatus.id, viewData.lastStatus.status.url)
+    override fun onViewThread(viewData: StatusViewData.Concrete) {
+        requireContext().viewThread(viewData)
     }
 
-    override fun onOpenReblog(viewData: ConversationViewData) {
-        // there are no reblogs in conversations
-    }
-
-    override fun onExpandedChange(viewData: ConversationViewData, expanded: Boolean) {
+    override fun onExpandedChange(viewData: StatusViewData.Concrete, expanded: Boolean) {
         viewModel.expandHiddenStatus(expanded, viewData)
     }
 
-    override fun onContentHiddenChange(viewData: ConversationViewData, isShowing: Boolean) {
+    override fun onContentHiddenChange(viewData: StatusViewData.Concrete, isShowing: Boolean) {
         viewModel.showContent(isShowing, viewData)
     }
 
-    override fun onContentCollapsedChange(viewData: ConversationViewData, isCollapsed: Boolean) {
+    override fun onContentCollapsedChange(viewData: StatusViewData.Concrete, isCollapsed: Boolean) {
         viewModel.collapseLongStatus(isCollapsed, viewData)
     }
 
-    override fun onViewAccount(id: String) {
-        val intent = AccountActivity.getIntent(requireContext(), id)
+    override fun onViewAccount(accountId: String) {
+        val intent = AccountActivity.newIntent(requireContext(), accountId)
         startActivity(intent)
+    }
+
+    override fun onViewUrl(url: String) {
+        TODO("Not yet implemented")
     }
 
     override fun onViewTag(tag: String) {
@@ -352,26 +347,44 @@ class ConversationsFragment :
         startActivity(intent)
     }
 
-    override fun removeItem(viewData: ConversationViewData) {
-        // not needed
+    override fun onVoteInPoll(viewData: StatusViewData.Concrete, choices: List<Int>) {
+        viewModel.voteInPoll(viewData.id, viewData.poll!!.id, choices)
     }
 
-    override fun onReply(viewData: ConversationViewData) {
-        reply(viewData.lastStatus.status)
-    }
-
-    override fun onVoteInPoll(viewData: ConversationViewData, choices: List<Int>) {
-        viewModel.voteInPoll(choices, viewData)
-    }
-
-    override fun onShowPollResults(viewData: ConversationViewData) {
+    override fun onShowPollResults(viewData: StatusViewData.Concrete) {
         viewModel.showPollResults(viewData)
     }
 
-    override fun changeFilter(filtered: Boolean, viewData: ConversationViewData) { }
+    override fun changeFilter(viewData: StatusViewData.Concrete, filtered: Boolean) { }
 
-    override fun onMuteConversation(viewData: ConversationViewData) {
-        viewModel.muteConversation(viewData)
+    override fun onMuteConversation(viewData: StatusViewData.Concrete) {
+        viewModel.muteConversation(viewData.id, !viewData.status.muted)
+    }
+
+    override fun onEdit(viewData: StatusViewData.Concrete) {
+        // not needed
+    }
+
+    override fun onReply(viewData: StatusViewData.Concrete) {
+        viewModel.activeAccountFlow.value?.let { activeAccount ->
+            requireContext().reply(viewData, activeAccount)
+        }
+    }
+
+    override fun onReport(viewData: StatusViewData.Concrete) {
+        requireContext().report(viewData)
+    }
+
+    override fun onDelete(viewData: StatusViewData.Concrete) {
+        // not needed
+    }
+
+    override fun onRedraft(viewData: StatusViewData.Concrete) {
+        // not needed
+    }
+
+    override fun onPin(viewData: StatusViewData.Concrete, pin: Boolean) {
+        // can't pin a direct message
     }
 
     override fun onReselect() {
@@ -380,12 +393,20 @@ class ConversationsFragment :
         }
     }
 
-    override fun onTranslate(viewData: ConversationViewData) {
+    override fun onTranslate(viewData: StatusViewData.Concrete) {
         // not needed
     }
 
-    override fun onUntranslate(viewData: ConversationViewData) {
+    override fun onUntranslate(viewData: StatusViewData.Concrete) {
         // not needed
+    }
+
+    override fun onBlock(accountId: String) {
+        TODO("Not yet implemented")
+    }
+
+    override fun onMute(accountId: String, hideNotifications: Boolean, duration: Int?) {
+        TODO("Not yet implemented")
     }
 
     private fun deleteConversation(conversation: ConversationViewData) {

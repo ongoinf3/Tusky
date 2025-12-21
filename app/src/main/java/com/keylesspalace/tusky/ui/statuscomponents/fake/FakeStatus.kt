@@ -15,7 +15,6 @@
 
 package com.keylesspalace.tusky.ui.statuscomponents.fake
 
-import android.view.View
 import at.connyduck.sparkbutton.compose.SparkButtonState
 import com.keylesspalace.tusky.components.conversation.ConversationAccountEntity
 import com.keylesspalace.tusky.components.conversation.ConversationViewData
@@ -26,7 +25,6 @@ import com.keylesspalace.tusky.entity.PollOption
 import com.keylesspalace.tusky.entity.Status
 import com.keylesspalace.tusky.entity.TimelineAccount
 import com.keylesspalace.tusky.interfaces.StatusActionListener
-import com.keylesspalace.tusky.viewdata.ConcreteViewData
 import com.keylesspalace.tusky.viewdata.StatusViewData
 import java.util.Date
 
@@ -190,28 +188,30 @@ fun fakeConversation() = ConversationViewData(
     unread = false
 )
 
-val noopListener = object : StatusActionListener<ConcreteViewData> {
-    override fun onReply(viewData: ConcreteViewData) { }
-    override fun onReblog(viewData: ConcreteViewData, reblog: Boolean, visibility: Status.Visibility?, state: SparkButtonState?) {}
-    override fun onFavourite(viewData: ConcreteViewData, favourite: Boolean, state: SparkButtonState?) { }
-    override fun onBookmark(viewData: ConcreteViewData, bookmark: Boolean) { }
-    override fun onViewMedia(viewData: ConcreteViewData, attachmentIndex: Int, view: View?) { }
-    override fun onViewThread(viewData: ConcreteViewData) { }
-    override fun onOpenReblog(viewData: ConcreteViewData) { }
-    override fun onExpandedChange(viewData: ConcreteViewData, expanded: Boolean) { }
-    override fun onContentHiddenChange(viewData: ConcreteViewData, isShowing: Boolean) { }
-    override fun onContentCollapsedChange(viewData: ConcreteViewData, isCollapsed: Boolean) { }
-    override fun onVoteInPoll(viewData: ConcreteViewData, choices: List<Int>) { }
-    override fun onShowPollResults(viewData: ConcreteViewData) { }
-    override fun changeFilter(filtered: Boolean, viewData: ConcreteViewData) { }
-    override fun onTranslate(viewData: ConcreteViewData) { }
-    override fun onUntranslate(viewData: ConcreteViewData) { }
-    override fun onBlock(accountId: String, accountUsername: String) { }
-    override fun onMute(accountId: String, accountUsername: String) { }
-    override fun onEdit(status: Status) { }
-    override fun onDelete(viewData: ConcreteViewData) { }
-    override fun onRedraft(viewData: ConcreteViewData) { }
+val noopListener = object : StatusActionListener {
+    override fun onReblog(viewData: StatusViewData.Concrete, reblog: Boolean, visibility: Status.Visibility?, state: SparkButtonState?) {}
+    override fun onFavourite(viewData: StatusViewData.Concrete, favourite: Boolean, state: SparkButtonState?) { }
+    override fun onBookmark(viewData: StatusViewData.Concrete, bookmark: Boolean) { }
+    override fun onViewMedia(viewData: StatusViewData.Concrete, attachmentIndex: Int) { }
+    override fun onViewThread(viewData: StatusViewData.Concrete) { }
+    override fun onExpandedChange(viewData: StatusViewData.Concrete, expanded: Boolean) { }
+    override fun onContentHiddenChange(viewData: StatusViewData.Concrete, isShowing: Boolean) { }
+    override fun onContentCollapsedChange(viewData: StatusViewData.Concrete, isCollapsed: Boolean) { }
+    override fun onVoteInPoll(viewData: StatusViewData.Concrete, choices: List<Int>) { }
+    override fun onShowPollResults(viewData: StatusViewData.Concrete) { }
+    override fun changeFilter(viewData: StatusViewData.Concrete, filtered: Boolean) { }
+    override fun onTranslate(viewData: StatusViewData.Concrete) { }
+    override fun onUntranslate(viewData: StatusViewData.Concrete) { }
+    override fun onBlock(accountId: String) { }
+    override fun onMute(accountId: String, hideNotifications: Boolean, duration: Int?) { }
+    override fun onMuteConversation(viewData: StatusViewData.Concrete) { }
+    override fun onEdit(viewData: StatusViewData.Concrete) { }
+    override fun onDelete(viewData: StatusViewData.Concrete) { }
+    override fun onRedraft(viewData: StatusViewData.Concrete) { }
+    override fun onPin(viewData: StatusViewData.Concrete, pin: Boolean) { }
     override fun onViewTag(tag: String) { }
-    override fun onViewAccount(id: String) { }
+    override fun onViewAccount(accountId: String) { }
     override fun onViewUrl(url: String) { }
+    override fun onReply(viewData: StatusViewData.Concrete) { }
+    override fun onReport(viewData: StatusViewData.Concrete) { }
 }

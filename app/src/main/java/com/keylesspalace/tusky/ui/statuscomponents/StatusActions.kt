@@ -16,20 +16,26 @@
 package com.keylesspalace.tusky.ui.statuscomponents
 
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import com.keylesspalace.tusky.R
 import com.keylesspalace.tusky.interfaces.StatusActionListener
 import com.keylesspalace.tusky.ui.preferences.LocalAccount
-import com.keylesspalace.tusky.viewdata.ConcreteViewData
+import com.keylesspalace.tusky.util.reply
+import com.keylesspalace.tusky.util.showFavs
+import com.keylesspalace.tusky.util.showReblogs
+import com.keylesspalace.tusky.viewdata.StatusViewData
 
 @Composable
-fun <C : ConcreteViewData> statusActions(
-    viewData: C,
-    listener: StatusActionListener<C>
+fun statusActions(
+    statusViewData: StatusViewData.Concrete,
+    listener: StatusActionListener
 ): List<CustomAccessibilityAction> = buildList {
-    val statusViewData = viewData.viewData
     val status = statusViewData.actionable
+
+    val activeAccount = LocalAccount.current
+    val context = LocalContext.current
 
     if (status.spoilerText.isNotEmpty()) {
         addAction(
@@ -39,7 +45,7 @@ fun <C : ConcreteViewData> statusActions(
                 stringResource(R.string.post_content_warning_show_more)
             },
             action = {
-                listener.onExpandedChange(viewData, !statusViewData.isExpanded)
+                listener.onExpandedChange(statusViewData, !statusViewData.isExpanded)
             }
         )
     }
@@ -47,7 +53,9 @@ fun <C : ConcreteViewData> statusActions(
     addAction(
         label = stringResource(R.string.action_reply),
         action = {
-            listener.onReply(viewData)
+            activeAccount?.let {
+                context.reply(statusViewData, it)
+            }
         }
     )
 
@@ -59,7 +67,7 @@ fun <C : ConcreteViewData> statusActions(
                 stringResource(R.string.action_reblog)
             },
             action = {
-                listener.onReblog(viewData, !status.reblogged, null, null)
+                listener.onReblog(statusViewData, !status.reblogged, null, null)
             }
         )
     }
@@ -71,7 +79,7 @@ fun <C : ConcreteViewData> statusActions(
             stringResource(R.string.action_favourite)
         },
         action = {
-            listener.onFavourite(viewData, !status.favourited, null)
+            listener.onFavourite(statusViewData, !status.favourited, null)
         }
     )
 
@@ -82,7 +90,7 @@ fun <C : ConcreteViewData> statusActions(
             stringResource(R.string.action_bookmark)
         },
         action = {
-            listener.onBookmark(viewData, !status.bookmarked)
+            listener.onBookmark(statusViewData, !status.bookmarked)
         }
     )
 
@@ -90,7 +98,7 @@ fun <C : ConcreteViewData> statusActions(
         addAction(
             label = stringResource(R.string.action_open_media_n, index + 1),
             action = {
-                listener.onViewMedia(viewData, index, null)
+                listener.onViewMedia(statusViewData, index)
             }
         )
     }
@@ -115,7 +123,7 @@ fun <C : ConcreteViewData> statusActions(
         addAction(
             label = stringResource(R.string.action_open_reblogged_by),
             action = {
-                listener.onShowReblogs(viewData)
+                context.showReblogs(statusViewData)
             }
         )
     }
@@ -124,7 +132,7 @@ fun <C : ConcreteViewData> statusActions(
         addAction(
             label = stringResource(R.string.action_open_faved_by),
             action = {
-                listener.onShowFavs(viewData)
+                context.showFavs(statusViewData)
             }
         )
     }
@@ -133,19 +141,19 @@ fun <C : ConcreteViewData> statusActions(
         addAction(
             label = stringResource(R.string.action_edit),
             action = {
-                listener.onEdit(status)
+                listener.onEdit(statusViewData)
             }
         )
         addAction(
             label = stringResource(R.string.action_delete),
             action = {
-                listener.onDelete(viewData)
+                listener.onDelete(statusViewData)
             }
         )
         addAction(
             label = stringResource(R.string.action_delete_and_redraft),
             action = {
-                listener.onRedraft(viewData)
+                listener.onRedraft(statusViewData)
             }
         )
     }

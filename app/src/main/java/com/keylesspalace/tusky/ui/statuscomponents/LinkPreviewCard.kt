@@ -62,17 +62,16 @@ import com.keylesspalace.tusky.ui.preferences.LocalPreferences
 import com.keylesspalace.tusky.ui.tuskyColors
 import com.keylesspalace.tusky.util.BlurHashDecoder
 import com.keylesspalace.tusky.util.getRelativeTimeSpanString
-import com.keylesspalace.tusky.viewdata.ConcreteViewData
+import com.keylesspalace.tusky.viewdata.StatusViewData
 import kotlin.math.roundToInt
 import kotlin.math.sqrt
 
 @Composable
-fun <C : ConcreteViewData> LinkPreviewCard(
-    viewData: C,
+fun LinkPreviewCard(
+    statusViewData: StatusViewData.Concrete,
     isExpanded: Boolean,
-    listener: StatusActionListener<C>,
+    listener: StatusActionListener,
 ) {
-    val statusViewData = viewData.viewData
     val status = statusViewData.actionable
     val card = status.card
 
@@ -207,9 +206,9 @@ private fun LinkPreviewImage(
 }
 
 @Composable
-private fun <C : ConcreteViewData> LinkPreviewDescription(
+private fun LinkPreviewDescription(
     card: PreviewCard,
-    listener: StatusActionListener<C>
+    listener: StatusActionListener
 ) {
     Column(
         modifier = Modifier

@@ -16,12 +16,10 @@
 package com.keylesspalace.tusky.components.viewthread
 
 import android.util.Log
-import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import at.connyduck.calladapter.networkresult.NetworkResult
 import at.connyduck.calladapter.networkresult.fold
 import at.connyduck.calladapter.networkresult.getOrElse
-import at.connyduck.calladapter.networkresult.getOrThrow
 import at.connyduck.calladapter.networkresult.map
 import at.connyduck.calladapter.networkresult.onFailure
 import at.connyduck.calladapter.networkresult.onSuccess
@@ -31,13 +29,12 @@ import com.keylesspalace.tusky.appstore.StatusChangedEvent
 import com.keylesspalace.tusky.appstore.StatusComposedEvent
 import com.keylesspalace.tusky.appstore.StatusDeletedEvent
 import com.keylesspalace.tusky.components.timeline.toStatus
-import com.keylesspalace.tusky.components.timeline.util.ifExpected
 import com.keylesspalace.tusky.db.AccountManager
 import com.keylesspalace.tusky.db.AppDatabase
 import com.keylesspalace.tusky.entity.Filter
 import com.keylesspalace.tusky.entity.Status
 import com.keylesspalace.tusky.network.MastodonApi
-import com.keylesspalace.tusky.usecase.TimelineCases
+import com.keylesspalace.tusky.ui.statuscomponents.StatusActionsViewModel
 import com.keylesspalace.tusky.util.toViewData
 import com.keylesspalace.tusky.viewdata.StatusViewData
 import com.keylesspalace.tusky.viewdata.TranslationViewData
@@ -45,7 +42,7 @@ import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
-import kotlinx.coroutines.Job
+import java.util.Locale
 import kotlinx.coroutines.async
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -60,12 +57,11 @@ import kotlinx.coroutines.launch
 @HiltViewModel(assistedFactory = ViewThreadViewModel.Factory::class)
 class ViewThreadViewModel @AssistedInject constructor(
     private val api: MastodonApi,
-    private val timelineCases: TimelineCases,
     private val db: AppDatabase,
     eventHub: EventHub,
     accountManager: AccountManager,
     @Assisted("threadId") val threadId: String
-) : ViewModel() {
+) : StatusActionsViewModel(api, eventHub) {
 
     private val activeAccount = accountManager.activeAccount!!
 
@@ -219,61 +215,6 @@ class ViewThreadViewModel @AssistedInject constructor(
         }
     }
 
-    fun reblog(
-        reblog: Boolean,
-        status: StatusViewData.Concrete,
-        visibility: Status.Visibility = Status.Visibility.PUBLIC
-    ): Job = viewModelScope.launch {
-        try {
-            timelineCases.reblog(status.actionableId, reblog, visibility).getOrThrow()
-        } catch (t: Exception) {
-            ifExpected(t) {
-                Log.d(TAG, "Failed to reblog status " + status.actionableId, t)
-            }
-        }
-    }
-
-    fun favorite(favorite: Boolean, status: StatusViewData.Concrete): Job = viewModelScope.launch {
-        try {
-            timelineCases.favourite(status.actionableId, favorite).getOrThrow()
-        } catch (t: Exception) {
-            ifExpected(t) {
-                Log.d(TAG, "Failed to favourite status " + status.actionableId, t)
-            }
-        }
-    }
-
-    fun bookmark(bookmark: Boolean, status: StatusViewData.Concrete): Job = viewModelScope.launch {
-        try {
-            timelineCases.bookmark(status.actionableId, bookmark).getOrThrow()
-        } catch (t: Exception) {
-            ifExpected(t) {
-                Log.d(TAG, "Failed to bookmark status " + status.actionableId, t)
-            }
-        }
-    }
-
-    fun voteInPoll(choices: List<Int>, status: StatusViewData.Concrete): Job =
-        viewModelScope.launch {
-            val poll = status.status.actionableStatus.poll ?: run {
-                Log.w(TAG, "No poll on status ${status.id}")
-                return@launch
-            }
-
-            val votedPoll = poll.votedCopy(choices)
-            updateStatus(status.id) { status ->
-                status.copy(poll = votedPoll)
-            }
-
-            try {
-                timelineCases.voteInPoll(status.actionableId, poll.id, choices).getOrThrow()
-            } catch (t: Exception) {
-                ifExpected(t) {
-                    Log.d(TAG, "Failed to vote in poll: " + status.actionableId, t)
-                }
-            }
-        }
-
     fun showPollResults(status: StatusViewData.Concrete) = viewModelScope.launch {
         updateStatus(status.id) { it.copy(poll = it.poll?.copy(voted = true)) }
     }
@@ -318,7 +259,7 @@ class ViewThreadViewModel @AssistedInject constructor(
         updateStatusViewData(status.id) { viewData ->
             viewData.copy(translation = TranslationViewData.Loading)
         }
-        return timelineCases.translate(status.actionableId)
+        return api.translate(status.id, Locale.getDefault().language)
             .map { translation ->
                 updateStatusViewData(status.id) { viewData ->
                     viewData.copy(translation = TranslationViewData.Loaded(translation))

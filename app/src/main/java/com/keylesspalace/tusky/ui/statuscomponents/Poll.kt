@@ -74,18 +74,17 @@ import com.keylesspalace.tusky.ui.tuskyColors
 import com.keylesspalace.tusky.ui.tuskyGrey50
 import com.keylesspalace.tusky.util.AbsoluteTimeFormatter
 import com.keylesspalace.tusky.util.formatPollDuration
-import com.keylesspalace.tusky.viewdata.ConcreteViewData
+import com.keylesspalace.tusky.viewdata.StatusViewData
 import com.keylesspalace.tusky.viewdata.calculatePercent
 import java.text.NumberFormat
 import java.util.Date
 
 @Composable
-fun <C : ConcreteViewData> Poll(
-    viewData: C,
+fun Poll(
+    statusViewData: StatusViewData.Concrete,
     isExpanded: Boolean,
-    listener: StatusActionListener<C>
+    listener: StatusActionListener
 ) {
-    val statusViewData = viewData.viewData
     val status = statusViewData.actionable
     val poll = status.poll
 
@@ -145,7 +144,7 @@ fun <C : ConcreteViewData> Poll(
                     .fillMaxHeight(),
                 text = stringResource(R.string.poll_vote),
                 size = TuskyButtonSize.Small,
-                onClick = { listener.onVoteInPoll(viewData, choices) }
+                onClick = { listener.onVoteInPoll(statusViewData, choices) }
             )
             TuskyOutlinedButton(
                 modifier = Modifier
@@ -153,7 +152,7 @@ fun <C : ConcreteViewData> Poll(
                     .fillMaxHeight(),
                 text = stringResource(R.string.poll_show_results),
                 size = TuskyButtonSize.Small,
-                onClick = { listener.onShowPollResults(viewData) }
+                onClick = { listener.onShowPollResults(statusViewData) }
             )
         }
     }
@@ -332,7 +331,7 @@ fun ExpiredPollPreview() {
                 .padding(8.dp)
         ) {
             Poll(
-                viewData = fakeStatusViewData(
+                statusViewData = fakeStatusViewData(
                     poll = pollWithFourOptions.copy(expired = true)
                 ),
                 isExpanded = false,
@@ -352,7 +351,7 @@ fun SingleChoicePollPreview() {
                 .padding(8.dp)
         ) {
             Poll(
-                viewData = fakeStatusViewData(
+                statusViewData = fakeStatusViewData(
                     poll = pollWithFourOptions.copy(
                         multiple = false,
                         expired = false,
@@ -376,7 +375,7 @@ fun MultiChoicePollPreview() {
                 .padding(8.dp)
         ) {
             Poll(
-                viewData = fakeStatusViewData(
+                statusViewData = fakeStatusViewData(
                     poll = pollWithFourOptions.copy(
                         multiple = true,
                         expired = false,

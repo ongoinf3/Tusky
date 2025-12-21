@@ -42,6 +42,7 @@ import androidx.compose.ui.text.intl.Locale
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.core.net.toUri
 import com.keylesspalace.tusky.BaseActivity
 import com.keylesspalace.tusky.R
 import com.keylesspalace.tusky.db.entity.AccountEntity
@@ -57,24 +58,25 @@ import com.keylesspalace.tusky.ui.tuskyColors
 import com.keylesspalace.tusky.util.copyToClipboard
 import com.keylesspalace.tusky.util.shareStatusContent
 import com.keylesspalace.tusky.util.shareStatusLink
-import com.keylesspalace.tusky.viewdata.ConcreteViewData
+import com.keylesspalace.tusky.viewdata.StatusViewData
 import com.keylesspalace.tusky.viewdata.TranslationViewData
 
 @Composable
-fun <C : ConcreteViewData> StatusMoreMenu(
-    viewData: C,
+fun StatusMoreMenu(
+    viewData: StatusViewData.Concrete,
     expanded: Boolean,
     onDismissRequest: () -> Unit,
     translationEnabled: Boolean,
     accounts: List<AccountEntity>,
-    listener: StatusActionListener<C>
+    listener: StatusActionListener
 ) {
     var shareMenuVisible by remember { mutableStateOf(false) }
     var showOpenAsDialog by remember { mutableStateOf(false) }
 
-    val status = viewData.viewData.actionable
+    val status = viewData.actionable
 
-    val isOwnStatus = status.account.id == LocalAccount.current?.accountId
+    val activeAccount = LocalAccount.current
+    val isOwnStatus = status.account.id == activeAccount?.accountId
 
     val context = LocalContext.current
 
@@ -132,6 +134,9 @@ fun <C : ConcreteViewData> StatusMoreMenu(
         )
     }
 
+    val confirmationDialogState = rememberDialogState()
+    Dialog(state = confirmationDialogState)
+
     if (shareMenuVisible) {
         DropdownMenu(
             expanded = expanded,
@@ -152,7 +157,7 @@ fun <C : ConcreteViewData> StatusMoreMenu(
                 onClick = {
                     shareMenuVisible = false
                     onDismissRequest()
-                    context.shareStatusLink(viewData.viewData)
+                    context.shareStatusLink(viewData)
                 }
             )
             DropdownMenuItem(
@@ -160,7 +165,7 @@ fun <C : ConcreteViewData> StatusMoreMenu(
                 onClick = {
                     shareMenuVisible = false
                     onDismissRequest()
-                    context.shareStatusContent(viewData.viewData)
+                    context.shareStatusContent(viewData)
                 }
             )
         }
@@ -169,7 +174,7 @@ fun <C : ConcreteViewData> StatusMoreMenu(
             expanded = expanded,
             onDismissRequest = onDismissRequest
         ) {
-            val translation: Translation? = (viewData.viewData.translation as? TranslationViewData.Loaded)?.data
+            val translation: Translation? = (viewData.translation as? TranslationViewData.Loaded)?.data
             val locale = Locale.current
 
             DropdownMenuItem(
@@ -210,14 +215,14 @@ fun <C : ConcreteViewData> StatusMoreMenu(
                     )
                 }
             }
-            if (!viewData.viewData.filterActive &&
-                viewData.viewData.filter?.action == Filter.Action.WARN
+            if (!viewData.filterActive &&
+                viewData.filter?.action == Filter.Action.WARN
             ) {
                 DropdownMenuItem(
                     text = { Text(stringResource(R.string.action_rehide_status)) },
                     onClick = {
                         onDismissRequest()
-                        listener.changeFilter(filtered = true, viewData)
+                        listener.changeFilter(viewData, filtered = true)
                     }
                 )
             }
@@ -284,32 +289,39 @@ fun <C : ConcreteViewData> StatusMoreMenu(
                     )
                 }
             }
-            DropdownMenuItem(
-                text = {
-                    if (status.muted) {
-                        Text(stringResource(R.string.action_unmute_conversation))
-                    } else {
-                        Text(stringResource(R.string.action_mute_conversation))
+            if (isOwnStatus || accountIsInMentions(activeAccount, status.mentions)) {
+                DropdownMenuItem(
+                    text = {
+                        if (status.muted) {
+                            Text(stringResource(R.string.action_unmute_conversation))
+                        } else {
+                            Text(stringResource(R.string.action_mute_conversation))
+                        }
+                    },
+                    onClick = {
+                        onDismissRequest()
+                        listener.onMuteConversation(viewData)
                     }
-                },
-                onClick = {
-                    onDismissRequest()
-                    listener.onMuteConversation(viewData)
-                }
-            )
+                )
+            }
             if (!isOwnStatus) {
                 DropdownMenuItem(
                     text = { Text(stringResource(R.string.action_mute)) },
                     onClick = {
                         onDismissRequest()
-                        listener.onMute(status.account.id, status.account.username)
+                        confirmationDialogState.showConfirmMuteDialog(status.account.username) { hideNotifications, duration ->
+                            listener.onMute(status.account.id, hideNotifications, duration)
+                        }
                     }
                 )
+
                 DropdownMenuItem(
                     text = { Text(stringResource(R.string.action_block)) },
                     onClick = {
                         onDismissRequest()
-                        listener.onBlock(status.account.id, status.account.username)
+                        confirmationDialogState.showBlockAccountDialog(status.account.username) {
+                            listener.onBlock(status.account.id)
+                        }
                     }
                 )
                 DropdownMenuItem(
@@ -324,24 +336,38 @@ fun <C : ConcreteViewData> StatusMoreMenu(
                     text = { Text(stringResource(R.string.action_edit)) },
                     onClick = {
                         onDismissRequest()
-                        listener.onEdit(status)
+                        listener.onEdit(viewData)
                     }
                 )
+
                 DropdownMenuItem(
                     text = { Text(stringResource(R.string.action_delete)) },
                     onClick = {
                         onDismissRequest()
-                        listener.onDelete(viewData)
+                        confirmationDialogState.showDeleteStatusDialog {
+                            listener.onDelete(viewData)
+                        }
                     }
                 )
                 DropdownMenuItem(
                     text = { Text(stringResource(R.string.action_delete_and_redraft)) },
                     onClick = {
                         onDismissRequest()
-                        listener.onRedraft(viewData)
+                        confirmationDialogState.showConfirmRedraftDialog {
+                            listener.onRedraft(viewData)
+                        }
                     }
                 )
             }
         }
+    }
+}
+
+private fun accountIsInMentions(
+    account: AccountEntity?,
+    mentions: List<Status.Mention>
+): Boolean {
+    return mentions.any { mention ->
+        account?.username == mention.username && account.domain == mention.url.toUri().host
     }
 }

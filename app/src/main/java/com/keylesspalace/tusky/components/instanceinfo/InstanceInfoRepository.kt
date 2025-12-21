@@ -46,12 +46,13 @@ import kotlinx.coroutines.withContext
 class InstanceInfoRepository @Inject constructor(
     private val api: MastodonApi,
     db: AppDatabase,
-    accountManager: AccountManager,
+    private val accountManager: AccountManager,
     @ApplicationScope
     private val externalScope: CoroutineScope
 ) {
     private val dao = db.instanceDao()
-    private val instanceName = accountManager.activeAccount!!.domain
+    private val instanceName
+        get() = accountManager.activeAccount!!.domain
 
     val defaultInstanceInfo = null.toInfoOrDefault()
 

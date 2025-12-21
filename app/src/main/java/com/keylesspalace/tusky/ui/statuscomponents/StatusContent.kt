@@ -23,15 +23,14 @@ import com.keylesspalace.tusky.ui.statuscomponents.text.mastodonHtmlText
 import com.keylesspalace.tusky.ui.statuscomponents.text.toAnnotatedString
 import com.keylesspalace.tusky.ui.tuskyColors
 import com.keylesspalace.tusky.util.localeNameForUntrustedISO639LangCode
-import com.keylesspalace.tusky.viewdata.ConcreteViewData
+import com.keylesspalace.tusky.viewdata.StatusViewData
 import com.keylesspalace.tusky.viewdata.TranslationViewData
 
 @Composable
-fun <C : ConcreteViewData> ColumnScope.StatusContent(
-    viewData: C,
-    listener: StatusActionListener<C>
+fun ColumnScope.StatusContent(
+    statusViewData: StatusViewData.Concrete,
+    listener: StatusActionListener
 ) {
-    val statusViewData = viewData.viewData
     val status = statusViewData.actionable
 
     var isExpanded by remember(statusViewData.isExpanded) { mutableStateOf(statusViewData.isExpanded) }
@@ -75,7 +74,7 @@ fun <C : ConcreteViewData> ColumnScope.StatusContent(
                     text = stringResource(R.string.action_show_original),
                     size = TuskyButtonSize.Small,
                     onClick = {
-                        listener.onUntranslate(viewData)
+                        listener.onUntranslate(statusViewData)
                     }
                 )
             }
@@ -97,7 +96,7 @@ fun <C : ConcreteViewData> ColumnScope.StatusContent(
             },
             onClick = {
                 isExpanded = !isExpanded
-                listener.onExpandedChange(viewData, isExpanded)
+                listener.onExpandedChange(statusViewData, isExpanded)
             },
             size = TuskyButtonSize.Small,
             modifier = Modifier
@@ -117,7 +116,7 @@ fun <C : ConcreteViewData> ColumnScope.StatusContent(
         textColor = tuskyColors.primaryTextColor,
         onContentCollapsedChange = {
             isCollapsed = !isCollapsed
-            listener.onContentCollapsedChange(viewData, isCollapsed)
+            listener.onContentCollapsedChange(statusViewData, isCollapsed)
         },
         modifier = Modifier.padding(top = 6.dp)
     )
@@ -126,8 +125,8 @@ fun <C : ConcreteViewData> ColumnScope.StatusContent(
         MediaAttachments(
             attachments = statusViewData.attachments,
             translatedDescriptions = statusViewData.translation?.data?.mediaAttachments,
-            onOpenAttachment = { index -> listener.onViewMedia(viewData, index, null) },
-            onMediaHiddenChanged = { listener.onContentHiddenChange(viewData, !statusViewData.isShowingContent) },
+            onOpenAttachment = { index -> listener.onViewMedia(statusViewData, index) },
+            onMediaHiddenChanged = { listener.onContentHiddenChange(statusViewData, !statusViewData.isShowingContent) },
             sensitive = status.sensitive,
             showMedia = statusViewData.isShowingContent,
             downloadPreviews = LocalAccount.current?.mediaPreviewEnabled ?: true,
@@ -138,13 +137,13 @@ fun <C : ConcreteViewData> ColumnScope.StatusContent(
     }
 
     Poll(
-        viewData = viewData,
+        statusViewData = statusViewData,
         isExpanded = isExpanded,
         listener = listener
     )
 
     LinkPreviewCard(
-        viewData = viewData,
+        statusViewData = statusViewData,
         isExpanded = isExpanded,
         listener = listener
     )

@@ -50,13 +50,13 @@ import com.keylesspalace.tusky.ui.statuscomponents.fake.noopListener
 import com.keylesspalace.tusky.ui.statuscomponents.text.emojify
 import com.keylesspalace.tusky.ui.statuscomponents.text.toInlineContent
 import com.keylesspalace.tusky.ui.tuskyColors
-import com.keylesspalace.tusky.viewdata.ConcreteViewData
+import com.keylesspalace.tusky.viewdata.StatusViewData
 
 @OptIn(ExperimentalGlideComposeApi::class)
 @Composable
-fun <C : ConcreteViewData> Status(
-    viewData: C,
-    listener: StatusActionListener<C>,
+fun Status(
+    statusViewData: StatusViewData.Concrete,
+    listener: StatusActionListener,
     translationEnabled: Boolean,
     accounts: List<AccountEntity>,
     modifier: Modifier = Modifier,
@@ -64,18 +64,17 @@ fun <C : ConcreteViewData> Status(
     // Todo: remove once no longer needed for notifications
     showDivider: Boolean = true
 ) {
-    val statusViewData = viewData.viewData
     val status = statusViewData.actionable
 
     val actions = statusActions(
-        viewData = viewData,
+        statusViewData = statusViewData,
         listener = listener
     )
 
     Column(
         modifier
             .clickable {
-                listener.onViewThread(viewData)
+                listener.onViewThread(statusViewData)
             }
             .semantics(mergeDescendants = true) {
                 customActions = actions
@@ -150,13 +149,13 @@ fun <C : ConcreteViewData> Status(
                 }
 
                 StatusContent(
-                    viewData = viewData,
+                    statusViewData = statusViewData,
                     listener = listener
                 )
             }
         }
         StatusButtons(
-            viewData = viewData,
+            statusViewData = statusViewData,
             listener = listener,
             translationEnabled = translationEnabled,
             accounts = accounts,
@@ -175,7 +174,7 @@ fun <C : ConcreteViewData> Status(
 fun StatusPreview() {
     TuskyPreviewTheme {
         Status(
-            viewData = fakeStatusViewData(),
+            statusViewData = fakeStatusViewData(),
             listener = noopListener,
             translationEnabled = false,
             accounts = emptyList(),

@@ -36,7 +36,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -106,24 +105,6 @@ fun TuskyOutlinedButton(
 @Composable
 fun TuskyTextButton(
     text: String,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    size: TuskyButtonSize = TuskyButtonSize.Standard
-) {
-    TextButton(
-        onClick = onClick,
-        shape = TuskyButtonShape,
-        contentPadding = size.padding,
-        modifier = modifier
-            .heightIn(min = size.minHeight)
-    ) {
-        Text(text)
-    }
-}
-
-@Composable
-fun TuskyTextButton(
-    text: AnnotatedString,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     size: TuskyButtonSize = TuskyButtonSize.Standard

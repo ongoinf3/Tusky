@@ -53,22 +53,23 @@ import com.keylesspalace.tusky.viewdata.NotificationViewData
  */
 @Composable
 fun StatusNotification(
-    viewData: NotificationViewData.Concrete,
-    listener: StatusActionListener<NotificationViewData.Concrete>,
+    notificationViewData: NotificationViewData.Concrete,
+    listener: StatusActionListener,
     modifier: Modifier = Modifier
 ) {
+    val statusViewData = notificationViewData.statusViewData ?: return
+    val status = statusViewData.status
+
     Column(
         modifier = modifier.clickable {
-            listener.onViewThread(viewData)
+            listener.onViewThread(statusViewData)
         }
             .padding(top = 8.dp)
     ) {
         NotificationInfo(
-            notificationViewData = viewData,
+            notificationViewData = notificationViewData,
             listener = listener
         )
-
-        val status = viewData.viewData.status
 
         Row(
             modifier = Modifier.padding(start = 14.dp, top = 6.dp, end = 14.dp)
@@ -77,8 +78,8 @@ fun StatusNotification(
                 url = status.account.avatar,
                 staticUrl = status.account.staticAvatar,
                 isBot = status.account.bot,
-                boostedAvatarUrl = viewData.account.avatar,
-                staticBoostedAvatarUrl = viewData.account.staticAvatar,
+                boostedAvatarUrl = notificationViewData.account.avatar,
+                staticBoostedAvatarUrl = notificationViewData.account.staticAvatar,
                 onOpenProfile = {
                     listener.onViewAccount(status.account.id)
                 },
@@ -135,7 +136,7 @@ fun StatusNotification(
                     )
                 }
 
-                var isExpanded by remember(viewData.viewData.isExpanded) { mutableStateOf(viewData.viewData.isExpanded) }
+                var isExpanded by remember(statusViewData.isExpanded) { mutableStateOf(statusViewData.isExpanded) }
 
                 if (status.spoilerText.isNotEmpty()) {
                     Text(
@@ -152,7 +153,7 @@ fun StatusNotification(
                         },
                         onClick = {
                             isExpanded = !isExpanded
-                            listener.onExpandedChange(viewData, isExpanded)
+                            listener.onExpandedChange(statusViewData, isExpanded)
                         },
                         size = TuskyButtonSize.Small,
                         modifier = Modifier
@@ -162,11 +163,11 @@ fun StatusNotification(
                     )
                 }
 
-                var isCollapsed by remember(viewData.viewData.isCollapsed) { mutableStateOf(viewData.viewData.isCollapsed) }
+                var isCollapsed by remember(statusViewData.isCollapsed) { mutableStateOf(statusViewData.isCollapsed) }
 
                 val (content, _) = if (isExpanded || status.spoilerText.isEmpty()) {
                     mastodonHtmlText(
-                        status = viewData.viewData,
+                        status = statusViewData,
                         onMentionClick = { accountId -> listener.onViewAccount(accountId) },
                         onHashtagClick = { tag -> listener.onViewTag(tag) },
                         onUrlClick = { url -> listener.onViewUrl(url) },
@@ -180,13 +181,13 @@ fun StatusNotification(
 
                 StatusText(
                     content = content,
-                    status = viewData.viewData,
+                    status = statusViewData,
                     isCollapsed = isCollapsed,
                     isExpanded = isExpanded,
                     textColor = tuskyColors.tertiaryTextColor,
                     onContentCollapsedChange = {
                         isCollapsed = !isCollapsed
-                        listener.onContentCollapsedChange(viewData, isCollapsed)
+                        listener.onContentCollapsedChange(statusViewData, isCollapsed)
                     },
                     modifier = Modifier.padding(top = 6.dp)
                 )
@@ -243,7 +244,7 @@ fun StatusNotification(
 fun StatusNotificationPreview() {
     TuskyPreviewTheme {
         StatusNotification(
-            viewData = NotificationViewData.Concrete(
+            notificationViewData = NotificationViewData.Concrete(
                 id = "1",
                 type = Notification.Type.Favourite,
                 account = fakeTimelineAccount,

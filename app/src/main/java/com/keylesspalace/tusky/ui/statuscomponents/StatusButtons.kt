@@ -56,21 +56,18 @@ import com.keylesspalace.tusky.ui.tuskyGreenLight
 import com.keylesspalace.tusky.ui.tuskyOrange
 import com.keylesspalace.tusky.ui.tuskyOrangeLight
 import com.keylesspalace.tusky.util.formatNumber
-import com.keylesspalace.tusky.viewdata.ConcreteViewData
+import com.keylesspalace.tusky.viewdata.StatusViewData
 
 @Composable
-fun <C : ConcreteViewData> StatusButtons(
-    viewData: C,
-    listener: StatusActionListener<C>,
+fun StatusButtons(
+    statusViewData: StatusViewData.Concrete,
+    listener: StatusActionListener,
     translationEnabled: Boolean,
     accounts: List<AccountEntity>,
     modifier: Modifier = Modifier,
-    showStats: Boolean = LocalPreferences.current.showStatsInline
+    showStats: Boolean = !statusViewData.isDetailed && LocalPreferences.current.showStatsInline
 ) {
-    val statusViewData = viewData.viewData
     val status = statusViewData.actionable
-
-    val showStats = !statusViewData.isDetailed && LocalPreferences.current.showStatsInline
 
     val description = buildString {
         if (status.reblogged) {
@@ -117,7 +114,7 @@ fun <C : ConcreteViewData> StatusButtons(
         createHorizontalChain(replyButton, reblogButton, favButton, bookmarkButton, moreButton, chainStyle = ChainStyle.SpreadInside)
         IconButton(
             onClick = {
-                listener.onReply(viewData)
+                listener.onReply(statusViewData)
             },
             modifier = Modifier.constrainAs(replyButton) {
                 start.linkTo(parent.start)
@@ -182,7 +179,7 @@ fun <C : ConcreteViewData> StatusButtons(
             SparkButton(
                 animateOnClick = false,
                 onClick = {
-                    listener.onReblog(viewData, !reblogged, null, state = sparkButtonState)
+                    listener.onReblog(statusViewData, !reblogged, null, state = sparkButtonState)
                 },
                 state = sparkButtonState,
                 primaryColor = tuskyBlueDark,
@@ -233,7 +230,7 @@ fun <C : ConcreteViewData> StatusButtons(
         SparkButton(
             animateOnClick = false,
             onClick = {
-                listener.onFavourite(viewData, !favourited, state = sparkButtonState)
+                listener.onFavourite(statusViewData, !favourited, state = sparkButtonState)
             },
             state = sparkButtonState,
             primaryColor = tuskyOrange,
@@ -281,7 +278,7 @@ fun <C : ConcreteViewData> StatusButtons(
             animateOnClick = !bookmarked,
             onClick = {
                 bookmarked = !bookmarked
-                listener.onBookmark(viewData, bookmarked)
+                listener.onBookmark(statusViewData, bookmarked)
             },
             primaryColor = tuskyGreenDark,
             secondaryColor = tuskyGreenLight,
@@ -329,7 +326,7 @@ fun <C : ConcreteViewData> StatusButtons(
                 )
             }
             StatusMoreMenu(
-                viewData = viewData,
+                viewData = statusViewData,
                 expanded = moreVisible,
                 onDismissRequest = {
                     moreVisible = !moreVisible
@@ -347,7 +344,7 @@ fun <C : ConcreteViewData> StatusButtons(
 fun StatusButtonsPreview() {
     TuskyPreviewTheme {
         StatusButtons(
-            viewData = fakeStatusViewData(),
+            statusViewData = fakeStatusViewData(),
             listener = noopListener,
             translationEnabled = false,
             accounts = emptyList(),
@@ -364,7 +361,7 @@ fun StatusButtonsPreview() {
 fun StatusButtonsWithStatsPreview() {
     TuskyPreviewTheme {
         StatusButtons(
-            viewData = fakeStatusViewData(),
+            statusViewData = fakeStatusViewData(),
             listener = noopListener,
             translationEnabled = false,
             accounts = emptyList(),

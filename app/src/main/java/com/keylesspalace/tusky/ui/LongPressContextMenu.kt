@@ -70,7 +70,12 @@ fun LongPressContextMenu(
             Popup(
                 properties = PopupProperties(focusable = true),
                 popupPositionProvider = object : PopupPositionProvider {
-                    override fun calculatePosition(anchorBounds: IntRect, windowSize: IntSize, layoutDirection: LayoutDirection, popupContentSize: IntSize): IntOffset {
+                    override fun calculatePosition(
+                        anchorBounds: IntRect,
+                        windowSize: IntSize,
+                        layoutDirection: LayoutDirection,
+                        popupContentSize: IntSize
+                    ): IntOffset {
                         // convert the touch offset, which is relative to the touched element, to window coordinates
                         val touchX = anchorBounds.left + touchPoint.x.toInt()
                         val touchY = anchorBounds.top + touchPoint.y.toInt()

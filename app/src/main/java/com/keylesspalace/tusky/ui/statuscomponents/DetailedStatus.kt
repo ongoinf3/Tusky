@@ -36,6 +36,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -68,6 +69,8 @@ import com.keylesspalace.tusky.ui.statuscomponents.text.emojify
 import com.keylesspalace.tusky.ui.statuscomponents.text.linkStyles
 import com.keylesspalace.tusky.ui.statuscomponents.text.toInlineContent
 import com.keylesspalace.tusky.ui.tuskyColors
+import com.keylesspalace.tusky.util.showFavs
+import com.keylesspalace.tusky.util.showReblogs
 import com.keylesspalace.tusky.viewdata.StatusViewData
 import java.text.DateFormat
 import java.text.NumberFormat
@@ -76,15 +79,16 @@ import java.text.NumberFormat
 @Composable
 fun DetailedStatus(
     statusViewData: StatusViewData.Concrete,
-    listener: StatusActionListener<StatusViewData.Concrete>,
+    listener: StatusActionListener,
     translationEnabled: Boolean,
     accounts: List<AccountEntity>,
+    showEdits: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val status = statusViewData.actionable
 
     val actions = statusActions(
-        viewData = statusViewData,
+        statusViewData = statusViewData,
         listener = listener
     )
 
@@ -148,13 +152,14 @@ fun DetailedStatus(
             }
 
             StatusContent(
-                viewData = statusViewData,
+                statusViewData = statusViewData,
                 listener = listener
             )
 
             DetailedMetadata(
                 statusViewData = statusViewData,
                 listener = listener,
+                showEdits = showEdits,
                 modifier = Modifier.padding(top = 8.dp)
             )
             HorizontalDivider(
@@ -162,13 +167,12 @@ fun DetailedStatus(
             )
             DetailedStatistics(
                 statusViewData = statusViewData,
-                listener = listener,
                 modifier = Modifier.padding(top = 6.dp)
             )
         }
 
         StatusButtons(
-            viewData = statusViewData,
+            statusViewData = statusViewData,
             listener = listener,
             translationEnabled = translationEnabled,
             accounts = accounts,
@@ -186,7 +190,8 @@ private val dateFormat = DateFormat.getDateTimeInstance(DateFormat.DEFAULT, Date
 @Composable
 private fun DetailedMetadata(
     statusViewData: StatusViewData.Concrete,
-    listener: StatusActionListener<StatusViewData.Concrete>,
+    listener: StatusActionListener,
+    showEdits: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val status = statusViewData.actionable
@@ -211,7 +216,7 @@ private fun DetailedMetadata(
                     tag = "edited",
                     styles = linkStyles(),
                     linkInteractionListener = {
-                        listener.onShowEdits(statusViewData)
+                        showEdits()
                     }
                 )
             ) {
@@ -274,9 +279,9 @@ private fun DetailedMetadata(
 @Composable
 private fun DetailedStatistics(
     statusViewData: StatusViewData.Concrete,
-    listener: StatusActionListener<StatusViewData.Concrete>,
     modifier: Modifier = Modifier
 ) {
+    val context = LocalContext.current
     Row(
         modifier = modifier
     ) {
@@ -286,7 +291,7 @@ private fun DetailedStatistics(
             color = tuskyColors.tertiaryTextColor,
             modifier = Modifier
                 .clickable {
-                    listener.onShowReblogs(statusViewData)
+                    context.showReblogs(statusViewData)
                 }
         )
         Text(
@@ -296,7 +301,7 @@ private fun DetailedStatistics(
             modifier = Modifier
                 .padding(start = 12.dp)
                 .clickable {
-                    listener.onShowFavs(statusViewData)
+                    context.showFavs(statusViewData)
                 }
         )
     }
@@ -350,6 +355,7 @@ fun DetailedStatusPreview() {
             listener = noopListener,
             translationEnabled = false,
             accounts = emptyList(),
+            showEdits = { },
             modifier = Modifier.background(colorScheme.background)
         )
     }
