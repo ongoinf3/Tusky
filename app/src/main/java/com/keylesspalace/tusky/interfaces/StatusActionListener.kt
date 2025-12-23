@@ -54,7 +54,7 @@ interface StatusActionListener : LinkListener {
      */
     fun onContentCollapsedChange(viewData: StatusViewData.Concrete, isCollapsed: Boolean)
 
-    fun onVoteInPoll(viewData: StatusViewData.Concrete, choices: List<Int>)
+    fun onVoteInPoll(viewData: StatusViewData.Concrete, pollId: String, choices: List<Int>)
 
     fun onShowPollResults(viewData: StatusViewData.Concrete)
 

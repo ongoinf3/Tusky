@@ -144,7 +144,7 @@ fun Poll(
                     .fillMaxHeight(),
                 text = stringResource(R.string.poll_vote),
                 size = TuskyButtonSize.Small,
-                onClick = { listener.onVoteInPoll(statusViewData, choices) }
+                onClick = { listener.onVoteInPoll(statusViewData, poll.id, choices) }
             )
             TuskyOutlinedButton(
                 modifier = Modifier

@@ -584,8 +584,8 @@ class TimelineFragment :
         viewModel.changeContentCollapsed(isCollapsed, status)
     }
 
-    override fun onVoteInPoll(viewData: StatusViewData.Concrete, choices: List<Int>) {
-        viewModel.voteInPoll(viewData.actionableId, viewData.actionable.poll!!.id, choices)
+    override fun onVoteInPoll(viewData: StatusViewData.Concrete, pollId: String, choices: List<Int>) {
+        viewModel.voteInPoll(viewData.actionableId, pollId, choices)
     }
 
     override fun onShowPollResults(viewData: StatusViewData.Concrete) {

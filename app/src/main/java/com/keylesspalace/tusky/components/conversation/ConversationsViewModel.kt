@@ -24,10 +24,12 @@ import androidx.paging.cachedIn
 import androidx.paging.map
 import at.connyduck.calladapter.networkresult.fold
 import com.keylesspalace.tusky.appstore.EventHub
+import com.keylesspalace.tusky.appstore.PollVoteEvent
 import com.keylesspalace.tusky.appstore.StatusChangedEvent
 import com.keylesspalace.tusky.db.AccountManager
 import com.keylesspalace.tusky.db.AppDatabase
 import com.keylesspalace.tusky.db.ConversationsDao
+import com.keylesspalace.tusky.entity.Poll
 import com.keylesspalace.tusky.entity.Status
 import com.keylesspalace.tusky.network.MastodonApi
 import com.keylesspalace.tusky.viewdata.StatusViewData
@@ -70,8 +72,9 @@ class ConversationsViewModel @Inject constructor(
     init {
         viewModelScope.launch {
             eventHub.events.collect { event ->
-                if (event is StatusChangedEvent) {
-                    updateStatus(event.status)
+                when (event) {
+                    is StatusChangedEvent -> updateStatus(event.status)
+                    is PollVoteEvent -> handlePollVotedEvent(event.statusId, event.poll)
                 }
             }
         }
@@ -123,6 +126,14 @@ class ConversationsViewModel @Inject constructor(
         conversationsDao.update(
             status = status,
             tuskyAccountId = accountId
+        )
+    }
+
+    private suspend fun handlePollVotedEvent(statusId: String, poll: Poll) {
+        conversationsDao.updatePoll(
+            tuskyAccountId = accountId,
+            statusId = statusId,
+            poll = poll
         )
     }
 

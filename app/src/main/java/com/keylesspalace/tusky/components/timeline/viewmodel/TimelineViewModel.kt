@@ -21,6 +21,7 @@ import androidx.paging.PagingData
 import at.connyduck.calladapter.networkresult.NetworkResult
 import com.keylesspalace.tusky.appstore.EventHub
 import com.keylesspalace.tusky.appstore.FilterUpdatedEvent
+import com.keylesspalace.tusky.appstore.PollShowResultsEvent
 import com.keylesspalace.tusky.appstore.PreferenceChangedEvent
 import com.keylesspalace.tusky.components.preference.PreferencesFragment.ReadingOrder
 import com.keylesspalace.tusky.db.AccountManager
@@ -94,7 +95,7 @@ abstract class TimelineViewModel(
     }
 
     fun showPollResults(status: StatusViewData.Concrete) = viewModelScope.launch {
-        // TODO
+        eventHub.dispatch(PollShowResultsEvent(status.actionableId))
     }
 
     abstract fun changeExpanded(expanded: Boolean, status: StatusViewData.Concrete)

@@ -24,13 +24,20 @@ import androidx.paging.cachedIn
 import at.connyduck.calladapter.networkresult.NetworkResult
 import at.connyduck.calladapter.networkresult.map
 import at.connyduck.calladapter.networkresult.onFailure
+import com.keylesspalace.tusky.appstore.BlockEvent
 import com.keylesspalace.tusky.appstore.EventHub
+import com.keylesspalace.tusky.appstore.MuteEvent
+import com.keylesspalace.tusky.appstore.PollVoteEvent
+import com.keylesspalace.tusky.appstore.StatusChangedEvent
+import com.keylesspalace.tusky.appstore.StatusDeletedEvent
 import com.keylesspalace.tusky.components.search.paging.SearchPagingSource
 import com.keylesspalace.tusky.components.search.paging.SearchRemoteMediator
 import com.keylesspalace.tusky.components.search.paging.SearchStatusPagingSource
 import com.keylesspalace.tusky.db.AccountManager
 import com.keylesspalace.tusky.db.entity.AccountEntity
 import com.keylesspalace.tusky.entity.Filter
+import com.keylesspalace.tusky.entity.Poll
+import com.keylesspalace.tusky.entity.Status
 import com.keylesspalace.tusky.network.MastodonApi
 import com.keylesspalace.tusky.util.toViewData
 import com.keylesspalace.tusky.viewdata.StatusViewData
@@ -39,6 +46,7 @@ import com.keylesspalace.tusky.viewmodel.StatusActionsViewModel
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.util.Locale
 import javax.inject.Inject
+import kotlin.collections.map
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -148,7 +156,13 @@ class SearchViewModel @Inject constructor(
     init {
         viewModelScope.launch {
             eventHub.events.collect { event ->
-                // TODO
+                when (event) {
+                    is StatusChangedEvent -> handleStatusChangedEvent(event.status)
+                    is PollVoteEvent -> handlePollVotedEvent(event.statusId, event.poll)
+                    is BlockEvent -> removeAllByAccountId(event.accountId)
+                    is MuteEvent -> removeAllByAccountId(event.accountId)
+                    is StatusDeletedEvent -> removeStatus(event.statusId)
+                }
             }
         }
     }
@@ -202,8 +216,38 @@ class SearchViewModel @Inject constructor(
     }
 
     fun changeFilter(filtered: Boolean, status: StatusViewData.Concrete) {
-        viewModelScope.launch {
-            updateStatusViewData(status.copy(filterActive = filtered))
+        updateStatusViewData(status.copy(filterActive = filtered))
+    }
+
+    private fun handleStatusChangedEvent(status: Status) {
+        updateStatusViewData(status.id) { viewData ->
+            status.toViewData(
+                isShowingContent = viewData.isShowingContent,
+                isExpanded = viewData.isExpanded,
+                isCollapsed = viewData.isCollapsed,
+                isDetailed = viewData.isDetailed,
+                translation = viewData.translation,
+                filterKind = Filter.Kind.THREAD,
+                filterActive = viewData.filterActive
+            )
+        }
+    }
+
+    private fun handlePollVotedEvent(statusId: String, poll: Poll) {
+        updateStatus(statusId) { status ->
+            status.copy(poll = poll)
+        }
+    }
+
+    private fun removeAllByAccountId(accountId: String) {
+        if (loadedStatuses.removeAll { it.status.account.id == accountId }) {
+            statusesPagingSourceFactory.invalidate()
+        }
+    }
+
+    private fun removeStatus(statusId: String) {
+        if (loadedStatuses.removeAll { it.id == statusId }) {
+            statusesPagingSourceFactory.invalidate()
         }
     }
 
@@ -212,6 +256,26 @@ class SearchViewModel @Inject constructor(
         if (idx >= 0) {
             loadedStatuses[idx] = newStatusViewData
             statusesPagingSourceFactory.invalidate()
+        }
+    }
+
+    private fun updateStatusViewData(
+        statusId: String,
+        updater: (StatusViewData.Concrete) -> StatusViewData.Concrete
+    ) {
+        val idx = loadedStatuses.indexOfFirst { it.id == statusId }
+        if (idx >= 0) {
+            val statusViewData = loadedStatuses[idx]
+            loadedStatuses[idx] = updater(statusViewData)
+            statusesPagingSourceFactory.invalidate()
+        }
+    }
+
+    private fun updateStatus(statusId: String, updater: (Status) -> Status) {
+        updateStatusViewData(statusId) { viewData ->
+            viewData.copy(
+                status = updater(viewData.status)
+            )
         }
     }
 

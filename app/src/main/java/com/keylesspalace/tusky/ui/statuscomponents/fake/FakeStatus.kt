@@ -197,7 +197,7 @@ val noopListener = object : StatusActionListener {
     override fun onExpandedChange(viewData: StatusViewData.Concrete, expanded: Boolean) { }
     override fun onContentHiddenChange(viewData: StatusViewData.Concrete, isShowing: Boolean) { }
     override fun onContentCollapsedChange(viewData: StatusViewData.Concrete, isCollapsed: Boolean) { }
-    override fun onVoteInPoll(viewData: StatusViewData.Concrete, choices: List<Int>) { }
+    override fun onVoteInPoll(viewData: StatusViewData.Concrete, pollId: String, choices: List<Int>) { }
     override fun onShowPollResults(viewData: StatusViewData.Concrete) { }
     override fun changeFilter(viewData: StatusViewData.Concrete, filtered: Boolean) { }
     override fun onTranslate(viewData: StatusViewData.Concrete) { }

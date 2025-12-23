@@ -136,4 +136,15 @@ WHERE accountId = :tuskyAccountId AND s_id = :statusId"""
         statusId: String,
         contentCollapsed: Boolean
     )
+
+    @Query(
+        """UPDATE ConversationEntity SET s_poll = :poll
+WHERE accountId = :tuskyAccountId AND s_id = :statusId"""
+    )
+    @TypeConverters(Converters::class)
+    suspend fun updatePoll(
+        tuskyAccountId: Long,
+        statusId: String,
+        poll: Poll?
+    )
 }

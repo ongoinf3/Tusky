@@ -26,6 +26,7 @@ import at.connyduck.calladapter.networkresult.onSuccess
 import com.keylesspalace.tusky.R
 import com.keylesspalace.tusky.appstore.BlockEvent
 import com.keylesspalace.tusky.appstore.EventHub
+import com.keylesspalace.tusky.appstore.PollVoteEvent
 import com.keylesspalace.tusky.appstore.StatusChangedEvent
 import com.keylesspalace.tusky.appstore.StatusComposedEvent
 import com.keylesspalace.tusky.appstore.StatusDeletedEvent
@@ -33,6 +34,7 @@ import com.keylesspalace.tusky.components.timeline.toStatus
 import com.keylesspalace.tusky.db.AccountManager
 import com.keylesspalace.tusky.db.AppDatabase
 import com.keylesspalace.tusky.entity.Filter
+import com.keylesspalace.tusky.entity.Poll
 import com.keylesspalace.tusky.entity.Status
 import com.keylesspalace.tusky.network.MastodonApi
 import com.keylesspalace.tusky.ui.SnackbarError
@@ -81,6 +83,7 @@ class ViewThreadViewModel @AssistedInject constructor(
                 .collect { event ->
                     when (event) {
                         is StatusChangedEvent -> handleStatusChangedEvent(event.status)
+                        is PollVoteEvent -> handlePollVotedEvent(event.statusId, event.poll)
                         is BlockEvent -> removeAllByAccountId(event.accountId)
                         is StatusComposedEvent -> handleStatusComposedEvent(event)
                         is StatusDeletedEvent -> removeStatus(event.statusId)
@@ -116,7 +119,6 @@ class ViewThreadViewModel @AssistedInject constructor(
         viewModelScope.launch {
             val contextCall = async { api.statusContext(threadId) }
 
-            val isRefreshing = _uiState.value is ThreadUiState.Success
             val statusAndAccount = db.timelineStatusDao().getStatusWithAccount(activeAccount.id, threadId)
 
             var detailedStatus = if (statusAndAccount != null) {
@@ -285,6 +287,12 @@ class ViewThreadViewModel @AssistedInject constructor(
                 filterKind = Filter.Kind.THREAD,
                 filterActive = viewData.filterActive
             )
+        }
+    }
+
+    private fun handlePollVotedEvent(statusId: String, poll: Poll) {
+        updateStatus(statusId) { status ->
+            status.copy(poll = poll)
         }
     }
 

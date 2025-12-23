@@ -236,8 +236,8 @@ class NotificationRequestDetailsFragment :
         viewModel.changeContentCollapsed(isCollapsed, viewData)
     }
 
-    override fun onVoteInPoll(viewData: StatusViewData.Concrete, choices: List<Int>) {
-        viewModel.voteInPoll(viewData.id, viewData.status.poll!!.id, choices)
+    override fun onVoteInPoll(viewData: StatusViewData.Concrete, pollId: String, choices: List<Int>) {
+        viewModel.voteInPoll(viewData.id, pollId, choices)
     }
 
     override fun onShowPollResults(viewData: StatusViewData.Concrete) {
