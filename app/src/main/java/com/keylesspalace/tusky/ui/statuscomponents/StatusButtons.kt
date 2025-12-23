@@ -29,12 +29,14 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.tooling.preview.PreviewLightDark
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.constraintlayout.compose.ChainStyle
 import androidx.constraintlayout.compose.ConstraintLayout
@@ -114,7 +116,12 @@ fun <C : ConcreteViewData> StatusButtons(
 
         val (replyButton, replyCount, reblogButton, reblogCount, favButton, favCount, bookmarkButton, moreButton) = createRefs()
 
-        createHorizontalChain(replyButton, reblogButton, favButton, bookmarkButton, moreButton, chainStyle = ChainStyle.SpreadInside)
+        // work around for https://issuetracker.google.com/issues/455056601
+        if (LocalLayoutDirection.current == LayoutDirection.Ltr) {
+            createHorizontalChain(replyButton, reblogButton, favButton, bookmarkButton, moreButton, chainStyle = ChainStyle.SpreadInside)
+        } else {
+            createHorizontalChain(moreButton, bookmarkButton, favButton, reblogButton, replyButton, chainStyle = ChainStyle.SpreadInside)
+        }
         IconButton(
             onClick = {
                 listener.onReply(viewData)
