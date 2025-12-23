@@ -541,11 +541,11 @@ class TimelineFragment :
     ) {
         if (reblog && visibility == null) {
             confirmReblog(preferences) { visibility ->
-                viewModel.reblog(viewData.id, reblog, visibility)
+                viewModel.reblog(viewData.actionableId, reblog, visibility)
                 state?.animate()
             }
         } else {
-            viewModel.reblog(viewData.id, reblog, visibility ?: Status.Visibility.PUBLIC)
+            viewModel.reblog(viewData.actionableId, reblog, visibility ?: Status.Visibility.PUBLIC)
             if (reblog) {
                 state?.animate()
             }
@@ -559,16 +559,16 @@ class TimelineFragment :
     ) {
         if (favourite) {
             confirmFavourite(preferences) {
-                viewModel.favorite(viewData.id, true)
+                viewModel.favorite(viewData.actionableId, true)
                 state?.animate()
             }
         } else {
-            viewModel.favorite(viewData.id, false)
+            viewModel.favorite(viewData.actionableId, false)
         }
     }
 
     override fun onBookmark(viewData: StatusViewData.Concrete, bookmark: Boolean) {
-        viewModel.bookmark(viewData.id, bookmark)
+        viewModel.bookmark(viewData.actionableId, bookmark)
     }
 
     override fun onExpandedChange(viewData: StatusViewData.Concrete, expanded: Boolean) {
@@ -585,7 +585,7 @@ class TimelineFragment :
     }
 
     override fun onVoteInPoll(viewData: StatusViewData.Concrete, choices: List<Int>) {
-        viewModel.voteInPoll(viewData.id, viewData.status.poll!!.id, choices)
+        viewModel.voteInPoll(viewData.actionableId, viewData.actionable.poll!!.id, choices)
     }
 
     override fun onShowPollResults(viewData: StatusViewData.Concrete) {

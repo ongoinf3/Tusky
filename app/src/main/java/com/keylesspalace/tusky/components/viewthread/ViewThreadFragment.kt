@@ -405,6 +405,11 @@ class ViewThreadFragment :
         }
     }
 
+    override fun onResume() {
+        super.onResume()
+        requireActivity().title = getString(R.string.title_view_thread)
+    }
+
     override fun onCreateMenu(menu: Menu, menuInflater: MenuInflater) {
         menuInflater.inflate(R.menu.fragment_view_thread, menu)
         val actionReveal = menu.findItem(R.id.action_reveal)
