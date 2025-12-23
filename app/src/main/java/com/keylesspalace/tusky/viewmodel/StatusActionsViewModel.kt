@@ -31,6 +31,7 @@ import com.keylesspalace.tusky.components.compose.ComposeActivity
 import com.keylesspalace.tusky.entity.Status
 import com.keylesspalace.tusky.network.MastodonApi
 import com.keylesspalace.tusky.ui.SnackbarError
+import com.keylesspalace.tusky.util.getServerErrorMessage
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -55,6 +56,14 @@ abstract class StatusActionsViewModel(
         onBufferOverflow = BufferOverflow.DROP_OLDEST
     )
     val startComposing = _startComposing.asSharedFlow()
+
+    init {
+        viewModelScope.launch {
+            snackbarErrors.collect {
+                println("EMITTED: $it")
+            }
+        }
+    }
 
     fun snackbarErrorShown() {
         viewModelScope.launch {
@@ -184,7 +193,10 @@ abstract class StatusActionsViewModel(
                 eventHub.dispatch(StatusChangedEvent(status))
             }, { e ->
                 Log.w(TAG, "Failed to change pin state", e)
-                if (pin) {
+                val errorMessage = e.getServerErrorMessage()
+                if (errorMessage != null) {
+                    errors.emit(SnackbarError.StringMessage(errorMessage))
+                } else if (pin) {
                     errors.emit(SnackbarError.ResourceMessage(R.string.failed_to_pin))
                 } else {
                     errors.emit(SnackbarError.ResourceMessage(R.string.failed_to_unpin))

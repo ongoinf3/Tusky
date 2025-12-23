@@ -19,7 +19,6 @@ import com.keylesspalace.tusky.db.entity.AccountEntity
 import com.keylesspalace.tusky.di.NetworkModule
 import com.keylesspalace.tusky.entity.StatusContext
 import com.keylesspalace.tusky.network.MastodonApi
-import com.keylesspalace.tusky.usecase.TimelineCases
 import java.io.IOException
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
@@ -80,7 +79,6 @@ class ViewThreadViewModelTest {
     suspend fun setup(dbInit: suspend () -> Unit = {}) {
         shadowOf(getMainLooper()).idle()
 
-        val timelineCases = TimelineCases(api, eventHub)
         val accountManager: AccountManager = mock {
             on { activeAccount } doReturn AccountEntity(
                 id = 1,
@@ -99,7 +97,7 @@ class ViewThreadViewModelTest {
 
         dbInit()
 
-        viewModel = ViewThreadViewModel(api, timelineCases, db, eventHub, accountManager, threadId)
+        viewModel = ViewThreadViewModel(api, db, eventHub, accountManager, threadId)
     }
 
     @After
