@@ -206,16 +206,16 @@ class TimelineFragment :
         ) {
             val oldestFirst = LocalPreferences.current.readingOrder == ReadingOrder.OLDEST_FIRST
 
-            val activeAccount = LocalAccount.current
+            val activeAccount = LocalAccount.current ?: return
 
             val listState = rememberSaveable(saver = LazyListState.Saver) {
                 val firstVisibleItemIndex = if (kind == TimelineViewModel.Kind.HOME && oldestFirst) {
-                    activeAccount?.firstVisibleHomeTimelineItemIndex ?: 0
+                    activeAccount.firstVisibleHomeTimelineItemIndex
                 } else {
                     0
                 }
                 val firstVisibleItemScrollOffset = if (kind == TimelineViewModel.Kind.HOME && oldestFirst) {
-                    activeAccount?.firstVisibleHomeTimelineItemOffset ?: 0
+                    activeAccount.firstVisibleHomeTimelineItemOffset
                 } else {
                     0
                 }

@@ -132,7 +132,7 @@ class ConversationsFragment :
     @Composable
     private fun ConversationContent() {
         Box {
-            val activeAccount = LocalAccount.current
+            val activeAccount = LocalAccount.current ?: return
             val listState = rememberLazyListState()
             val conversations = viewModel.conversationFlow.collectAsLazyPagingItems()
 
@@ -145,9 +145,7 @@ class ConversationsFragment :
             LaunchedEffect(conversations.loadState.isAnyLoading()) {
                 if (conversations.loadState.isAnyLoading()) {
                     eventHub.dispatch(
-                        ConversationsLoadingEvent(
-                            activeAccount?.accountId ?: ""
-                        )
+                        ConversationsLoadingEvent(activeAccount.accountId)
                     )
                 }
             }
