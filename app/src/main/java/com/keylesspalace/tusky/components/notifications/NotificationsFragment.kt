@@ -48,9 +48,11 @@ import com.google.android.material.appbar.AppBarLayout
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.snackbar.Snackbar
 import com.keylesspalace.tusky.BaseActivity
+import com.keylesspalace.tusky.BottomSheetActivity
 import com.keylesspalace.tusky.R
 import com.keylesspalace.tusky.appstore.EventHub
 import com.keylesspalace.tusky.appstore.PreferenceChangedEvent
+import com.keylesspalace.tusky.components.compose.ComposeActivity
 import com.keylesspalace.tusky.components.instanceinfo.InstanceInfoRepository
 import com.keylesspalace.tusky.components.notifications.requests.NotificationRequestsActivity
 import com.keylesspalace.tusky.components.preference.PreferencesFragment.ReadingOrder
@@ -272,6 +274,13 @@ class NotificationsFragment :
                 notificationsPolicyAdapter.updateState(it)
             }
         }
+
+        viewLifecycleOwner.lifecycleScope.launch {
+            viewModel.startComposing.collect { composeOptions ->
+                val intent = ComposeActivity.newIntent(requireContext(), composeOptions)
+                requireContext().startActivityWithSlideInAnimation(intent)
+            }
+        }
     }
 
     override fun onDestroyView() {
@@ -293,37 +302,6 @@ class NotificationsFragment :
         viewModel.loadNotificationPolicy()
     }
 
-    override fun onViewAccount(accountId: String) {
-        requireContext().viewAccount(accountId)
-    }
-
-    override fun onViewUrl(url: String) {
-        TODO("Not yet implemented")
-    }
-
-    override fun onMute(mute: Boolean, accountId: String, position: Int, notifications: Boolean) {
-        viewModel.mute(accountId, notifications, null)
-    }
-
-    override fun onBlock(block: Boolean, accountId: String, position: Int) {
-        viewModel.block(accountId)
-    }
-
-    override fun onRespondToFollowRequest(accept: Boolean, accountIdRequestingFollow: String, position: Int) {
-        val notification = notificationsAdapter?.peek(position) ?: return
-        viewModel.respondToFollowRequest(accept, accountIdRequestingFollow = accountIdRequestingFollow, notificationId = notification.id)
-    }
-
-    override fun onViewReport(reportId: String) {
-        requireContext().openLink(
-            "https://${accountManager.activeAccount!!.domain}/admin/reports/$reportId"
-        )
-    }
-
-    override fun onViewTag(tag: String) {
-        requireContext().viewTag(tag)
-    }
-
     override fun onReblog(
         viewData: StatusViewData.Concrete,
         reblog: Boolean,
@@ -341,23 +319,6 @@ class NotificationsFragment :
                 state?.animate()
             }
         }
-    }
-
-    override fun onTranslate(viewData: StatusViewData.Concrete) {
-        viewLifecycleOwner.lifecycleScope.launch {
-            viewModel.translate(viewData)
-                .onFailure {
-                    Snackbar.make(
-                        requireView(),
-                        getString(R.string.ui_error_translate, it.message),
-                        Snackbar.LENGTH_LONG
-                    ).show()
-                }
-        }
-    }
-
-    override fun onUntranslate(viewData: StatusViewData.Concrete) {
-        viewModel.untranslate(viewData)
     }
 
     override fun onFavourite(
@@ -379,6 +340,18 @@ class NotificationsFragment :
         viewModel.bookmark(viewData.id, bookmark)
     }
 
+    override fun onExpandedChange(viewData: StatusViewData.Concrete, expanded: Boolean) {
+        viewModel.changeExpanded(expanded, viewData)
+    }
+
+    override fun onContentHiddenChange(viewData: StatusViewData.Concrete, isShowing: Boolean) {
+        viewModel.changeContentShowing(isShowing, viewData)
+    }
+
+    override fun onContentCollapsedChange(viewData: StatusViewData.Concrete, isCollapsed: Boolean) {
+        viewModel.changeContentCollapsed(isCollapsed, viewData)
+    }
+
     override fun onVoteInPoll(viewData: StatusViewData.Concrete, choices: List<Int>) {
         viewModel.voteInPoll(viewData.id, viewData.actionable.poll!!.id, choices)
     }
@@ -391,11 +364,29 @@ class NotificationsFragment :
         viewModel.changeFilter(filtered, viewData)
     }
 
-    override fun onViewMedia(viewData: StatusViewData.Concrete, attachmentIndex: Int) {
-        requireContext().viewMedia(
-            attachmentIndex,
-            AttachmentViewData.list(viewData),
-        )
+    override fun onTranslate(viewData: StatusViewData.Concrete) {
+        viewLifecycleOwner.lifecycleScope.launch {
+            viewModel.translate(viewData)
+                .onFailure {
+                    Snackbar.make(
+                        requireView(),
+                        getString(R.string.ui_error_translate, it.message),
+                        Snackbar.LENGTH_LONG
+                    ).show()
+                }
+        }
+    }
+
+    override fun onUntranslate(viewData: StatusViewData.Concrete) {
+        viewModel.untranslate(viewData)
+    }
+
+    override fun onBlock(block: Boolean, accountId: String, position: Int) {
+        viewModel.block(accountId)
+    }
+
+    override fun onMute(mute: Boolean, accountId: String, position: Int, notifications: Boolean) {
+        viewModel.mute(accountId, notifications, null)
     }
 
     override fun onBlock(accountId: String) {
@@ -406,20 +397,8 @@ class NotificationsFragment :
         viewModel.mute(accountId, hideNotifications, duration)
     }
 
-    override fun onMuteConversation(viewData: StatusViewData.Concrete) {
-        viewModel.muteConversation(viewData.actionableId, !viewData.actionable.muted)
-    }
-
-    override fun onEdit(viewData: StatusViewData.Concrete) {
-        viewModel.editStatus(viewData.actionable)
-    }
-
-    override fun onReply(viewData: StatusViewData.Concrete) {
-        requireContext().reply(viewData, viewModel.activeAccountFlow.value!!)
-    }
-
-    override fun onReport(viewData: StatusViewData.Concrete) {
-        requireContext().report(viewData)
+    override fun onMuteConversation(viewData: StatusViewData.Concrete, mute: Boolean) {
+        viewModel.muteConversation(viewData.actionableId, mute)
     }
 
     override fun onDelete(viewData: StatusViewData.Concrete) {
@@ -434,16 +413,50 @@ class NotificationsFragment :
         viewModel.pin(viewData.id, pin)
     }
 
+    override fun onViewMedia(viewData: StatusViewData.Concrete, attachmentIndex: Int) {
+        requireContext().viewMedia(
+            attachmentIndex,
+            AttachmentViewData.list(viewData),
+        )
+    }
+
     override fun onViewThread(viewData: StatusViewData.Concrete) {
         requireContext().viewThread(viewData)
     }
 
-    override fun onExpandedChange(viewData: StatusViewData.Concrete, expanded: Boolean) {
-        viewModel.changeExpanded(expanded, viewData)
+    override fun onEdit(viewData: StatusViewData.Concrete) {
+        viewModel.editStatus(viewData.actionable)
     }
 
-    override fun onContentHiddenChange(viewData: StatusViewData.Concrete, isShowing: Boolean) {
-        viewModel.changeContentShowing(isShowing, viewData)
+    override fun onReply(viewData: StatusViewData.Concrete) {
+        requireContext().reply(viewData, viewModel.activeAccountFlow.value!!)
+    }
+
+    override fun onReport(viewData: StatusViewData.Concrete) {
+        requireContext().report(viewData)
+    }
+
+    override fun onViewAccount(accountId: String) {
+        requireContext().viewAccount(accountId)
+    }
+
+    override fun onViewUrl(url: String) {
+        (requireActivity() as BottomSheetActivity).viewUrl(url)
+    }
+
+    override fun onRespondToFollowRequest(accept: Boolean, accountIdRequestingFollow: String, position: Int) {
+        val notification = notificationsAdapter?.peek(position) ?: return
+        viewModel.respondToFollowRequest(accept, accountIdRequestingFollow = accountIdRequestingFollow, notificationId = notification.id)
+    }
+
+    override fun onViewReport(reportId: String) {
+        requireContext().openLink(
+            "https://${accountManager.activeAccount!!.domain}/admin/reports/$reportId"
+        )
+    }
+
+    override fun onViewTag(tag: String) {
+        requireContext().viewTag(tag)
     }
 
     override fun onLoadMore(loadMore: NotificationViewData.LoadMore) {
@@ -453,10 +466,6 @@ class NotificationsFragment :
         loadMorePosition = position
         statusIdBelowLoadMore = items.getOrNull(position + 1)?.id
         viewModel.loadMore(loadMore.id)
-    }
-
-    override fun onContentCollapsedChange(viewData: StatusViewData.Concrete, isCollapsed: Boolean) {
-        viewModel.changeContentCollapsed(isCollapsed, viewData)
     }
 
     private fun confirmClearNotifications() {

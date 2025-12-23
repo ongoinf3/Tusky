@@ -68,7 +68,7 @@ interface StatusActionListener : LinkListener {
 
     fun onMute(accountId: String, hideNotifications: Boolean, duration: Int?)
 
-    fun onMuteConversation(viewData: StatusViewData.Concrete)
+    fun onMuteConversation(viewData: StatusViewData.Concrete, mute: Boolean)
 
     fun onDelete(viewData: StatusViewData.Concrete)
 

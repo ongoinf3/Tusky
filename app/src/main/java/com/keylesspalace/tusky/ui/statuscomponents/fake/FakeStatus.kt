@@ -204,7 +204,7 @@ val noopListener = object : StatusActionListener {
     override fun onUntranslate(viewData: StatusViewData.Concrete) { }
     override fun onBlock(accountId: String) { }
     override fun onMute(accountId: String, hideNotifications: Boolean, duration: Int?) { }
-    override fun onMuteConversation(viewData: StatusViewData.Concrete) { }
+    override fun onMuteConversation(viewData: StatusViewData.Concrete, mute: Boolean) { }
     override fun onEdit(viewData: StatusViewData.Concrete) { }
     override fun onDelete(viewData: StatusViewData.Concrete) { }
     override fun onRedraft(viewData: StatusViewData.Concrete) { }

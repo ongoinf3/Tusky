@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import at.connyduck.calladapter.networkresult.fold
 import at.connyduck.calladapter.networkresult.onSuccess
+import com.keylesspalace.tusky.R
 import com.keylesspalace.tusky.appstore.BlockEvent
 import com.keylesspalace.tusky.appstore.EventHub
 import com.keylesspalace.tusky.appstore.MuteEvent
@@ -14,6 +15,7 @@ import com.keylesspalace.tusky.appstore.StatusDeletedEvent
 import com.keylesspalace.tusky.components.compose.ComposeActivity
 import com.keylesspalace.tusky.entity.Status
 import com.keylesspalace.tusky.network.MastodonApi
+import com.keylesspalace.tusky.ui.SnackbarError
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -25,12 +27,12 @@ abstract class StatusActionsViewModel(
     private val eventHub: EventHub
 ) : ViewModel() {
 
-    protected val errors = MutableSharedFlow<String>(
+    protected val errors = MutableSharedFlow<SnackbarError?>(
         replay = 0,
         extraBufferCapacity = 1,
         onBufferOverflow = BufferOverflow.DROP_OLDEST
     )
-    val snackbarErrors: SharedFlow<String> = errors.asSharedFlow()
+    val snackbarErrors: SharedFlow<SnackbarError?> = errors.asSharedFlow()
 
     private val _startComposing = MutableSharedFlow<ComposeActivity.ComposeOptions>(
         replay = 0,
@@ -39,21 +41,32 @@ abstract class StatusActionsViewModel(
     )
     val startComposing = _startComposing.asSharedFlow()
 
+    fun snackbarErrorShown() {
+        viewModelScope.launch {
+            errors.emit(null)
+        }
+    }
+
     fun reblog(statusId: String, reblog: Boolean, visibility: Status.Visibility = Status.Visibility.PUBLIC) {
         viewModelScope.launch {
             if (reblog) {
                 mastodonApi.reblogStatus(statusId, visibility.stringValue)
             } else {
                 mastodonApi.unreblogStatus(statusId)
-            }.onSuccess { status ->
-                if (status.reblog != null) {
-                    // when reblogging, the Mastodon Api does not return the reblogged status directly
-                    // but the newly created status with reblog set to the reblogged status
-                    eventHub.dispatch(StatusChangedEvent(status.reblog))
-                } else {
-                    eventHub.dispatch(StatusChangedEvent(status))
+            }.fold(
+                onSuccess = { status ->
+                    if (status.reblog != null) {
+                        // when reblogging, the Mastodon Api does not return the reblogged status directly
+                        // but the newly created status with reblog set to the reblogged status
+                        eventHub.dispatch(StatusChangedEvent(status.reblog))
+                    } else {
+                        eventHub.dispatch(StatusChangedEvent(status))
+                    }
+                },
+                onFailure = { e ->
+                    Log.w(TAG, "Failed to reblog", e)
                 }
-            }
+            )
         }
     }
 
@@ -63,9 +76,14 @@ abstract class StatusActionsViewModel(
                 mastodonApi.favouriteStatus(statusId)
             } else {
                 mastodonApi.unfavouriteStatus(statusId)
-            }.onSuccess { status ->
-                eventHub.dispatch(StatusChangedEvent(status))
-            }
+            }.fold(
+                onSuccess = { status ->
+                    eventHub.dispatch(StatusChangedEvent(status))
+                },
+                onFailure = { e ->
+                    Log.w(TAG, "Failed to favorite", e)
+                }
+            )
         }
     }
 
@@ -75,9 +93,14 @@ abstract class StatusActionsViewModel(
                 mastodonApi.bookmarkStatus(statusId)
             } else {
                 mastodonApi.unbookmarkStatus(statusId)
-            }.onSuccess { status ->
-                eventHub.dispatch(StatusChangedEvent(status))
-            }
+            }.fold(
+                onSuccess = { status ->
+                    eventHub.dispatch(StatusChangedEvent(status))
+                },
+                onFailure = { e ->
+                    Log.w(TAG, "Failed to bookmark", e)
+                }
+            )
         }
     }
 
@@ -87,9 +110,14 @@ abstract class StatusActionsViewModel(
                 mastodonApi.muteConversation(statusId)
             } else {
                 mastodonApi.unmuteConversation(statusId)
-            }.onSuccess { status ->
-                eventHub.dispatch(StatusChangedEvent(status))
-            }
+            }.fold(
+                onSuccess = { status ->
+                    eventHub.dispatch(StatusChangedEvent(status))
+                },
+                onFailure = { e ->
+                    Log.w(TAG, "Failed to mute conversation", e)
+                }
+            )
         }
     }
 
@@ -141,7 +169,11 @@ abstract class StatusActionsViewModel(
                 eventHub.dispatch(StatusChangedEvent(status))
             }, { e ->
                 Log.w(TAG, "Failed to change pin state", e)
-                errors.emit("ERRÖR")
+                if (pin) {
+                    errors.emit(SnackbarError.ResourceMessage(R.string.failed_to_pin))
+                } else {
+                    errors.emit(SnackbarError.ResourceMessage(R.string.failed_to_unpin))
+                }
             })
         }
     }
@@ -183,8 +215,8 @@ abstract class StatusActionsViewModel(
                         )
                         _startComposing.emit(composeOptions)
                     },
-                    onFailure = {
-                        // TODO
+                    onFailure = { e ->
+                        Log.w(TAG, "Failed to vote in poll", e)
                     }
                 )
         }
@@ -217,8 +249,9 @@ abstract class StatusActionsViewModel(
                         )
                         _startComposing.emit(composeOptions)
                     },
-                    onFailure = {
-
+                    onFailure = { e ->
+                        Log.w(TAG, "Failed to load status source in poll", e)
+                        errors.emit(SnackbarError.ResourceMessage(R.string.error_status_source_load))
                     }
                 )
         }

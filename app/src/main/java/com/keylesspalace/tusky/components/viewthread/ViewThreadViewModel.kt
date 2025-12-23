@@ -23,6 +23,7 @@ import at.connyduck.calladapter.networkresult.getOrElse
 import at.connyduck.calladapter.networkresult.map
 import at.connyduck.calladapter.networkresult.onFailure
 import at.connyduck.calladapter.networkresult.onSuccess
+import com.keylesspalace.tusky.R
 import com.keylesspalace.tusky.appstore.BlockEvent
 import com.keylesspalace.tusky.appstore.EventHub
 import com.keylesspalace.tusky.appstore.StatusChangedEvent
@@ -34,6 +35,7 @@ import com.keylesspalace.tusky.db.AppDatabase
 import com.keylesspalace.tusky.entity.Filter
 import com.keylesspalace.tusky.entity.Status
 import com.keylesspalace.tusky.network.MastodonApi
+import com.keylesspalace.tusky.ui.SnackbarError
 import com.keylesspalace.tusky.ui.statuscomponents.StatusActionsViewModel
 import com.keylesspalace.tusky.util.toViewData
 import com.keylesspalace.tusky.viewdata.StatusViewData
@@ -44,7 +46,6 @@ import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.util.Locale
 import kotlinx.coroutines.async
-import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -67,13 +68,6 @@ class ViewThreadViewModel @AssistedInject constructor(
 
     private val _uiState: MutableStateFlow<ThreadUiState> = MutableStateFlow(ThreadUiState.Loading)
     val uiState: StateFlow<ThreadUiState> = _uiState.asStateFlow()
-
-    private val _errors = MutableSharedFlow<Throwable>(
-        replay = 0,
-        extraBufferCapacity = 1,
-        onBufferOverflow = BufferOverflow.DROP_OLDEST
-    )
-    val errors: SharedFlow<Throwable> = _errors.asSharedFlow()
 
     private val _finish: MutableSharedFlow<Unit> = MutableSharedFlow()
     val finish: SharedFlow<Unit> = _finish.asSharedFlow()
@@ -123,11 +117,7 @@ class ViewThreadViewModel @AssistedInject constructor(
             val contextCall = async { api.statusContext(threadId) }
 
             val isRefreshing = _uiState.value is ThreadUiState.Success
-            val statusAndAccount = if (isRefreshing) {
-                null
-            } else {
-                db.timelineStatusDao().getStatusWithAccount(activeAccount.id, threadId)
-            }
+            val statusAndAccount = db.timelineStatusDao().getStatusWithAccount(activeAccount.id, threadId)
 
             var detailedStatus = if (statusAndAccount != null) {
                 Log.d(TAG, "Loaded status from local timeline")
@@ -194,7 +184,13 @@ class ViewThreadViewModel @AssistedInject constructor(
                     isloadingThread = false
                 )
             }, { throwable ->
-                _errors.emit(throwable)
+                Log.w(TAG, "Failed to load status context", throwable)
+                errors.emit(
+                    SnackbarError.ResourceMessage(
+                        message = R.string.error_generic,
+                        retryAction = ::retry
+                    )
+                )
                 _uiState.update { uiState ->
                     if (uiState is ThreadUiState.Success) {
                         uiState.copy(
@@ -471,7 +467,7 @@ sealed interface ThreadUiState {
             get() = RevealButtonState.NO_BUTTON
     }
 
-    /** An error occurred at any point */
+    /** No statuses could be loaded from network or cache */
     class Error(val throwable: Throwable) : ThreadUiState {
         override val revealButton: RevealButtonState
             get() = RevealButtonState.NO_BUTTON

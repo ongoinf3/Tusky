@@ -373,7 +373,7 @@ fun ConversationMoreMenu(
             },
             onClick = {
                 onDismissRequest()
-                listener.onMuteConversation(viewData.lastStatus)
+                listener.onMuteConversation(viewData.lastStatus, !status.muted)
             }
         )
         DropdownMenuItem(

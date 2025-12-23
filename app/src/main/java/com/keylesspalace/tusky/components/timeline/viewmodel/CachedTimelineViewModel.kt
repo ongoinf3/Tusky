@@ -174,10 +174,7 @@ class CachedTimelineViewModel @Inject constructor(
                     return@launch
                 }
 
-                val account = activeAccountFlow.value
-                if (account == null) {
-                    return@launch
-                }
+                val account = activeAccountFlow.value ?: return@launch
 
                 db.withTransaction {
                     timelineDao.deleteHomeTimelineItem(accountId, placeholderId)

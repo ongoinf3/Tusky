@@ -192,18 +192,27 @@ class SearchViewModel @Inject constructor(
         updateStatusViewData(statusViewData.copy(translation = null))
     }
 
+    fun showPollResults(viewData: StatusViewData.Concrete) {
+        updateStatusViewData(
+            viewData.copy(
+                status = viewData.status.copy(
+                    poll = viewData.status.poll?.copy(voted = true)
+                )
+            )
+        )
+    }
+
+    fun changeFilter(filtered: Boolean, status: StatusViewData.Concrete) {
+        viewModelScope.launch {
+            updateStatusViewData(status.copy(filterActive = filtered))
+        }
+    }
+
     private fun updateStatusViewData(newStatusViewData: StatusViewData.Concrete) {
         val idx = loadedStatuses.indexOfFirst { it.id == newStatusViewData.id }
         if (idx >= 0) {
             loadedStatuses[idx] = newStatusViewData
             statusesPagingSourceFactory.invalidate()
-        }
-    }
-
-    private fun updateStatus(newStatus: Status) {
-        val statusViewData = loadedStatuses.find { it.id == newStatus.id }
-        if (statusViewData != null) {
-            updateStatusViewData(statusViewData.copy(status = newStatus))
         }
     }
 

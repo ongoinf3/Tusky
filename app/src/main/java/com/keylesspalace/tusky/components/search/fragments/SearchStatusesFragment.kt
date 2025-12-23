@@ -17,6 +17,7 @@ package com.keylesspalace.tusky.components.search.fragments
 
 import android.content.SharedPreferences
 import android.os.Bundle
+import android.view.View
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.lifecycle.lifecycleScope
 import androidx.paging.PagingData
@@ -25,6 +26,7 @@ import at.connyduck.calladapter.networkresult.onFailure
 import at.connyduck.sparkbutton.compose.SparkButtonState
 import com.google.android.material.snackbar.Snackbar
 import com.keylesspalace.tusky.R
+import com.keylesspalace.tusky.components.compose.ComposeActivity
 import com.keylesspalace.tusky.components.instanceinfo.InstanceInfo
 import com.keylesspalace.tusky.db.entity.AccountEntity
 import com.keylesspalace.tusky.entity.Status
@@ -32,6 +34,7 @@ import com.keylesspalace.tusky.interfaces.StatusActionListener
 import com.keylesspalace.tusky.ui.statuscomponents.Status
 import com.keylesspalace.tusky.util.reply
 import com.keylesspalace.tusky.util.report
+import com.keylesspalace.tusky.util.startActivityWithSlideInAnimation
 import com.keylesspalace.tusky.util.viewMedia
 import com.keylesspalace.tusky.view.ConfirmationBottomSheet.Companion.confirmFavourite
 import com.keylesspalace.tusky.view.ConfirmationBottomSheet.Companion.confirmReblog
@@ -52,13 +55,6 @@ class SearchStatusesFragment :
 
     override val data: Flow<PagingData<StatusViewData.Concrete>>
         get() = viewModel.statusesFlow
-
-    private var pendingMediaDownloads: List<String>? = null
-
-    override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
-        pendingMediaDownloads = savedInstanceState?.getStringArrayList(PENDING_MEDIA_DOWNLOADS_STATE_KEY)
-    }
 
     override fun LazyListScope.searchResult(
         result: LazyPagingItems<StatusViewData.Concrete>,
@@ -82,59 +78,13 @@ class SearchStatusesFragment :
         )
     }
 
-    override fun onSaveInstanceState(outState: Bundle) {
-        super.onSaveInstanceState(outState)
-        pendingMediaDownloads?.let {
-            outState.putStringArrayList(PENDING_MEDIA_DOWNLOADS_STATE_KEY, ArrayList(it))
-        }
-    }
-
-    override fun onContentHiddenChange(viewData: StatusViewData.Concrete, isShowing: Boolean) {
-        viewModel.contentHiddenChange(viewData, isShowing)
-    }
-
-    override fun onFavourite(
-        viewData: StatusViewData.Concrete,
-        favourite: Boolean,
-        state: SparkButtonState?
-    ) {
-        if (favourite) {
-            confirmFavourite(preferences) {
-                viewModel.favorite(viewData.id, true)
-                state?.animate()
+    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        viewLifecycleOwner.lifecycleScope.launch {
+            viewModel.startComposing.collect { composeOptions ->
+                val intent = ComposeActivity.newIntent(requireContext(), composeOptions)
+                requireContext().startActivityWithSlideInAnimation(intent)
             }
-        } else {
-            viewModel.favorite(viewData.id, false)
         }
-    }
-
-    override fun onBookmark(viewData: StatusViewData.Concrete, bookmark: Boolean) {
-        viewModel.bookmark(viewData.id, bookmark)
-    }
-
-    override fun onViewThread(viewData: StatusViewData.Concrete) {
-        bottomSheetActivity?.viewThread(viewData.id, viewData.status.url)
-    }
-
-    override fun onExpandedChange(viewData: StatusViewData.Concrete, expanded: Boolean) {
-        viewModel.expandedChange(viewData, expanded)
-    }
-
-    override fun onContentCollapsedChange(viewData: StatusViewData.Concrete, isCollapsed: Boolean) {
-        viewModel.collapsedChange(viewData, isCollapsed)
-    }
-
-    override fun onVoteInPoll(viewData: StatusViewData.Concrete, choices: List<Int>) {
-        viewModel.voteInPoll(viewData.id, viewData.status.poll!!.id, choices)
-    }
-
-    override fun onShowPollResults(viewData: StatusViewData.Concrete) {
-        // viewModel.showPollResults(viewData)
-        // TODO
-    }
-
-    override fun changeFilter(viewData: StatusViewData.Concrete, filtered: Boolean) {
-        // TODO
     }
 
     override fun onReblog(
@@ -156,6 +106,45 @@ class SearchStatusesFragment :
         }
     }
 
+    override fun onFavourite(
+        viewData: StatusViewData.Concrete,
+        favourite: Boolean,
+        state: SparkButtonState?
+    ) {
+        if (favourite) {
+            confirmFavourite(preferences) {
+                viewModel.favorite(viewData.id, true)
+                state?.animate()
+            }
+        } else {
+            viewModel.favorite(viewData.id, false)
+        }
+    }
+
+    override fun onBookmark(viewData: StatusViewData.Concrete, bookmark: Boolean) {
+        viewModel.bookmark(viewData.id, bookmark)
+    }
+
+    override fun onExpandedChange(viewData: StatusViewData.Concrete, expanded: Boolean) {
+        viewModel.expandedChange(viewData, expanded)
+    }
+
+    override fun onContentHiddenChange(viewData: StatusViewData.Concrete, isShowing: Boolean) {
+        viewModel.contentHiddenChange(viewData, isShowing)
+    }
+
+    override fun onContentCollapsedChange(viewData: StatusViewData.Concrete, isCollapsed: Boolean) {
+        viewModel.collapsedChange(viewData, isCollapsed)
+    }
+
+    override fun onVoteInPoll(viewData: StatusViewData.Concrete, choices: List<Int>) {
+        viewModel.voteInPoll(viewData.id, viewData.status.poll!!.id, choices)
+    }
+
+    override fun onShowPollResults(viewData: StatusViewData.Concrete) {
+        viewModel.showPollResults(viewData)
+    }
+
     override fun onTranslate(viewData: StatusViewData.Concrete) {
         viewLifecycleOwner.lifecycleScope.launch {
             viewModel.translate(viewData)
@@ -173,6 +162,10 @@ class SearchStatusesFragment :
         viewModel.untranslate(viewData)
     }
 
+    override fun changeFilter(viewData: StatusViewData.Concrete, filtered: Boolean) {
+        viewModel.changeFilter(filtered, viewData)
+    }
+
     override fun onBlock(accountId: String) {
         viewModel.block(accountId)
     }
@@ -181,20 +174,8 @@ class SearchStatusesFragment :
         viewModel.mute(accountId, hideNotifications, duration)
     }
 
-    override fun onMuteConversation(viewData: StatusViewData.Concrete) {
+    override fun onMuteConversation(viewData: StatusViewData.Concrete, mute: Boolean) {
         viewModel.muteConversation(viewData.id, !viewData.status.muted)
-    }
-
-    override fun onEdit(viewData: StatusViewData.Concrete) {
-        viewModel.editStatus(viewData.status)
-    }
-
-    override fun onReply(viewData: StatusViewData.Concrete) {
-        requireContext().reply(viewData, viewModel.activeAccount!!)
-    }
-
-    override fun onReport(viewData: StatusViewData.Concrete) {
-        requireContext().report(viewData)
     }
 
     override fun onDelete(viewData: StatusViewData.Concrete) {
@@ -216,9 +197,23 @@ class SearchStatusesFragment :
         )
     }
 
-    companion object {
-        private const val PENDING_MEDIA_DOWNLOADS_STATE_KEY = "pending_media_downloads"
+    override fun onViewThread(viewData: StatusViewData.Concrete) {
+        bottomSheetActivity?.viewThread(viewData.id, viewData.status.url)
+    }
 
+    override fun onEdit(viewData: StatusViewData.Concrete) {
+        viewModel.editStatus(viewData.status)
+    }
+
+    override fun onReply(viewData: StatusViewData.Concrete) {
+        requireContext().reply(viewData, viewModel.activeAccount!!)
+    }
+
+    override fun onReport(viewData: StatusViewData.Concrete) {
+        requireContext().report(viewData)
+    }
+
+    companion object {
         fun newInstance() = SearchStatusesFragment()
     }
 }

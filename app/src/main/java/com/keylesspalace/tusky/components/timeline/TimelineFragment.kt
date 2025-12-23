@@ -34,6 +34,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsBottomHeight
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -75,8 +76,8 @@ import com.google.android.material.snackbar.Snackbar
 import com.keylesspalace.tusky.BottomSheetActivity
 import com.keylesspalace.tusky.R
 import com.keylesspalace.tusky.appstore.EventHub
-import com.keylesspalace.tusky.appstore.PreferenceChangedEvent
 import com.keylesspalace.tusky.appstore.StatusComposedEvent
+import com.keylesspalace.tusky.components.compose.ComposeActivity
 import com.keylesspalace.tusky.components.instanceinfo.InstanceInfoRepository
 import com.keylesspalace.tusky.components.preference.PreferencesFragment.ReadingOrder
 import com.keylesspalace.tusky.components.timeline.viewmodel.CachedTimelineViewModel
@@ -88,7 +89,7 @@ import com.keylesspalace.tusky.entity.Status
 import com.keylesspalace.tusky.interfaces.RefreshableFragment
 import com.keylesspalace.tusky.interfaces.ReselectableFragment
 import com.keylesspalace.tusky.interfaces.StatusActionListener
-import com.keylesspalace.tusky.settings.PrefKeys
+import com.keylesspalace.tusky.ui.ErrorSnackbars
 import com.keylesspalace.tusky.ui.FilteredStatus
 import com.keylesspalace.tusky.ui.LoadMorePlaceholder
 import com.keylesspalace.tusky.ui.MessageViewMode
@@ -106,6 +107,7 @@ import com.keylesspalace.tusky.util.addIconAnnotations
 import com.keylesspalace.tusky.util.iconInlineContent
 import com.keylesspalace.tusky.util.reply
 import com.keylesspalace.tusky.util.report
+import com.keylesspalace.tusky.util.startActivityWithSlideInAnimation
 import com.keylesspalace.tusky.util.unsafeLazy
 import com.keylesspalace.tusky.util.viewAccount
 import com.keylesspalace.tusky.util.viewMedia
@@ -157,9 +159,6 @@ class TimelineFragment :
 
     private var isPullToRefreshEnabled = true
 
-    /** The user's preferred reading order */
-    private lateinit var readingOrder: ReadingOrder
-
     private val jumpUp: MutableSharedFlow<Unit> = MutableSharedFlow()
     private val refresh: MutableSharedFlow<Unit> = MutableSharedFlow()
 
@@ -186,8 +185,6 @@ class TimelineFragment :
         viewModel.init(kind, id, tags)
 
         isPullToRefreshEnabled = arguments.getBoolean(ARG_ENABLE_SWIPE_TO_REFRESH, true)
-
-        readingOrder = ReadingOrder.from(preferences.getString(PrefKeys.READING_ORDER, null))
     }
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
@@ -420,6 +417,13 @@ class TimelineFragment :
                     }
                 }
             }
+            ErrorSnackbars(
+                viewModel = viewModel,
+                legacyFallback = true,
+                modifier = Modifier
+                    .align(Alignment.BottomStart)
+                    .windowInsetsPadding(WindowInsets.systemBars)
+            )
         }
     }
 
@@ -522,12 +526,9 @@ class TimelineFragment :
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         viewLifecycleOwner.lifecycleScope.launch {
-            eventHub.events.collect { event ->
-                when (event) {
-                    is PreferenceChangedEvent -> {
-                        onPreferenceChanged(event.preferenceKey)
-                    }
-                }
+            viewModel.startComposing.collect { composeOptions ->
+                val intent = ComposeActivity.newIntent(requireContext(), composeOptions)
+                requireContext().startActivityWithSlideInAnimation(intent)
             }
         }
     }
@@ -549,6 +550,50 @@ class TimelineFragment :
                 state?.animate()
             }
         }
+    }
+
+    override fun onFavourite(
+        viewData: StatusViewData.Concrete,
+        favourite: Boolean,
+        state: SparkButtonState?
+    ) {
+        if (favourite) {
+            confirmFavourite(preferences) {
+                viewModel.favorite(viewData.id, true)
+                state?.animate()
+            }
+        } else {
+            viewModel.favorite(viewData.id, false)
+        }
+    }
+
+    override fun onBookmark(viewData: StatusViewData.Concrete, bookmark: Boolean) {
+        viewModel.bookmark(viewData.id, bookmark)
+    }
+
+    override fun onExpandedChange(viewData: StatusViewData.Concrete, expanded: Boolean) {
+        viewModel.changeExpanded(expanded, viewData)
+    }
+
+    override fun onContentHiddenChange(viewData: StatusViewData.Concrete, isShowing: Boolean) {
+        viewModel.changeContentShowing(isShowing, viewData)
+    }
+
+    override fun onContentCollapsedChange(viewData: StatusViewData.Concrete, isCollapsed: Boolean) {
+        val status = viewData.asStatusOrNull() ?: return
+        viewModel.changeContentCollapsed(isCollapsed, status)
+    }
+
+    override fun onVoteInPoll(viewData: StatusViewData.Concrete, choices: List<Int>) {
+        viewModel.voteInPoll(viewData.id, viewData.status.poll!!.id, choices)
+    }
+
+    override fun onShowPollResults(viewData: StatusViewData.Concrete) {
+        viewModel.showPollResults(viewData)
+    }
+
+    override fun changeFilter(viewData: StatusViewData.Concrete, filtered: Boolean) {
+        viewModel.changeFilter(filtered, viewData)
     }
 
     override fun onTranslate(viewData: StatusViewData.Concrete) {
@@ -576,20 +621,8 @@ class TimelineFragment :
         viewModel.mute(accountId, hideNotifications, duration)
     }
 
-    override fun onMuteConversation(viewData: StatusViewData.Concrete) {
-        viewModel.muteConversation(viewData.id, !viewData.status.muted)
-    }
-
-    override fun onEdit(viewData: StatusViewData.Concrete) {
-        viewModel.editStatus(viewData.status)
-    }
-
-    override fun onReply(viewData: StatusViewData.Concrete) {
-        requireContext().reply(viewData, viewModel.activeAccountFlow.value!!)
-    }
-
-    override fun onReport(viewData: StatusViewData.Concrete) {
-        requireContext().report(viewData)
+    override fun onMuteConversation(viewData: StatusViewData.Concrete, mute: Boolean) {
+        viewModel.muteConversation(viewData.id, mute)
     }
 
     override fun onDelete(viewData: StatusViewData.Concrete) {
@@ -604,51 +637,6 @@ class TimelineFragment :
         viewModel.pin(viewData.id, pin)
     }
 
-    override fun onFavourite(
-        viewData: StatusViewData.Concrete,
-        favourite: Boolean,
-        state: SparkButtonState?
-    ) {
-        if (favourite) {
-            confirmFavourite(preferences) {
-                viewModel.favorite(viewData.id, true)
-                state?.animate()
-            }
-        } else {
-            viewModel.favorite(viewData.id, false)
-        }
-    }
-
-    override fun onBookmark(viewData: StatusViewData.Concrete, bookmark: Boolean) {
-        viewModel.bookmark(viewData.id, bookmark)
-    }
-
-    override fun onVoteInPoll(viewData: StatusViewData.Concrete, choices: List<Int>) {
-        viewModel.voteInPoll(viewData.id, viewData.status.poll!!.id, choices)
-    }
-
-    override fun onShowPollResults(viewData: StatusViewData.Concrete) {
-        viewModel.showPollResults(viewData)
-    }
-
-    override fun changeFilter(viewData: StatusViewData.Concrete, filtered: Boolean) {
-        val status = viewData.asStatusOrNull() ?: return
-        viewModel.changeFilter(filtered, status)
-    }
-
-    override fun onExpandedChange(viewData: StatusViewData.Concrete, expanded: Boolean) {
-        viewModel.changeExpanded(expanded, viewData)
-    }
-
-    override fun onContentHiddenChange(viewData: StatusViewData.Concrete, isShowing: Boolean) {
-        viewModel.changeContentShowing(isShowing, viewData)
-    }
-
-    override fun onContentCollapsedChange(viewData: StatusViewData.Concrete, isCollapsed: Boolean) {
-        val status = viewData.asStatusOrNull() ?: return
-        viewModel.changeContentCollapsed(isCollapsed, status)
-    }
-
     override fun onViewMedia(viewData: StatusViewData.Concrete, attachmentIndex: Int) {
         requireContext().viewMedia(
             attachmentIndex,
@@ -658,6 +646,18 @@ class TimelineFragment :
 
     override fun onViewThread(viewData: StatusViewData.Concrete) {
         requireContext().viewThread(viewData)
+    }
+
+    override fun onEdit(viewData: StatusViewData.Concrete) {
+        viewModel.editStatus(viewData.status)
+    }
+
+    override fun onReply(viewData: StatusViewData.Concrete) {
+        requireContext().reply(viewData, viewModel.activeAccountFlow.value!!)
+    }
+
+    override fun onReport(viewData: StatusViewData.Concrete) {
+        requireContext().report(viewData)
     }
 
     override fun onViewTag(tag: String) {
@@ -687,16 +687,6 @@ class TimelineFragment :
 
     override fun onViewUrl(url: String) {
         (requireActivity() as BottomSheetActivity).viewUrl(url)
-    }
-
-    private fun onPreferenceChanged(key: String) {
-        when (key) {
-            PrefKeys.READING_ORDER -> {
-                readingOrder = ReadingOrder.from(
-                    preferences.getString(PrefKeys.READING_ORDER, null)
-                )
-            }
-        }
     }
 
     override fun onReselect() {

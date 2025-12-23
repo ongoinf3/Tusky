@@ -132,6 +132,12 @@ class NotificationRequestDetailsViewModel @AssistedInject constructor(
         }
     }
 
+    fun changeFilter(filtered: Boolean, status: StatusViewData.Concrete) {
+        viewModelScope.launch {
+            updateStatusViewData(status.id) { it.copy(filterActive = filtered) }
+        }
+    }
+
     private fun updateStatus(status: Status) {
         val position = notificationData.indexOfFirst { it.asStatusOrNull()?.id == status.id }
         if (position == -1) {
@@ -168,9 +174,13 @@ class NotificationRequestDetailsViewModel @AssistedInject constructor(
         updateStatusViewData(status.id) { it.copy(isCollapsed = isCollapsed) }
     }
 
-    fun showPollResults(status: StatusViewData.Concrete) = viewModelScope.launch {
-        updateStatusViewData(status.id) { viewData ->
-            viewData.copy(translation = TranslationViewData.Loading)
+    fun showPollResults(viewData: StatusViewData.Concrete) {
+        updateStatusViewData(viewData.id) { viewData ->
+            viewData.copy(
+                status = viewData.status.copy(
+                    poll = viewData.status.poll?.copy(voted = true)
+                )
+            )
         }
     }
 

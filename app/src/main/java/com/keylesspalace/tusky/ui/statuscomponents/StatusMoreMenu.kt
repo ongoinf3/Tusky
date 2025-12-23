@@ -300,7 +300,7 @@ fun StatusMoreMenu(
                     },
                     onClick = {
                         onDismissRequest()
-                        listener.onMuteConversation(viewData)
+                        listener.onMuteConversation(viewData, !status.muted)
                     }
                 )
             }
