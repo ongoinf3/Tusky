@@ -14,6 +14,7 @@
  * see <http://www.gnu.org/licenses>. */
 package com.keylesspalace.tusky.viewdata
 
+import androidx.compose.runtime.Immutable
 import com.keylesspalace.tusky.entity.Attachment
 import com.keylesspalace.tusky.entity.Filter
 import com.keylesspalace.tusky.entity.Status
@@ -24,11 +25,14 @@ interface LoadMoreViewData {
     val isLoading: Boolean
 }
 
+@Immutable
 sealed interface TranslationViewData {
     val data: Translation?
 
+    @Immutable
     data class Loaded(override val data: Translation) : TranslationViewData
 
+    @Immutable
     data object Loading : TranslationViewData {
         override val data: Translation?
             get() = null
@@ -41,9 +45,11 @@ sealed interface TranslationViewData {
  * Class to represent data required to display either a notification or a placeholder.
  * It is either a [StatusViewData.Concrete] or a [StatusViewData.LoadMore].
  */
+@Immutable
 sealed class StatusViewData {
     abstract val id: String
 
+    @Immutable
     data class Concrete(
         val status: Status,
         val isExpanded: Boolean,
@@ -130,6 +136,7 @@ sealed class StatusViewData {
             }
     }
 
+    @Immutable
     data class LoadMore(
         override val id: String,
         override val isLoading: Boolean

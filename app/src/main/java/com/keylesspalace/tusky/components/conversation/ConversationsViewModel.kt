@@ -30,8 +30,8 @@ import com.keylesspalace.tusky.db.AppDatabase
 import com.keylesspalace.tusky.db.ConversationsDao
 import com.keylesspalace.tusky.entity.Status
 import com.keylesspalace.tusky.network.MastodonApi
-import com.keylesspalace.tusky.viewmodel.StatusActionsViewModel
 import com.keylesspalace.tusky.viewdata.StatusViewData
+import com.keylesspalace.tusky.viewmodel.StatusActionsViewModel
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.flow.map
