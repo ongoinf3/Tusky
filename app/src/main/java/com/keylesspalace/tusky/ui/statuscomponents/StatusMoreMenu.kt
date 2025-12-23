@@ -102,7 +102,7 @@ fun StatusMoreMenu(
                         ) {
                             Avatar(
                                 url = account.profilePictureUrl,
-                                staticUrl = account.profilePictureUrl,
+                                staticUrl = account.staticProfilePictureUrl,
                                 isBot = false,
                                 boostedAvatarUrl = null,
                                 staticBoostedAvatarUrl = null,
@@ -192,11 +192,17 @@ fun StatusMoreMenu(
                     }
                 )
             }
-            HorizontalDivider()
-            if (!status.language.equals(locale.language, ignoreCase = true) &&
-                translationEnabled &&
+            val translateable = translationEnabled &&
+                !status.language.equals(locale.language, ignoreCase = true) &&
                 (status.visibility == Status.Visibility.PUBLIC || status.visibility == Status.Visibility.UNLISTED)
-            ) {
+            val reFilterable = !viewData.filterActive && viewData.filter?.action == Filter.Action.WARN
+            val otherAccountsAvailable = accounts.size > 1
+
+            if (translateable || reFilterable || otherAccountsAvailable) {
+                HorizontalDivider()
+            }
+
+            if (translateable) {
                 if (translation == null) {
                     DropdownMenuItem(
                         text = { Text(stringResource(R.string.action_translate)) },
@@ -215,9 +221,8 @@ fun StatusMoreMenu(
                     )
                 }
             }
-            if (!viewData.filterActive &&
-                viewData.filter?.action == Filter.Action.WARN
-            ) {
+
+            if (reFilterable) {
                 DropdownMenuItem(
                     text = { Text(stringResource(R.string.action_rehide_status)) },
                     onClick = {
@@ -251,6 +256,7 @@ fun StatusMoreMenu(
             }
 
             HorizontalDivider()
+
             if (isOwnStatus && status.visibility == Status.Visibility.PRIVATE) {
                 if (status.reblogged) {
                     DropdownMenuItem(
