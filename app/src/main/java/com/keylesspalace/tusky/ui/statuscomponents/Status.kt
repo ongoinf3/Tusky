@@ -113,7 +113,6 @@ fun Status(
 
                     Row(
                         modifier = Modifier
-                            .weight(1f)
                             .clearAndSetSemantics {
                                 contentDescription = "${status.account.name} $username"
                             }
@@ -139,6 +138,8 @@ fun Status(
                             overflow = TextOverflow.Ellipsis
                         )
                     }
+
+                    Spacer(modifier = Modifier.weight(1f))
 
                     Timestamp(
                         date = status.createdAt,

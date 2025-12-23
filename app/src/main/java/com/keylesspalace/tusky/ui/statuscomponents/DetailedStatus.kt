@@ -125,7 +125,6 @@ fun DetailedStatus(
 
                 Column(
                     modifier = Modifier
-                        .weight(1f)
                         .clickable {
                             listener.onViewAccount(status.account.id)
                         }
