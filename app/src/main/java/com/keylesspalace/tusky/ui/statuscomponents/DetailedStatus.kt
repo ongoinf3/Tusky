@@ -55,7 +55,6 @@ import androidx.compose.ui.text.withLink
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.bumptech.glide.integration.compose.ExperimentalGlideComposeApi
 import com.keylesspalace.tusky.R
 import com.keylesspalace.tusky.db.entity.AccountEntity
 import com.keylesspalace.tusky.entity.Status
@@ -72,7 +71,6 @@ import com.keylesspalace.tusky.viewdata.StatusViewData
 import java.text.DateFormat
 import java.text.NumberFormat
 
-@OptIn(ExperimentalGlideComposeApi::class)
 @Composable
 fun DetailedStatus(
     statusViewData: StatusViewData.Concrete,

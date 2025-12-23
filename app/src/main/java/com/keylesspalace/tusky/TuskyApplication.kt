@@ -36,6 +36,7 @@ import com.keylesspalace.tusky.settings.NEW_INSTALL_SCHEMA_VERSION
 import com.keylesspalace.tusky.settings.PrefKeys
 import com.keylesspalace.tusky.settings.PrefKeys.APP_THEME
 import com.keylesspalace.tusky.settings.SCHEMA_VERSION
+import com.keylesspalace.tusky.util.AnimatedPngDecoder
 import com.keylesspalace.tusky.util.LocaleManager
 import com.keylesspalace.tusky.util.setAppNightMode
 import com.keylesspalace.tusky.worker.PruneCacheWorker
@@ -146,6 +147,9 @@ class TuskyApplication :
                     OkHttpNetworkFetcherFactory(
                         callFactory = okHttpClient
                     )
+                )
+                add(
+                    AnimatedPngDecoder.Factory()
                 )
             }
             .build()

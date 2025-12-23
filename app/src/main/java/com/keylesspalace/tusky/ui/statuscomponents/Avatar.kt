@@ -35,14 +35,11 @@ import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
-import com.bumptech.glide.integration.compose.ExperimentalGlideComposeApi
-import com.bumptech.glide.integration.compose.GlideImage
-import com.bumptech.glide.integration.compose.placeholder
+import coil3.compose.AsyncImage
 import com.keylesspalace.tusky.R
 import com.keylesspalace.tusky.ui.preferences.LocalPreferences
 import com.keylesspalace.tusky.ui.tuskyColors
 
-@OptIn(ExperimentalGlideComposeApi::class)
 @Composable
 fun Avatar(
     url: String,
@@ -59,16 +56,16 @@ fun Avatar(
             .semantics { hideFromAccessibility() }
     ) {
         val animateAvatars = LocalPreferences.current.animateAvatars
-        val placeholder = placeholder(R.drawable.avatar_default)
-        GlideImage(
+        val placeholder = painterResource(R.drawable.avatar_default)
+        AsyncImage(
             model = if (animateAvatars) {
                 url
             } else {
                 staticUrl
             },
             contentDescription = null,
-            loading = placeholder,
-            failure = placeholder,
+            placeholder = placeholder,
+            error = placeholder,
             modifier = Modifier
                 .run {
                     if (boostedAvatarUrl == null) {
@@ -88,15 +85,15 @@ fun Avatar(
                 }
         )
         if (boostedAvatarUrl != null) {
-            GlideImage(
+            AsyncImage(
                 model = if (animateAvatars) {
                     boostedAvatarUrl
                 } else {
                     staticBoostedAvatarUrl
                 },
                 contentDescription = null,
-                loading = placeholder,
-                failure = placeholder,
+                placeholder = placeholder,
+                error = placeholder,
                 modifier = Modifier
                     .size(24.dp)
                     .align(Alignment.BottomEnd)

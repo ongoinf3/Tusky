@@ -39,12 +39,10 @@ import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import androidx.constraintlayout.compose.ChainStyle
 import androidx.constraintlayout.compose.ConstraintLayout
-import com.bumptech.glide.integration.compose.ExperimentalGlideComposeApi
 import com.keylesspalace.tusky.R
 import com.keylesspalace.tusky.ui.TuskyPreviewTheme
 import com.keylesspalace.tusky.ui.tuskyColors
 
-@OptIn(ExperimentalGlideComposeApi::class)
 @Composable
 fun StatusPlaceholder(
     modifier: Modifier = Modifier,
