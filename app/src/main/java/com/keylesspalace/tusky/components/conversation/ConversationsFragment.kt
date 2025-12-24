@@ -232,7 +232,6 @@ class ConversationsFragment :
                             count = conversations.itemCount,
                             key = conversations.itemKey { it.id }
                         ) { index ->
-                            println("rendering $index")
                             when (val viewData = conversations[index]) {
                                 null -> {
                                     StatusPlaceholder(

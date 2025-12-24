@@ -57,14 +57,6 @@ abstract class StatusActionsViewModel(
     )
     val startComposing = _startComposing.asSharedFlow()
 
-    init {
-        viewModelScope.launch {
-            snackbarErrors.collect {
-                println("EMITTED: $it")
-            }
-        }
-    }
-
     fun snackbarErrorShown() {
         viewModelScope.launch {
             errors.emit(null)
