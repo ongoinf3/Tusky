@@ -166,7 +166,11 @@ private fun LinkPreviewImage(
             modifier = modifier.requiredSize(72.dp).padding(12.dp)
         )
     } else {
-        val aspectRatio = width.toFloat() / height.toFloat()
+        val aspectRatio = if (width != 0 && height != 0) {
+            width.toFloat() / height.toFloat()
+        } else {
+            1f
+        }
         val showBlurhash = LocalPreferences.current.useBlurhash
         val backgroundAccent = tuskyColors.backgroundAccent
         val res = LocalResources.current
