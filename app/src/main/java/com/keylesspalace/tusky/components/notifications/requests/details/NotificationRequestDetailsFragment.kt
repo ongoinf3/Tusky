@@ -72,7 +72,7 @@ import kotlinx.coroutines.launch
 
 @AndroidEntryPoint
 class NotificationRequestDetailsFragment :
-    Fragment(),
+    Fragment(R.layout.fragment_notification_request_details),
     StatusActionListener,
     LoadMoreActionListener<NotificationViewData.LoadMore>,
     NotificationActionListener,
