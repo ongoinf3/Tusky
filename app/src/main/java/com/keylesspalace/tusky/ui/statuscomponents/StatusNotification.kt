@@ -42,6 +42,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.hideFromAccessibility
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextLinkStyles
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewLightDark
@@ -180,17 +182,29 @@ fun StatusNotification(
 
                 var isCollapsed by remember(statusViewData.isCollapsed) { mutableStateOf(statusViewData.isCollapsed) }
 
+                val linkColor = tuskyColors.tertiaryTextColor
+
+                val activeLinkStyle = SpanStyle(color = linkColor, background = linkColor.copy(alpha = 0.25f))
+                val linkStyles = TextLinkStyles(
+                    style = SpanStyle(color = linkColor),
+                    focusedStyle = activeLinkStyle,
+                    hoveredStyle = activeLinkStyle,
+                    pressedStyle = activeLinkStyle
+                )
+
                 val (content, _) = if (isExpanded || status.spoilerText.isEmpty()) {
                     mastodonHtmlText(
                         status = statusViewData,
                         onMentionClick = { accountId -> listener.onViewAccount(accountId) },
                         onHashtagClick = { tag -> listener.onViewTag(tag) },
                         onUrlClick = { url -> listener.onViewUrl(url) },
-                        splitOffTrailingHashtags = false
+                        splitOffTrailingHashtags = false,
+                        linkStyles = linkStyles
                     )
                 } else {
                     status.mentions.toAnnotatedString(
-                        onMentionClick = { accountId -> listener.onViewAccount(accountId) }
+                        onMentionClick = { accountId -> listener.onViewAccount(accountId) },
+                        linkStyles = linkStyles
                     ) to emptyList()
                 }
 

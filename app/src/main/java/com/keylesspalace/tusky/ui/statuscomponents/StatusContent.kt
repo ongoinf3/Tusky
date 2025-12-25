@@ -56,7 +56,7 @@ fun ColumnScope.StatusContent(
             onMentionClick = { accountId -> listener.onViewAccount(accountId) },
             onHashtagClick = { tag -> listener.onViewTag(tag) },
             onUrlClick = { url -> listener.onViewUrl(url) },
-            splitOffTrailingHashtags = false
+            splitOffTrailingHashtags = true
         )
     } else {
         status.mentions.toAnnotatedString(
