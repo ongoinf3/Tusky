@@ -36,7 +36,8 @@ data class TuskyPreferences(
     val useAbsoluteTime: Boolean = false,
     val showStatsInline: Boolean = false,
     val showLinkPreviews: Boolean = false,
-    val readingOrder: PreferencesFragment.ReadingOrder = PreferencesFragment.ReadingOrder.NEWEST_FIRST
+    val readingOrder: PreferencesFragment.ReadingOrder = PreferencesFragment.ReadingOrder.NEWEST_FIRST,
+    val wellbeing: WellbeingSettings = WellbeingSettings()
 )
 
 @Immutable
@@ -44,6 +45,13 @@ data class StatusTextStyles(
     val small: TextStyle = textStyle(fontSize = 14.sp),
     val medium: TextStyle = textStyle(fontSize = 16.sp),
     val large: TextStyle = textStyle(fontSize = 18.sp)
+)
+
+@Immutable
+data class WellbeingSettings(
+    val limitTimelineNotifications: Boolean = false,
+    val hideQuantitativeStatsOnPosts: Boolean = false,
+    val hideQuantitativeStatsOnProfiles: Boolean = false
 )
 
 // 1.3f = about the same as android:lineSpacingMultiplier="1.1"

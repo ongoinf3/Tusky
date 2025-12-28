@@ -100,6 +100,11 @@ class PreferencesProviderViewModel @Inject constructor(
             showLinkPreviews = this.getBoolean(PrefKeys.SHOW_CARDS_IN_TIMELINES, false),
             readingOrder = ReadingOrder.from(
                 this.getString(PrefKeys.READING_ORDER, null)
+            ),
+            wellbeing = WellbeingSettings(
+                limitTimelineNotifications = this.getBoolean(PrefKeys.WELLBEING_LIMITED_NOTIFICATIONS, false),
+                hideQuantitativeStatsOnPosts = this.getBoolean(PrefKeys.WELLBEING_HIDE_STATS_POSTS, false),
+                hideQuantitativeStatsOnProfiles = this.getBoolean(PrefKeys.WELLBEING_HIDE_STATS_PROFILE, false)
             )
         )
     }

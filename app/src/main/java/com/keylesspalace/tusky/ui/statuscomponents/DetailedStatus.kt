@@ -161,13 +161,15 @@ fun DetailedStatus(
                 showEdits = showEdits,
                 modifier = Modifier.padding(top = 8.dp)
             )
-            HorizontalDivider(
-                modifier = Modifier.padding(top = 6.dp)
-            )
-            DetailedStatistics(
-                statusViewData = statusViewData,
-                modifier = Modifier.padding(top = 6.dp)
-            )
+            if (!LocalPreferences.current.wellbeing.hideQuantitativeStatsOnPosts) {
+                HorizontalDivider(
+                    modifier = Modifier.padding(top = 6.dp)
+                )
+                DetailedStatistics(
+                    statusViewData = statusViewData,
+                    modifier = Modifier.padding(top = 6.dp)
+                )
+            }
         }
 
         StatusButtons(
