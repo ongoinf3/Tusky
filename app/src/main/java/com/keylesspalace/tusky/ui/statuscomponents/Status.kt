@@ -40,7 +40,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
-import com.bumptech.glide.integration.compose.ExperimentalGlideComposeApi
 import com.keylesspalace.tusky.R
 import com.keylesspalace.tusky.db.entity.AccountEntity
 import com.keylesspalace.tusky.interfaces.StatusActionListener
@@ -53,7 +52,6 @@ import com.keylesspalace.tusky.ui.statuscomponents.text.toInlineContent
 import com.keylesspalace.tusky.ui.tuskyColors
 import com.keylesspalace.tusky.viewdata.StatusViewData
 
-@OptIn(ExperimentalGlideComposeApi::class)
 @Composable
 fun Status(
     statusViewData: StatusViewData.Concrete,

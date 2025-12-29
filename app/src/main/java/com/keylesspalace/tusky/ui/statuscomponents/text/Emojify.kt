@@ -26,8 +26,7 @@ import androidx.compose.ui.text.Placeholder
 import androidx.compose.ui.text.PlaceholderVerticalAlign
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.unit.sp
-import com.bumptech.glide.integration.compose.ExperimentalGlideComposeApi
-import com.bumptech.glide.integration.compose.GlideImage
+import coil3.compose.AsyncImage
 import com.keylesspalace.tusky.entity.Emoji
 import com.keylesspalace.tusky.ui.preferences.LocalPreferences
 
@@ -65,7 +64,6 @@ fun String.emojify(emojis: List<Emoji>): AnnotatedString {
     }
 }
 
-@OptIn(ExperimentalGlideComposeApi::class)
 @Composable
 fun List<Emoji>.toInlineContent(): Map<String, InlineTextContent> {
     val animateCustomEmojis = LocalPreferences.current.animateCustomEmojis
@@ -78,7 +76,7 @@ fun List<Emoji>.toInlineContent(): Map<String, InlineTextContent> {
                     placeholderVerticalAlign = PlaceholderVerticalAlign.TextCenter
                 ),
                 children = {
-                    GlideImage(
+                    AsyncImage(
                         modifier = Modifier.fillMaxSize(),
                         model = if (animateCustomEmojis) emoji.url else emoji.staticUrl,
                         contentDescription = null,

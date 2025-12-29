@@ -15,7 +15,6 @@
 
 package com.keylesspalace.tusky.ui.statuscomponents
 
-import android.graphics.drawable.Drawable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -37,20 +36,20 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.painter.BitmapPainter
+import androidx.compose.ui.graphics.painter.ColorPainter
+import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.core.graphics.drawable.toDrawable
 import androidx.core.net.toUri
-import com.bumptech.glide.integration.compose.ExperimentalGlideComposeApi
-import com.bumptech.glide.integration.compose.GlideImage
+import coil3.compose.AsyncImage
 import com.keylesspalace.tusky.R
 import com.keylesspalace.tusky.ViewMediaActivity
 import com.keylesspalace.tusky.entity.Filter
@@ -146,7 +145,6 @@ fun LinkPreviewCard(
     }
 }
 
-@OptIn(ExperimentalGlideComposeApi::class)
 @Composable
 private fun LinkPreviewImage(
     imageUrl: String?,
@@ -173,24 +171,27 @@ private fun LinkPreviewImage(
         }
         val showBlurhash = LocalPreferences.current.useBlurhash
         val backgroundAccent = tuskyColors.backgroundAccent
-        val res = LocalResources.current
         val context = LocalContext.current
         val showMedia = LocalAccount.current?.mediaPreviewEnabled != false
 
-        val placeholderDrawable: Drawable = remember(blurhash) {
+        val placeholder: Painter = remember(blurhash) {
             if (showBlurhash && blurhash != null) {
                 val height = sqrt(128 / aspectRatio).roundToInt().coerceIn(16, 256)
                 val width = (height * aspectRatio).roundToInt().coerceIn(16, 256)
-                BlurHashDecoder.decode(blurhash, width, height, 1f)?.toDrawable(res)
-                    ?: backgroundAccent.toArgb().toDrawable()
+                BlurHashDecoder.decode(blurhash, width, height, 1f)?.let { blurhashBitmap ->
+                    BitmapPainter(blurhashBitmap.asImageBitmap())
+                } ?: ColorPainter(backgroundAccent)
             } else {
-                backgroundAccent.toArgb().toDrawable()
+                ColorPainter(backgroundAccent)
             }
         }
 
-        GlideImage(
+        AsyncImage(
             model = if (sensitive || blurMedia || !showMedia) null else imageUrl,
             contentDescription = null,
+            contentScale = ContentScale.Crop,
+            placeholder = placeholder,
+            error = placeholder,
             modifier = modifier
                 .run {
                     if (embedUrl != null) {
@@ -200,11 +201,7 @@ private fun LinkPreviewImage(
                     } else {
                         this
                     }
-                },
-            contentScale = ContentScale.Crop,
-            requestBuilderTransform = { requestBuilder ->
-                requestBuilder.placeholder(placeholderDrawable)
-            }
+                }
         )
     }
 }
