@@ -73,22 +73,22 @@ import com.keylesspalace.tusky.ui.tuskyOrangeLight
 @Composable
 fun Conversation(
     viewData: ConversationViewData,
-    listener: StatusActionListener<ConversationViewData>,
+    listener: StatusActionListener,
     onDeleteConversation: (ConversationViewData) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val statusViewData = viewData.viewData
+    val statusViewData = viewData.lastStatus
     val status = statusViewData.actionable
 
     val actions = statusActions(
-        viewData = viewData,
+        statusViewData = statusViewData,
         listener = listener
     )
 
     Column(
         modifier
             .clickable {
-                listener.onViewThread(viewData)
+                listener.onViewThread(statusViewData)
             }
             .semantics(mergeDescendants = true) {
                 customActions = actions
@@ -187,7 +187,7 @@ fun Conversation(
                 }
 
                 StatusContent(
-                    viewData = viewData,
+                    statusViewData = statusViewData,
                     listener = listener
                 )
             }
@@ -207,7 +207,7 @@ fun Conversation(
 @Composable
 private fun ConversationButtons(
     viewData: ConversationViewData,
-    listener: StatusActionListener<ConversationViewData>,
+    listener: StatusActionListener,
     onDeleteConversation: (ConversationViewData) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -238,7 +238,7 @@ private fun ConversationButtons(
         createHorizontalChain(replyButton, favButton, bookmarkButton, moreButton, chainStyle = ChainStyle.SpreadInside)
         IconButton(
             onClick = {
-                listener.onReply(viewData)
+                listener.onReply(viewData.lastStatus)
             },
             modifier = Modifier.constrainAs(replyButton) {
                 start.linkTo(parent.start)
@@ -257,7 +257,7 @@ private fun ConversationButtons(
         SparkButton(
             animateOnClick = false,
             onClick = {
-                listener.onFavourite(viewData, !favourited, state = sparkButtonState)
+                listener.onFavourite(viewData.lastStatus, !favourited, state = sparkButtonState)
             },
             state = sparkButtonState,
             primaryColor = tuskyOrange,
@@ -289,7 +289,7 @@ private fun ConversationButtons(
             animateOnClick = !bookmarked,
             onClick = {
                 bookmarked = !bookmarked
-                listener.onBookmark(viewData, bookmarked)
+                listener.onBookmark(viewData.lastStatus, bookmarked)
             },
             primaryColor = tuskyGreenDark,
             secondaryColor = tuskyGreenLight,
@@ -354,10 +354,10 @@ fun ConversationMoreMenu(
     viewData: ConversationViewData,
     expanded: Boolean,
     onDismissRequest: () -> Unit,
-    listener: StatusActionListener<ConversationViewData>,
+    listener: StatusActionListener,
     onDeleteConversation: (ConversationViewData) -> Unit
 ) {
-    val status = viewData.viewData.actionable
+    val status = viewData.lastStatus.status
 
     DropdownMenu(
         expanded = expanded,
@@ -373,7 +373,7 @@ fun ConversationMoreMenu(
             },
             onClick = {
                 onDismissRequest()
-                listener.onMuteConversation(viewData)
+                listener.onMuteConversation(viewData.lastStatus, !status.muted)
             }
         )
         DropdownMenuItem(

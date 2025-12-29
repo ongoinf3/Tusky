@@ -36,7 +36,7 @@ import com.keylesspalace.tusky.viewdata.NotificationViewData
 @Composable
 fun NotificationInfo(
     notificationViewData: NotificationViewData.Concrete,
-    listener: StatusActionListener<NotificationViewData.Concrete>
+    listener: StatusActionListener
 ) {
     when (notificationViewData.type) {
         Notification.Type.Mention -> {
@@ -50,9 +50,9 @@ fun NotificationInfo(
                 icon = R.drawable.ic_notifications_active_24dp,
                 iconColor = colorScheme.primary,
                 text = R.string.notification_subscription_format,
-                account = notificationViewData.viewData.status.account,
+                account = notificationViewData.statusViewData!!.status.account,
                 onViewAccount = {
-                    listener.onViewAccount(notificationViewData.viewData.status.account.id)
+                    listener.onViewAccount(notificationViewData.statusViewData.status.account.id)
                 }
             )
         }
@@ -61,9 +61,9 @@ fun NotificationInfo(
                 icon = R.drawable.ic_edit_24dp_filled,
                 iconColor = colorScheme.primary,
                 text = R.string.notification_update_format,
-                account = notificationViewData.viewData.status.account,
+                account = notificationViewData.statusViewData!!.status.account,
                 onViewAccount = {
-                    listener.onViewAccount(notificationViewData.viewData.status.account.id)
+                    listener.onViewAccount(notificationViewData.statusViewData.status.account.id)
                 }
             )
         }
@@ -105,7 +105,7 @@ private fun MentionNotificationStatusInfo(
     ) {
         Spacer(modifier = Modifier.width(52.dp))
         Icon(
-            painter = if (notificationViewData.viewData.status.inReplyToAccountId == activeAccount?.accountId) {
+            painter = if (notificationViewData.statusViewData!!.status.inReplyToAccountId == activeAccount?.accountId) {
                 painterResource(R.drawable.ic_reply_18dp)
             } else {
                 painterResource(R.drawable.ic_email_alternate_18dp)
@@ -115,14 +115,14 @@ private fun MentionNotificationStatusInfo(
         )
         Spacer(modifier = Modifier.width(6.dp))
         Text(
-            text = if (notificationViewData.viewData.status.inReplyToAccountId == activeAccount?.accountId) {
-                if (notificationViewData.viewData.status.visibility == Status.Visibility.DIRECT) {
+            text = if (notificationViewData.statusViewData.status.inReplyToAccountId == activeAccount?.accountId) {
+                if (notificationViewData.statusViewData.status.visibility == Status.Visibility.DIRECT) {
                     stringResource(R.string.notification_info_private_reply)
                 } else {
                     stringResource(R.string.notification_info_reply)
                 }
             } else {
-                if (notificationViewData.viewData.status.visibility == Status.Visibility.DIRECT) {
+                if (notificationViewData.statusViewData.status.visibility == Status.Visibility.DIRECT) {
                     stringResource(R.string.notification_info_private_mention)
                 } else {
                     stringResource(R.string.notification_info_mention)

@@ -1,3 +1,18 @@
+/* Copyright 2025 Tusky Contributors
+ *
+ * This file is a part of Tusky.
+ *
+ * This program is free software; you can redistribute it and/or modify it under the terms of the
+ * GNU General Public License as published by the Free Software Foundation; either version 3 of the
+ * License, or (at your option) any later version.
+ *
+ * Tusky is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even
+ * the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU General
+ * Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License along with Tusky; if not,
+ * see <http://www.gnu.org/licenses>. */
+
 package com.keylesspalace.tusky.ui.statuscomponents
 
 import androidx.annotation.DrawableRes
@@ -31,10 +46,8 @@ import kotlin.collections.orEmpty
 @Composable
 fun TimelineStatusInfo(
     statusViewData: StatusViewData.Concrete,
-    listener: StatusActionListener<StatusViewData.Concrete>,
+    listener: StatusActionListener,
 ) {
-    val status = statusViewData.status
-
     var onClick: (() -> Unit)? = null
 
     @DrawableRes var icon: Int = -1
@@ -50,16 +63,14 @@ fun TimelineStatusInfo(
         text = stringResource(R.string.post_boosted_format, statusViewData.rebloggingStatus?.account?.name.orEmpty().unicodeWrap())
             .emojify(statusViewData.rebloggingStatus?.account?.emojis.orEmpty())
         emojis = rebloggingStatus.account.emojis
-    } else if (status.isReply) {
-        if (statusViewData.repliedToAccount != null && statusViewData.repliedToAccount.id != status.account.id) {
+    } else if (statusViewData.isReply) {
+        icon = R.drawable.ic_reply_18dp
+        text = if (statusViewData.isSelfReply) {
+            AnnotatedString(stringResource(R.string.post_replied_self))
+        } else if (statusViewData.repliedToAccount != null) {
             onClick = {
                 listener.onViewAccount(statusViewData.repliedToAccount.id)
             }
-        }
-        icon = R.drawable.ic_reply_18dp
-        text = if (status.account.id == status.inReplyToAccountId) {
-            AnnotatedString(stringResource(R.string.post_replied_self))
-        } else if (statusViewData.repliedToAccount != null) {
             stringResource(R.string.post_replied_format, statusViewData.repliedToAccount.name.unicodeWrap())
                 .emojify(statusViewData.repliedToAccount.emojis)
         } else {

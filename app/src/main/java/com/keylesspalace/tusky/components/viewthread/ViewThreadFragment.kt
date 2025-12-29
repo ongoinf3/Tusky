@@ -41,6 +41,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme.colorScheme
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
@@ -60,24 +61,24 @@ import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.core.view.MenuProvider
+import androidx.fragment.app.Fragment
 import androidx.fragment.app.commit
 import androidx.fragment.app.viewModels
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
-import androidx.swiperefreshlayout.widget.SwipeRefreshLayout.OnRefreshListener
 import at.connyduck.calladapter.networkresult.onFailure
-import at.connyduck.sparkbutton.SparkButton
 import at.connyduck.sparkbutton.compose.SparkButtonState
 import com.google.android.material.snackbar.Snackbar
+import com.keylesspalace.tusky.BottomSheetActivity
 import com.keylesspalace.tusky.R
-import com.keylesspalace.tusky.components.accountlist.AccountListActivity
-import com.keylesspalace.tusky.components.accountlist.AccountListActivity.Companion.newIntent
+import com.keylesspalace.tusky.components.compose.ComposeActivity
+import com.keylesspalace.tusky.components.instanceinfo.InstanceInfoRepository
 import com.keylesspalace.tusky.components.viewthread.edits.ViewEditsFragment
+import com.keylesspalace.tusky.db.AccountManager
 import com.keylesspalace.tusky.db.DraftsAlert
 import com.keylesspalace.tusky.entity.Filter
 import com.keylesspalace.tusky.entity.Status
-import com.keylesspalace.tusky.fragment.SFragment
 import com.keylesspalace.tusky.interfaces.StatusActionListener
 import com.keylesspalace.tusky.settings.PrefKeys
 import com.keylesspalace.tusky.ui.FilteredStatus
@@ -88,7 +89,13 @@ import com.keylesspalace.tusky.ui.statuscomponents.DetailedStatus
 import com.keylesspalace.tusky.ui.statuscomponents.Status
 import com.keylesspalace.tusky.ui.tuskyColors
 import com.keylesspalace.tusky.util.openLink
+import com.keylesspalace.tusky.util.reply
+import com.keylesspalace.tusky.util.report
 import com.keylesspalace.tusky.util.startActivityWithSlideInAnimation
+import com.keylesspalace.tusky.util.viewAccount
+import com.keylesspalace.tusky.util.viewMedia
+import com.keylesspalace.tusky.util.viewTag
+import com.keylesspalace.tusky.util.viewThread
 import com.keylesspalace.tusky.view.ConfirmationBottomSheet.Companion.confirmFavourite
 import com.keylesspalace.tusky.view.ConfirmationBottomSheet.Companion.confirmReblog
 import com.keylesspalace.tusky.viewdata.AttachmentViewData
@@ -101,9 +108,8 @@ import kotlinx.coroutines.launch
 
 @AndroidEntryPoint
 class ViewThreadFragment :
-    SFragment<StatusViewData.Concrete>(R.layout.fragment_view_thread),
-    OnRefreshListener,
-    StatusActionListener<StatusViewData.Concrete>,
+    Fragment(),
+    StatusActionListener,
     MenuProvider {
 
     @Inject
@@ -111,6 +117,12 @@ class ViewThreadFragment :
 
     @Inject
     lateinit var draftsAlert: DraftsAlert
+
+    @Inject
+    lateinit var accountManager: AccountManager
+
+    @Inject
+    lateinit var instanceInfoRepository: InstanceInfoRepository
 
     private val viewModel: ViewThreadViewModel by viewModels(
         extrasProducer = {
@@ -227,6 +239,7 @@ class ViewThreadFragment :
                     .background(colorScheme.background)
             )
 
+            val instanceInfo by instanceInfoRepository.instanceInfoFlow().collectAsStateWithLifecycle(instanceInfoRepository.defaultInstanceInfo)
             val accounts by accountManager.accountsFlow.collectAsStateWithLifecycle()
 
             val lineColor = tuskyColors.backgroundAccent
@@ -249,8 +262,11 @@ class ViewThreadFragment :
                         DetailedStatus(
                             viewData,
                             listener = this@ViewThreadFragment,
-                            translationEnabled = instanceInfoRepository.cachedInstanceInfoOrFallback.translationEnabled == true,
+                            translationEnabled = instanceInfo.translationEnabled,
                             accounts = accounts,
+                            showEdits = {
+                                onShowEdits(viewData)
+                            },
                             modifier = Modifier
                                 .widthIn(max = 640.dp)
                                 .drawBehind {
@@ -277,7 +293,7 @@ class ViewThreadFragment :
                         Status(
                             viewData,
                             listener = this@ViewThreadFragment,
-                            translationEnabled = instanceInfoRepository.cachedInstanceInfoOrFallback.translationEnabled == true,
+                            translationEnabled = instanceInfo.translationEnabled,
                             accounts = accounts,
                             modifier = Modifier
                                 .widthIn(max = 640.dp)
@@ -305,19 +321,12 @@ class ViewThreadFragment :
                     }
                 }
                 item(key = "bottomSpacer") {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxSize()
-                    ) {
+                    Column {
                         Spacer(
-                            modifier = Modifier
-                                .windowInsetsBottomHeight(WindowInsets.systemBars)
-                                .widthIn(min = 640.dp)
+                            modifier = Modifier.windowInsetsBottomHeight(WindowInsets.systemBars)
                         )
                         Spacer(
-                            modifier = Modifier
-                                .height(dimensionResource(R.dimen.recyclerview_bottom_padding_no_actionbutton))
-                                .widthIn(min = 640.dp)
+                            modifier = Modifier.height(dimensionResource(R.dimen.recyclerview_bottom_padding_no_actionbutton))
                         )
                     }
                 }
@@ -355,21 +364,26 @@ class ViewThreadFragment :
             modifier = modifier
         )
 
-        val error by viewModel.errors.collectAsStateWithLifecycle(initialValue = null)
+        val error by viewModel.snackbarErrors.collectAsStateWithLifecycle(initialValue = null)
 
-        val snackBarMessage = error?.let {
-            stringResource(R.string.error_generic)
-        }
-        val snackBarAction = error?.let {
+        val snackbarMessage = error?.message()
+        val snackbarActionLabel = error?.retryAction?.let {
             stringResource(R.string.action_retry)
         }
 
         LaunchedEffect(error) {
-            if (snackBarMessage != null) {
-                val snackbarResult = snackbarHostState.showSnackbar(snackBarMessage, snackBarAction)
-                if (snackbarResult == SnackbarResult.ActionPerformed) {
-                    viewModel.retry()
+            if (snackbarMessage != null) {
+                val snackbarResult = snackbarHostState
+                    .showSnackbar(
+                        message = snackbarMessage,
+                        actionLabel = snackbarActionLabel,
+                        withDismissAction = true,
+                        duration = SnackbarDuration.Long
+                    )
+                if (error?.retryAction != null && snackbarResult == SnackbarResult.ActionPerformed) {
+                    error?.retryAction?.invoke()
                 }
+                viewModel.snackbarErrorShown()
             }
         }
     }
@@ -382,6 +396,18 @@ class ViewThreadFragment :
                 activity?.finish()
             }
         }
+
+        viewLifecycleOwner.lifecycleScope.launch {
+            viewModel.startComposing.collect { composeOptions ->
+                val intent = ComposeActivity.newIntent(requireContext(), composeOptions)
+                requireContext().startActivityWithSlideInAnimation(intent)
+            }
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        requireActivity().title = getString(R.string.title_view_thread)
     }
 
     override fun onCreateMenu(menu: Menu, menuInflater: MenuInflater) {
@@ -409,7 +435,7 @@ class ViewThreadFragment :
             }
 
             R.id.action_refresh -> {
-                onRefresh()
+                viewModel.refresh()
                 true
             }
 
@@ -417,42 +443,67 @@ class ViewThreadFragment :
         }
     }
 
-    override fun onRefresh() {
-        viewModel.refresh()
-    }
-
-    override fun onReply(viewData: StatusViewData.Concrete) {
-        super.reply(viewData.status)
-    }
-
     override fun onReblog(
         viewData: StatusViewData.Concrete,
         reblog: Boolean,
         visibility: Status.Visibility?,
-        button: SparkButton?,
         state: SparkButtonState?
     ) {
         if (reblog && visibility == null) {
             confirmReblog(preferences) { visibility ->
-                viewModel.reblog(true, viewData, visibility)
+                viewModel.reblog(viewData.id, true, visibility)
                 state?.animate()
             }
         } else {
-            viewModel.reblog(reblog, viewData, visibility ?: Status.Visibility.PUBLIC)
+            viewModel.reblog(viewData.id, reblog, visibility ?: Status.Visibility.PUBLIC)
             if (reblog) {
                 state?.animate()
             }
         }
     }
 
-    override val onMoreTranslate: ((translate: Boolean, viewData: StatusViewData.Concrete) -> Unit) =
-        { translate: Boolean, viewData: StatusViewData.Concrete ->
-            if (translate) {
-                onTranslate(viewData)
-            } else {
-                onUntranslate(viewData)
+    override fun onFavourite(
+        viewData: StatusViewData.Concrete,
+        favourite: Boolean,
+        state: SparkButtonState?
+    ) {
+        if (favourite) {
+            confirmFavourite(preferences) {
+                viewModel.favorite(viewData.id, true)
+                state?.animate()
             }
+        } else {
+            viewModel.favorite(viewData.id, true)
         }
+    }
+
+    override fun onBookmark(viewData: StatusViewData.Concrete, bookmark: Boolean) {
+        viewModel.bookmark(viewData.id, bookmark)
+    }
+
+    override fun onExpandedChange(viewData: StatusViewData.Concrete, expanded: Boolean) {
+        viewModel.changeExpanded(expanded, viewData)
+    }
+
+    override fun onContentHiddenChange(viewData: StatusViewData.Concrete, isShowing: Boolean) {
+        viewModel.changeContentShowing(isShowing, viewData)
+    }
+
+    override fun onContentCollapsedChange(viewData: StatusViewData.Concrete, isCollapsed: Boolean) {
+        viewModel.changeContentCollapsed(isCollapsed, viewData)
+    }
+
+    override fun onVoteInPoll(viewData: StatusViewData.Concrete, pollId: String, choices: List<Int>) {
+        viewModel.voteInPoll(viewData.actionableId, pollId, choices)
+    }
+
+    override fun onShowPollResults(viewData: StatusViewData.Concrete) {
+        viewModel.showPollResults(viewData)
+    }
+
+    override fun changeFilter(viewData: StatusViewData.Concrete, filtered: Boolean) {
+        viewModel.changeFilter(filtered, viewData)
+    }
 
     override fun onTranslate(viewData: StatusViewData.Concrete) {
         viewLifecycleOwner.lifecycleScope.launch {
@@ -471,41 +522,34 @@ class ViewThreadFragment :
         viewModel.untranslate(viewData)
     }
 
-    override fun onMuteConversation(viewData: StatusViewData.Concrete) {
-        lifecycleScope.launch {
-            timelineCases.muteConversation(viewData.id, !viewData.status.muted)
-        }
+    override fun onBlock(accountId: String) {
+        viewModel.block(accountId)
     }
 
-    override fun onFavourite(
-        viewData: StatusViewData.Concrete,
-        favourite: Boolean,
-        button: SparkButton?,
-        state: SparkButtonState?
-    ) {
-        if (favourite) {
-            confirmFavourite(preferences) {
-                viewModel.favorite(true, viewData)
-                state?.animate()
-            }
-        } else {
-            viewModel.favorite(false, viewData)
-        }
+    override fun onMute(accountId: String, hideNotifications: Boolean, duration: Int?) {
+        viewModel.mute(accountId, hideNotifications, duration)
     }
 
-    override fun onBookmark(viewData: StatusViewData.Concrete, bookmark: Boolean) {
-        viewModel.bookmark(bookmark, viewData)
+    override fun onMuteConversation(viewData: StatusViewData.Concrete, mute: Boolean) {
+        viewModel.muteConversation(viewData.id, mute)
     }
 
-    override fun onMore(viewData: StatusViewData.Concrete, view: View) {
-        super.more(viewData, view)
+    override fun onDelete(viewData: StatusViewData.Concrete) {
+        viewModel.delete(viewData.id)
     }
 
-    override fun onViewMedia(viewData: StatusViewData.Concrete, attachmentIndex: Int, view: View?) {
-        super.viewMedia(
+    override fun onRedraft(viewData: StatusViewData.Concrete) {
+        viewModel.redraftStatus(viewData.actionable)
+    }
+
+    override fun onPin(viewData: StatusViewData.Concrete, pin: Boolean) {
+        viewModel.pin(viewData.id, pin)
+    }
+
+    override fun onViewMedia(viewData: StatusViewData.Concrete, attachmentIndex: Int) {
+        requireContext().viewMedia(
             attachmentIndex,
-            AttachmentViewData.list(viewData, preferences.getBoolean(PrefKeys.ALWAYS_SHOW_SENSITIVE_MEDIA, false)),
-            view
+            AttachmentViewData.list(viewData, preferences.getBoolean(PrefKeys.ALWAYS_SHOW_SENSITIVE_MEDIA, false))
         )
     }
 
@@ -514,7 +558,19 @@ class ViewThreadFragment :
             // If already viewing this thread, don't reopen it.
             return
         }
-        super.viewThread(viewData.actionableId, viewData.actionable.url)
+        requireContext().viewThread(viewData)
+    }
+
+    override fun onEdit(viewData: StatusViewData.Concrete) {
+        viewModel.editStatus(viewData.actionable)
+    }
+
+    override fun onReply(viewData: StatusViewData.Concrete) {
+        requireContext().reply(viewData, accountManager.activeAccount!!)
+    }
+
+    override fun onReport(viewData: StatusViewData.Concrete) {
+        requireContext().report(viewData)
     }
 
     override fun onViewUrl(url: String) {
@@ -526,61 +582,18 @@ class ViewThreadFragment :
             requireContext().openLink(url)
             return
         }
-        super.onViewUrl(url)
-    }
-
-    override fun onOpenReblog(viewData: StatusViewData.Concrete) {
-        // there are no reblogs in threads
-    }
-
-    override fun onExpandedChange(viewData: StatusViewData.Concrete, expanded: Boolean) {
-        viewModel.changeExpanded(expanded, viewData)
-    }
-
-    override fun onContentHiddenChange(viewData: StatusViewData.Concrete, isShowing: Boolean) {
-        viewModel.changeContentShowing(isShowing, viewData)
-    }
-
-    override fun onShowReblogs(viewData: StatusViewData.Concrete) {
-        val intent = newIntent(requireContext(), AccountListActivity.Type.REBLOGGED, viewData.id)
-        requireActivity().startActivityWithSlideInAnimation(intent)
-    }
-
-    override fun onShowFavs(viewData: StatusViewData.Concrete) {
-        val intent = newIntent(requireContext(), AccountListActivity.Type.FAVOURITED, viewData.id)
-        requireActivity().startActivityWithSlideInAnimation(intent)
-    }
-
-    override fun onContentCollapsedChange(viewData: StatusViewData.Concrete, isCollapsed: Boolean) {
-        viewModel.changeContentCollapsed(isCollapsed, viewData)
+        (requireActivity() as BottomSheetActivity).viewUrl(url)
     }
 
     override fun onViewTag(tag: String) {
-        super.viewTag(tag)
+        requireContext().viewTag(tag)
     }
 
-    override fun onViewAccount(id: String) {
-        super.viewAccount(id)
+    override fun onViewAccount(accountId: String) {
+        requireContext().viewAccount(accountId)
     }
 
-    public override fun removeItem(viewData: StatusViewData.Concrete) {
-        if (viewData.isDetailed) {
-            // the main status we are viewing is being removed, finish the activity
-            activity?.finish()
-            return
-        }
-        viewModel.removeStatus(viewData.id)
-    }
-
-    override fun onVoteInPoll(viewData: StatusViewData.Concrete, choices: List<Int>) {
-        viewModel.voteInPoll(choices, viewData)
-    }
-
-    override fun onShowPollResults(viewData: StatusViewData.Concrete) {
-        viewModel.showPollResults(viewData)
-    }
-
-    override fun onShowEdits(viewData: StatusViewData.Concrete) {
+    private fun onShowEdits(viewData: StatusViewData.Concrete) {
         val viewEditsFragment = ViewEditsFragment.newInstance(viewData.actionableId)
 
         parentFragmentManager.commit {
@@ -593,10 +606,6 @@ class ViewThreadFragment :
             replace(R.id.fragment_container, viewEditsFragment, "ViewEditsFragment_$id")
             addToBackStack(null)
         }
-    }
-
-    override fun changeFilter(filtered: Boolean, viewData: StatusViewData.Concrete) {
-        viewModel.changeFilter(filtered, viewData)
     }
 
     companion object {

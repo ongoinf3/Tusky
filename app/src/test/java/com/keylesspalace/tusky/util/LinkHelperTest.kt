@@ -24,7 +24,7 @@ import org.robolectric.annotation.Config
 class LinkHelperTest {
     private val listener = object : LinkListener {
         override fun onViewTag(tag: String) { }
-        override fun onViewAccount(id: String) { }
+        override fun onViewAccount(accountId: String) { }
         override fun onViewUrl(url: String) { }
     }
 

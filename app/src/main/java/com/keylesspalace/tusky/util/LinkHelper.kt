@@ -41,7 +41,6 @@ import androidx.browser.customtabs.CustomTabColorSchemeParams
 import androidx.browser.customtabs.CustomTabsIntent
 import androidx.core.net.toUri
 import androidx.preference.PreferenceManager
-import at.connyduck.sparkbutton.helpers.Utils
 import com.google.android.material.R as materialR
 import com.google.android.material.color.MaterialColors
 import com.keylesspalace.tusky.R
@@ -87,45 +86,6 @@ fun setClickableText(
     }.trimEnd()
 
     view.movementMethod = NoTrailingSpaceLinkMovementMethod
-}
-
-/**
- * Build a spanned string containing trailing and out-of-band hashtags for the trailing hashtag view
- * @param tagsFromServer The list of hashtags from the server
- * @param trailingHashtagsFromContent The list of trailing hashtags scraped from the post content
- * @param listener to notify about particular spans that are clicked
- */
-fun buildTrailingHashtagText(
-    tagsFromServer: List<HashTag>?,
-    trailingHashtagsFromContent: List<HashTag>,
-    listener: LinkListener
-): SpannableStringBuilder {
-    return SpannableStringBuilder().apply {
-        // we apply the tags scraped from the content first to preserve the casing
-        // (tags from the server are often downcased)
-        val additionalTags = tagsFromServer?.let {
-            it.filter { serverTag ->
-                trailingHashtagsFromContent.none {
-                    serverTag.name.equals(normalizeToASCII(it.name), ignoreCase = true)
-                }
-            }
-        } ?: emptyList()
-        appendTags(trailingHashtagsFromContent.plus(additionalTags), listener)
-    }
-}
-
-/**
- * Append space-separated url spans for a list of hashtags
- * @param tags The tags to append
- * @param listener to notify about particular spans that are clicked
- */
-private fun SpannableStringBuilder.appendTags(tags: List<HashTag>, listener: LinkListener) {
-    tags.forEachIndexed { index, tag ->
-        append("#${tag.name}", getCustomSpanForTag(normalizeToASCII(tag.name), URLSpan(tag.url), listener), 0)
-        if (index != tags.lastIndex) {
-            append(" ")
-        }
-    }
 }
 
 @VisibleForTesting
@@ -264,8 +224,8 @@ private fun SpannableStringBuilder.styleQuoteSpans(view: TextView) {
         val newQuoteSpan = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
             QuoteSpan(
                 quoteColor,
-                Utils.dpToPx(view.context, 3),
-                Utils.dpToPx(view.context, 8)
+                dpToPx(view.context, 3),
+                dpToPx(view.context, 8)
             )
         } else {
             QuoteSpan(quoteColor)

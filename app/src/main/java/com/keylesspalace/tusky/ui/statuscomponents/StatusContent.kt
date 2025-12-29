@@ -1,3 +1,18 @@
+/* Copyright 2025 Tusky Contributors
+ *
+ * This file is a part of Tusky.
+ *
+ * This program is free software; you can redistribute it and/or modify it under the terms of the
+ * GNU General Public License as published by the Free Software Foundation; either version 3 of the
+ * License, or (at your option) any later version.
+ *
+ * Tusky is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even
+ * the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU General
+ * Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License along with Tusky; if not,
+ * see <http://www.gnu.org/licenses>. */
+
 package com.keylesspalace.tusky.ui.statuscomponents
 
 import androidx.compose.foundation.layout.ColumnScope
@@ -23,15 +38,14 @@ import com.keylesspalace.tusky.ui.statuscomponents.text.mastodonHtmlText
 import com.keylesspalace.tusky.ui.statuscomponents.text.toAnnotatedString
 import com.keylesspalace.tusky.ui.tuskyColors
 import com.keylesspalace.tusky.util.localeNameForUntrustedISO639LangCode
-import com.keylesspalace.tusky.viewdata.ConcreteViewData
+import com.keylesspalace.tusky.viewdata.StatusViewData
 import com.keylesspalace.tusky.viewdata.TranslationViewData
 
 @Composable
-fun <C : ConcreteViewData> ColumnScope.StatusContent(
-    viewData: C,
-    listener: StatusActionListener<C>
+fun ColumnScope.StatusContent(
+    statusViewData: StatusViewData.Concrete,
+    listener: StatusActionListener
 ) {
-    val statusViewData = viewData.viewData
     val status = statusViewData.actionable
 
     var isExpanded by remember(statusViewData.isExpanded) { mutableStateOf(statusViewData.isExpanded) }
@@ -42,7 +56,7 @@ fun <C : ConcreteViewData> ColumnScope.StatusContent(
             onMentionClick = { accountId -> listener.onViewAccount(accountId) },
             onHashtagClick = { tag -> listener.onViewTag(tag) },
             onUrlClick = { url -> listener.onViewUrl(url) },
-            splitOffTrailingHashtags = false
+            splitOffTrailingHashtags = true
         )
     } else {
         status.mentions.toAnnotatedString(
@@ -75,7 +89,7 @@ fun <C : ConcreteViewData> ColumnScope.StatusContent(
                     text = stringResource(R.string.action_show_original),
                     size = TuskyButtonSize.Small,
                     onClick = {
-                        listener.onUntranslate(viewData)
+                        listener.onUntranslate(statusViewData)
                     }
                 )
             }
@@ -97,7 +111,7 @@ fun <C : ConcreteViewData> ColumnScope.StatusContent(
             },
             onClick = {
                 isExpanded = !isExpanded
-                listener.onExpandedChange(viewData, isExpanded)
+                listener.onExpandedChange(statusViewData, isExpanded)
             },
             size = TuskyButtonSize.Small,
             modifier = Modifier
@@ -117,7 +131,7 @@ fun <C : ConcreteViewData> ColumnScope.StatusContent(
         textColor = tuskyColors.primaryTextColor,
         onContentCollapsedChange = {
             isCollapsed = !isCollapsed
-            listener.onContentCollapsedChange(viewData, isCollapsed)
+            listener.onContentCollapsedChange(statusViewData, isCollapsed)
         },
         modifier = Modifier.padding(top = 6.dp)
     )
@@ -126,8 +140,8 @@ fun <C : ConcreteViewData> ColumnScope.StatusContent(
         MediaAttachments(
             attachments = statusViewData.attachments,
             translatedDescriptions = statusViewData.translation?.data?.mediaAttachments,
-            onOpenAttachment = { index -> listener.onViewMedia(viewData, index, null) },
-            onMediaHiddenChanged = { listener.onContentHiddenChange(viewData, !statusViewData.isShowingContent) },
+            onOpenAttachment = { index -> listener.onViewMedia(statusViewData, index) },
+            onMediaHiddenChanged = { listener.onContentHiddenChange(statusViewData, !statusViewData.isShowingContent) },
             sensitive = status.sensitive,
             showMedia = statusViewData.isShowingContent,
             downloadPreviews = LocalAccount.current?.mediaPreviewEnabled ?: true,
@@ -138,13 +152,13 @@ fun <C : ConcreteViewData> ColumnScope.StatusContent(
     }
 
     Poll(
-        viewData = viewData,
+        statusViewData = statusViewData,
         isExpanded = isExpanded,
         listener = listener
     )
 
     LinkPreviewCard(
-        viewData = viewData,
+        statusViewData = statusViewData,
         isExpanded = isExpanded,
         listener = listener
     )

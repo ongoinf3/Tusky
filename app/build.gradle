@@ -218,7 +218,6 @@ dependencies {
     implementation libs.androidx.hilt.work
     ksp libs.androidx.hilt.compiler
 
-    implementation libs.sparkbutton
     implementation libs.sparkbutton.compose
 
     implementation libs.touchimageview

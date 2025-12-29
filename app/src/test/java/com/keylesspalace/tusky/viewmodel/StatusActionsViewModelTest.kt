@@ -1,5 +1,6 @@
-package com.keylesspalace.tusky.usecase
+package com.keylesspalace.tusky.viewmodel
 
+import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.cash.turbine.test
 import at.connyduck.calladapter.networkresult.NetworkResult
@@ -8,10 +9,12 @@ import com.keylesspalace.tusky.appstore.StatusChangedEvent
 import com.keylesspalace.tusky.entity.Status
 import com.keylesspalace.tusky.network.MastodonApi
 import java.util.Date
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.runTest
 import okhttp3.ResponseBody.Companion.toResponseBody
 import org.junit.Assert.assertEquals
 import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.kotlin.doReturn
@@ -23,11 +26,14 @@ import retrofit2.Response
 
 @Config(sdk = [34])
 @RunWith(AndroidJUnit4::class)
-class TimelineCasesTest {
+class StatusActionsViewModelTest {
+
+    @get:Rule
+    val composeTestRule = createComposeRule()
 
     private lateinit var api: MastodonApi
     private lateinit var eventHub: EventHub
-    private lateinit var timelineCases: TimelineCases
+    private lateinit var viewModel: StatusActionsViewModel
 
     private val statusId = "1234"
 
@@ -35,7 +41,7 @@ class TimelineCasesTest {
     fun setup() {
         api = mock()
         eventHub = EventHub()
-        timelineCases = TimelineCases(api, eventHub)
+        viewModel = object : StatusActionsViewModel(api, eventHub) {}
     }
 
     @Test
@@ -47,13 +53,14 @@ class TimelineCasesTest {
         }
 
         eventHub.events.test {
-            timelineCases.pin(statusId, true)
+            viewModel.pin(statusId, true)
             assertEquals(StatusChangedEvent(pinnedStatus), awaitItem())
         }
     }
 
+    @OptIn(ExperimentalCoroutinesApi::class)
     @Test
-    fun `pin failure with server error throws TimelineError with server message`() = runTest {
+    fun `pin failure with server error shows snackbar`() = runTest {
         api.stub {
             onBlocking { pinStatus(statusId) } doReturn NetworkResult.failure(
                 HttpException(
@@ -64,10 +71,17 @@ class TimelineCasesTest {
                 )
             )
         }
-        assertEquals(
-            "Validation Failed: You have already pinned the maximum number of toots",
-            timelineCases.pin(statusId, true).exceptionOrNull()?.message
-        )
+
+        viewModel.snackbarErrors.test {
+            viewModel.pin(statusId, true)
+            val snackbarError = awaitItem()
+            composeTestRule.setContent {
+                assertEquals(
+                    "Validation Failed: You have already pinned the maximum number of toots",
+                    snackbarError?.message()
+                )
+            }
+        }
     }
 
     private fun mockStatus(pinned: Boolean = false): Status {
@@ -91,9 +105,9 @@ class TimelineCasesTest {
             sensitive = false,
             spoilerText = "",
             visibility = Status.Visibility.PUBLIC,
-            attachments = arrayListOf(),
-            mentions = listOf(),
-            tags = listOf(),
+            attachments = emptyList(),
+            mentions = emptyList(),
+            tags = emptyList(),
             application = null,
             pinned = pinned,
             muted = false,

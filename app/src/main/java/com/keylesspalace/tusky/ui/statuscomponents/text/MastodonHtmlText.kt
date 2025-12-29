@@ -51,11 +51,11 @@ fun mastodonHtmlText(
     onMentionClick: (userid: String) -> Unit,
     onHashtagClick: (tag: String) -> Unit,
     onUrlClick: (url: String) -> Unit,
-    splitOffTrailingHashtags: Boolean
+    splitOffTrailingHashtags: Boolean,
+    linkStyles: TextLinkStyles = linkStyles()
 ): Pair<AnnotatedString, List<String>> {
     val actionable = status.actionable
     val quoteColor = tuskyColors.tertiaryTextColor
-    val linkStyles = linkStyles()
 
     return remember(actionable.content, status.translation, linkStyles, quoteColor) {
         val html = htmlToAnnotatedString(
@@ -108,18 +108,18 @@ fun mastodonHtmlText(
         }
 
         if (splitOffTrailingHashtags) {
-            mappedHtml to emptyList()
-        } else {
             getTrailingHashtags(mappedHtml, actionable.tags)
+        } else {
+            mappedHtml to emptyList()
         }
     }
 }
 
 @Composable
 fun List<Status.Mention>.toAnnotatedString(
-    onMentionClick: (accountId: String) -> Unit
+    onMentionClick: (accountId: String) -> Unit,
+    linkStyles: TextLinkStyles = linkStyles()
 ): AnnotatedString {
-    val linkStyles = linkStyles()
     return remember(this, linkStyles) {
         buildAnnotatedString {
             forEach { mention ->

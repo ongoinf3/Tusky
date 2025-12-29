@@ -16,38 +16,38 @@
 package com.keylesspalace.tusky.components.viewthread
 
 import android.util.Log
-import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import at.connyduck.calladapter.networkresult.NetworkResult
 import at.connyduck.calladapter.networkresult.fold
 import at.connyduck.calladapter.networkresult.getOrElse
-import at.connyduck.calladapter.networkresult.getOrThrow
 import at.connyduck.calladapter.networkresult.map
 import at.connyduck.calladapter.networkresult.onFailure
 import at.connyduck.calladapter.networkresult.onSuccess
+import com.keylesspalace.tusky.R
 import com.keylesspalace.tusky.appstore.BlockEvent
 import com.keylesspalace.tusky.appstore.EventHub
+import com.keylesspalace.tusky.appstore.PollVoteEvent
 import com.keylesspalace.tusky.appstore.StatusChangedEvent
 import com.keylesspalace.tusky.appstore.StatusComposedEvent
 import com.keylesspalace.tusky.appstore.StatusDeletedEvent
 import com.keylesspalace.tusky.components.timeline.toStatus
-import com.keylesspalace.tusky.components.timeline.util.ifExpected
 import com.keylesspalace.tusky.db.AccountManager
 import com.keylesspalace.tusky.db.AppDatabase
 import com.keylesspalace.tusky.entity.Filter
+import com.keylesspalace.tusky.entity.Poll
 import com.keylesspalace.tusky.entity.Status
 import com.keylesspalace.tusky.network.MastodonApi
-import com.keylesspalace.tusky.usecase.TimelineCases
+import com.keylesspalace.tusky.ui.SnackbarError
 import com.keylesspalace.tusky.util.toViewData
 import com.keylesspalace.tusky.viewdata.StatusViewData
 import com.keylesspalace.tusky.viewdata.TranslationViewData
+import com.keylesspalace.tusky.viewmodel.StatusActionsViewModel
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
-import kotlinx.coroutines.Job
+import java.util.Locale
 import kotlinx.coroutines.async
-import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -60,24 +60,16 @@ import kotlinx.coroutines.launch
 @HiltViewModel(assistedFactory = ViewThreadViewModel.Factory::class)
 class ViewThreadViewModel @AssistedInject constructor(
     private val api: MastodonApi,
-    private val timelineCases: TimelineCases,
     private val db: AppDatabase,
     eventHub: EventHub,
     accountManager: AccountManager,
     @Assisted("threadId") val threadId: String
-) : ViewModel() {
+) : StatusActionsViewModel(api, eventHub) {
 
     private val activeAccount = accountManager.activeAccount!!
 
     private val _uiState: MutableStateFlow<ThreadUiState> = MutableStateFlow(ThreadUiState.Loading)
     val uiState: StateFlow<ThreadUiState> = _uiState.asStateFlow()
-
-    private val _errors = MutableSharedFlow<Throwable>(
-        replay = 0,
-        extraBufferCapacity = 1,
-        onBufferOverflow = BufferOverflow.DROP_OLDEST
-    )
-    val errors: SharedFlow<Throwable> = _errors.asSharedFlow()
 
     private val _finish: MutableSharedFlow<Unit> = MutableSharedFlow()
     val finish: SharedFlow<Unit> = _finish.asSharedFlow()
@@ -91,6 +83,7 @@ class ViewThreadViewModel @AssistedInject constructor(
                 .collect { event ->
                     when (event) {
                         is StatusChangedEvent -> handleStatusChangedEvent(event.status)
+                        is PollVoteEvent -> handlePollVotedEvent(event.statusId, event.poll)
                         is BlockEvent -> removeAllByAccountId(event.accountId)
                         is StatusComposedEvent -> handleStatusComposedEvent(event)
                         is StatusDeletedEvent -> removeStatus(event.statusId)
@@ -126,12 +119,7 @@ class ViewThreadViewModel @AssistedInject constructor(
         viewModelScope.launch {
             val contextCall = async { api.statusContext(threadId) }
 
-            val isRefreshing = _uiState.value is ThreadUiState.Success
-            val statusAndAccount = if (isRefreshing) {
-                null
-            } else {
-                db.timelineStatusDao().getStatusWithAccount(activeAccount.id, threadId)
-            }
+            val statusAndAccount = db.timelineStatusDao().getStatusWithAccount(activeAccount.id, threadId)
 
             var detailedStatus = if (statusAndAccount != null) {
                 Log.d(TAG, "Loaded status from local timeline")
@@ -198,7 +186,13 @@ class ViewThreadViewModel @AssistedInject constructor(
                     isloadingThread = false
                 )
             }, { throwable ->
-                _errors.emit(throwable)
+                Log.w(TAG, "Failed to load status context", throwable)
+                errors.emit(
+                    SnackbarError.ResourceMessage(
+                        message = R.string.error_generic,
+                        retryAction = ::retry
+                    )
+                )
                 _uiState.update { uiState ->
                     if (uiState is ThreadUiState.Success) {
                         uiState.copy(
@@ -218,61 +212,6 @@ class ViewThreadViewModel @AssistedInject constructor(
             })
         }
     }
-
-    fun reblog(
-        reblog: Boolean,
-        status: StatusViewData.Concrete,
-        visibility: Status.Visibility = Status.Visibility.PUBLIC
-    ): Job = viewModelScope.launch {
-        try {
-            timelineCases.reblog(status.actionableId, reblog, visibility).getOrThrow()
-        } catch (t: Exception) {
-            ifExpected(t) {
-                Log.d(TAG, "Failed to reblog status " + status.actionableId, t)
-            }
-        }
-    }
-
-    fun favorite(favorite: Boolean, status: StatusViewData.Concrete): Job = viewModelScope.launch {
-        try {
-            timelineCases.favourite(status.actionableId, favorite).getOrThrow()
-        } catch (t: Exception) {
-            ifExpected(t) {
-                Log.d(TAG, "Failed to favourite status " + status.actionableId, t)
-            }
-        }
-    }
-
-    fun bookmark(bookmark: Boolean, status: StatusViewData.Concrete): Job = viewModelScope.launch {
-        try {
-            timelineCases.bookmark(status.actionableId, bookmark).getOrThrow()
-        } catch (t: Exception) {
-            ifExpected(t) {
-                Log.d(TAG, "Failed to bookmark status " + status.actionableId, t)
-            }
-        }
-    }
-
-    fun voteInPoll(choices: List<Int>, status: StatusViewData.Concrete): Job =
-        viewModelScope.launch {
-            val poll = status.status.actionableStatus.poll ?: run {
-                Log.w(TAG, "No poll on status ${status.id}")
-                return@launch
-            }
-
-            val votedPoll = poll.votedCopy(choices)
-            updateStatus(status.id) { status ->
-                status.copy(poll = votedPoll)
-            }
-
-            try {
-                timelineCases.voteInPoll(status.actionableId, poll.id, choices).getOrThrow()
-            } catch (t: Exception) {
-                ifExpected(t) {
-                    Log.d(TAG, "Failed to vote in poll: " + status.actionableId, t)
-                }
-            }
-        }
 
     fun showPollResults(status: StatusViewData.Concrete) = viewModelScope.launch {
         updateStatus(status.id) { it.copy(poll = it.poll?.copy(voted = true)) }
@@ -318,7 +257,7 @@ class ViewThreadViewModel @AssistedInject constructor(
         updateStatusViewData(status.id) { viewData ->
             viewData.copy(translation = TranslationViewData.Loading)
         }
-        return timelineCases.translate(status.actionableId)
+        return api.translate(status.id, Locale.getDefault().language)
             .map { translation ->
                 updateStatusViewData(status.id) { viewData ->
                     viewData.copy(translation = TranslationViewData.Loaded(translation))
@@ -348,6 +287,12 @@ class ViewThreadViewModel @AssistedInject constructor(
                 filterKind = Filter.Kind.THREAD,
                 filterActive = viewData.filterActive
             )
+        }
+    }
+
+    private fun handlePollVotedEvent(statusId: String, poll: Poll) {
+        updateStatus(statusId) { status ->
+            status.copy(poll = poll)
         }
     }
 
@@ -530,7 +475,7 @@ sealed interface ThreadUiState {
             get() = RevealButtonState.NO_BUTTON
     }
 
-    /** An error occurred at any point */
+    /** No statuses could be loaded from network or cache */
     class Error(val throwable: Throwable) : ThreadUiState {
         override val revealButton: RevealButtonState
             get() = RevealButtonState.NO_BUTTON

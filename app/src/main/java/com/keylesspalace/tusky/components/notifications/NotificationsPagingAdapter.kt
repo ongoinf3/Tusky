@@ -27,7 +27,6 @@ import com.keylesspalace.tusky.adapter.FilteredNotificationViewHolder
 import com.keylesspalace.tusky.adapter.FollowRequestViewHolder
 import com.keylesspalace.tusky.adapter.LoadMoreViewHolder
 import com.keylesspalace.tusky.adapter.PlaceholderViewHolder
-import com.keylesspalace.tusky.adapter.StatusBaseViewHolder
 import com.keylesspalace.tusky.databinding.ItemFollowBinding
 import com.keylesspalace.tusky.databinding.ItemFollowRequestBinding
 import com.keylesspalace.tusky.databinding.ItemLoadMoreBinding
@@ -62,7 +61,7 @@ interface NotificationsViewHolder {
 
 class NotificationsPagingAdapter(
     private var statusDisplayOptions: StatusDisplayOptions,
-    private val statusListener: StatusActionListener<NotificationViewData.Concrete>,
+    private val statusListener: StatusActionListener,
     private val loadMoreListener: LoadMoreActionListener<NotificationViewData.LoadMore>,
     private val notificationActionListener: NotificationActionListener,
     private val accountActionListener: AccountActionListener,
@@ -179,7 +178,7 @@ class NotificationsPagingAdapter(
                             (viewHolder as ComposeViewHolder).composeView.setContent {
                                 TuskyTheme {
                                     Status(
-                                        notification,
+                                        notification.statusViewData!!,
                                         statusListener,
                                         statusInfo = {
                                             NotificationInfo(
@@ -198,7 +197,7 @@ class NotificationsPagingAdapter(
                             (viewHolder as ComposeViewHolder).composeView.setContent {
                                 TuskyTheme {
                                     StatusNotification(
-                                        viewData = notification,
+                                        notificationViewData = notification,
                                         listener = statusListener
                                     )
                                 }
@@ -239,20 +238,7 @@ class NotificationsPagingAdapter(
                 oldItem: NotificationViewData,
                 newItem: NotificationViewData
             ): Boolean {
-                return false // Items are different always. It allows to refresh timestamp on every view holder update
-            }
-
-            override fun getChangePayload(
-                oldItem: NotificationViewData,
-                newItem: NotificationViewData
-            ): Any? {
-                return if (oldItem == newItem) {
-                    // If items are equal - update timestamp only
-                    StatusBaseViewHolder.Key.KEY_CREATED
-                } else {
-                    // If items are different - update the whole view holder
-                    null
-                }
+                return oldItem == newItem
             }
         }
     }

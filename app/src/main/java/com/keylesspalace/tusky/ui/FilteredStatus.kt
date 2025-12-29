@@ -61,7 +61,7 @@ fun FilteredStatus(
                 color = tuskyColors.primaryTextColor,
             )
             Text(
-                text = stringResource(R.string.load_more_placeholder_text),
+                text = stringResource(R.string.status_filtered_show_anyway),
                 fontSize = 16.sp,
                 color = colorScheme.primary,
                 fontWeight = FontWeight.Bold,

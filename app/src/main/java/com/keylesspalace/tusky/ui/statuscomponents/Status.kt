@@ -18,6 +18,7 @@ package com.keylesspalace.tusky.ui.statuscomponents
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -50,13 +51,13 @@ import com.keylesspalace.tusky.ui.statuscomponents.fake.noopListener
 import com.keylesspalace.tusky.ui.statuscomponents.text.emojify
 import com.keylesspalace.tusky.ui.statuscomponents.text.toInlineContent
 import com.keylesspalace.tusky.ui.tuskyColors
-import com.keylesspalace.tusky.viewdata.ConcreteViewData
+import com.keylesspalace.tusky.viewdata.StatusViewData
 
 @OptIn(ExperimentalGlideComposeApi::class)
 @Composable
-fun <C : ConcreteViewData> Status(
-    viewData: C,
-    listener: StatusActionListener<C>,
+fun Status(
+    statusViewData: StatusViewData.Concrete,
+    listener: StatusActionListener,
     translationEnabled: Boolean,
     accounts: List<AccountEntity>,
     modifier: Modifier = Modifier,
@@ -64,18 +65,17 @@ fun <C : ConcreteViewData> Status(
     // Todo: remove once no longer needed for notifications
     showDivider: Boolean = true
 ) {
-    val statusViewData = viewData.viewData
     val status = statusViewData.actionable
 
     val actions = statusActions(
-        viewData = viewData,
+        statusViewData = statusViewData,
         listener = listener
     )
 
     Column(
         modifier
             .clickable {
-                listener.onViewThread(viewData)
+                listener.onViewThread(statusViewData)
             }
             .semantics(mergeDescendants = true) {
                 customActions = actions
@@ -111,34 +111,37 @@ fun <C : ConcreteViewData> Status(
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     val username = stringResource(R.string.post_username_format, status.account.username)
-
-                    Row(
+                    Box(
                         modifier = Modifier
                             .weight(1f)
-                            .clearAndSetSemantics {
-                                contentDescription = "${status.account.name} $username"
-                            }
-                            .clickable {
-                                listener.onViewAccount(status.account.id)
-                            },
-                        horizontalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
-                        Text(
-                            text = status.account.name.emojify(status.account.emojis),
-                            fontWeight = FontWeight.Bold,
-                            color = tuskyColors.primaryTextColor,
-                            style = LocalPreferences.current.statusTextStyles.medium,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            inlineContent = status.account.emojis.toInlineContent()
-                        )
-                        Text(
-                            text = username,
-                            color = tuskyColors.secondaryTextColor,
-                            style = LocalPreferences.current.statusTextStyles.medium,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
+                        Row(
+                            modifier = Modifier
+                                .clearAndSetSemantics {
+                                    contentDescription = "${status.account.name} $username"
+                                }
+                                .clickable {
+                                    listener.onViewAccount(status.account.id)
+                                },
+                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            Text(
+                                text = status.account.name.emojify(status.account.emojis),
+                                fontWeight = FontWeight.Bold,
+                                color = tuskyColors.primaryTextColor,
+                                style = LocalPreferences.current.statusTextStyles.medium,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                inlineContent = status.account.emojis.toInlineContent()
+                            )
+                            Text(
+                                text = username,
+                                color = tuskyColors.secondaryTextColor,
+                                style = LocalPreferences.current.statusTextStyles.medium,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
                     }
 
                     Timestamp(
@@ -150,13 +153,13 @@ fun <C : ConcreteViewData> Status(
                 }
 
                 StatusContent(
-                    viewData = viewData,
+                    statusViewData = statusViewData,
                     listener = listener
                 )
             }
         }
         StatusButtons(
-            viewData = viewData,
+            statusViewData = statusViewData,
             listener = listener,
             translationEnabled = translationEnabled,
             accounts = accounts,
@@ -175,7 +178,7 @@ fun <C : ConcreteViewData> Status(
 fun StatusPreview() {
     TuskyPreviewTheme {
         Status(
-            viewData = fakeStatusViewData(),
+            statusViewData = fakeStatusViewData(),
             listener = noopListener,
             translationEnabled = false,
             accounts = emptyList(),
