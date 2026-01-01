@@ -295,4 +295,14 @@ class Converters @Inject constructor(
 
     @TypeConverter
     fun jsonToQuotePolicy(quotePolicyJson: String) = QuotePolicy.forValue(quotePolicyJson)
+
+    @TypeConverter
+    fun statusToJson(status: Status?): String {
+        return moshi.adapter<Status?>().toJson(status)
+    }
+
+    @TypeConverter
+    fun jsonToStatus(statusJson: String?): Status? {
+        return statusJson?.let { moshi.adapter<Status?>().fromJson(it) }
+    }
 }

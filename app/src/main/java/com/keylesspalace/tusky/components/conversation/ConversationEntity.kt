@@ -25,6 +25,7 @@ import com.keylesspalace.tusky.entity.Conversation
 import com.keylesspalace.tusky.entity.Emoji
 import com.keylesspalace.tusky.entity.HashTag
 import com.keylesspalace.tusky.entity.Poll
+import com.keylesspalace.tusky.entity.Quote
 import com.keylesspalace.tusky.entity.Status
 import com.keylesspalace.tusky.entity.TimelineAccount
 import com.keylesspalace.tusky.viewdata.StatusViewData
@@ -110,7 +111,9 @@ data class ConversationStatusEntity(
     val collapsed: Boolean,
     val muted: Boolean,
     val poll: Poll?,
-    val language: String?
+    val language: String?,
+    val quoteState: Quote.State?,
+    val quotedStatus: Status?
 ) {
 
     fun toViewData(): StatusViewData.Concrete {
@@ -129,6 +132,8 @@ data class ConversationStatusEntity(
                 reblogsCount = 0,
                 favouritesCount = favouritesCount,
                 repliesCount = repliesCount,
+                // can't quote a private status
+                quotesCount = 0,
                 reblogged = false,
                 favourited = favourited,
                 bookmarked = bookmarked,
@@ -144,7 +149,10 @@ data class ConversationStatusEntity(
                 poll = poll,
                 card = null,
                 language = language,
-                filtered = emptyList()
+                filtered = emptyList(),
+                quote = quoteState?.let {
+                    Quote(quoteState, quotedStatus)
+                }
             ),
             isExpanded = expanded,
             isShowingContent = showingHiddenContent,
@@ -189,7 +197,9 @@ fun Status.toEntity(expanded: Boolean, contentShowing: Boolean, contentCollapsed
         collapsed = contentCollapsed,
         muted = muted,
         poll = poll,
-        language = language
+        language = language,
+        quoteState = quote?.state,
+        quotedStatus = quote?.quotedStatus
     )
 
 fun Conversation.toEntity(

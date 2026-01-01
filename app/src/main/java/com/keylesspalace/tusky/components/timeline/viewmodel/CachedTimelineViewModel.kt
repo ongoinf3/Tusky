@@ -190,6 +190,19 @@ class CachedTimelineViewModel @Inject constructor(
                     }
 
                     for (status in statuses) {
+                        status.actionableStatus.quote?.quotedStatus?.let { quotedStatus ->
+                            accountDao.insert(quotedStatus.account.toEntity(accountId))
+                            statusDao.insert(
+                                quotedStatus.toEntity(
+                                    tuskyAccountId = accountId,
+                                    expanded = account.alwaysOpenSpoiler,
+                                    contentShowing = quotedStatus.shouldShowContent(account.alwaysShowSensitiveMedia, kind.toFilterKind()),
+                                    contentCollapsed = true,
+                                    filterActive = true
+                                )
+                            )
+                        }
+
                         accountDao.insert(status.account.toEntity(accountId))
                         status.reblog?.account?.toEntity(accountId)
                             ?.let { rebloggedAccount ->

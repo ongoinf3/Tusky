@@ -96,6 +96,8 @@ fun StatusViewData.Concrete.toConversationStatusEntity(
         collapsed = collapsed,
         muted = muted,
         poll = poll,
-        language = status.language
+        language = status.language,
+        quoteState = status.quote?.state,
+        quotedStatus = status.quote?.quotedStatus
     )
 }
