@@ -42,6 +42,11 @@ import com.keylesspalace.tusky.entity.Status
                 entity = TimelineAccountEntity::class,
                 parentColumns = ["serverId", "tuskyAccountId"],
                 childColumns = ["authorServerId", "tuskyAccountId"]
+            ),
+            ForeignKey(
+                entity = TimelineStatusEntity::class,
+                parentColumns = ["serverId", "tuskyAccountId"],
+                childColumns = ["quotedStatusId", "tuskyAccountId"]
             )
         ]
         ),

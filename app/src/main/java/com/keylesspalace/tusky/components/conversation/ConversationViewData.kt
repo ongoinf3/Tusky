@@ -16,7 +16,6 @@
 package com.keylesspalace.tusky.components.conversation
 
 import androidx.compose.runtime.Stable
-import com.keylesspalace.tusky.entity.Poll
 import com.keylesspalace.tusky.viewdata.StatusViewData
 
 @Stable
@@ -26,78 +25,4 @@ data class ConversationViewData(
     val accounts: List<ConversationAccountEntity>,
     val unread: Boolean,
     val lastStatus: StatusViewData.Concrete
-) {
-    fun toEntity(
-        accountId: Long,
-        favourited: Boolean = lastStatus.status.favourited,
-        bookmarked: Boolean = lastStatus.status.bookmarked,
-        muted: Boolean = lastStatus.status.muted,
-        poll: Poll? = lastStatus.status.poll,
-        expanded: Boolean = lastStatus.isExpanded,
-        collapsed: Boolean = lastStatus.isCollapsed,
-        showingHiddenContent: Boolean = lastStatus.isShowingContent
-    ): ConversationEntity {
-        return ConversationEntity(
-            accountId = accountId,
-            id = id,
-            order = order,
-            accounts = accounts.sortedBy { account ->
-                // the account that posted last should be first
-                if (account.id == lastStatus.status.account.id) {
-                    0
-                } else {
-                    1
-                }
-            },
-            unread = unread,
-            lastStatus = lastStatus.toConversationStatusEntity(
-                favourited = favourited,
-                bookmarked = bookmarked,
-                muted = muted,
-                poll = poll,
-                expanded = expanded,
-                collapsed = collapsed,
-                showingHiddenContent = showingHiddenContent
-            )
-        )
-    }
-}
-
-fun StatusViewData.Concrete.toConversationStatusEntity(
-    favourited: Boolean = status.favourited,
-    bookmarked: Boolean = status.bookmarked,
-    muted: Boolean = status.muted,
-    poll: Poll? = status.poll,
-    expanded: Boolean = isExpanded,
-    collapsed: Boolean = isCollapsed,
-    showingHiddenContent: Boolean = isShowingContent
-): ConversationStatusEntity {
-    return ConversationStatusEntity(
-        id = id,
-        url = status.url,
-        inReplyToId = status.inReplyToId,
-        inReplyToAccountId = status.inReplyToAccountId,
-        account = status.account.toEntity(),
-        content = status.content,
-        createdAt = status.createdAt,
-        editedAt = status.editedAt,
-        emojis = status.emojis,
-        favouritesCount = status.favouritesCount,
-        repliesCount = status.repliesCount,
-        favourited = favourited,
-        bookmarked = bookmarked,
-        sensitive = status.sensitive,
-        spoilerText = status.spoilerText,
-        attachments = status.attachments,
-        mentions = status.mentions,
-        tags = status.tags,
-        showingHiddenContent = showingHiddenContent,
-        expanded = expanded,
-        collapsed = collapsed,
-        muted = muted,
-        poll = poll,
-        language = status.language,
-        quoteState = status.quote?.state,
-        quotedStatus = status.quote?.quotedStatus
-    )
-}
+)

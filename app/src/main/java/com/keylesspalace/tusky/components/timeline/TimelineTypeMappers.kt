@@ -23,6 +23,7 @@ import com.keylesspalace.tusky.entity.Filter
 import com.keylesspalace.tusky.entity.Quote
 import com.keylesspalace.tusky.entity.Status
 import com.keylesspalace.tusky.entity.TimelineAccount
+import com.keylesspalace.tusky.viewdata.QuoteViewData
 import com.keylesspalace.tusky.viewdata.StatusViewData
 import com.keylesspalace.tusky.viewdata.TranslationViewData
 import java.util.Date
@@ -120,8 +121,8 @@ fun Status.toEntity(
 
 fun TimelineStatusEntity.toStatus(
     account: TimelineAccountEntity,
-    quotedStatus: TimelineStatusEntity? = null,
-    quotedStatusAccount: TimelineAccountEntity? = null
+    quotedStatus: TimelineStatusEntity?,
+    quotedStatusAccount: TimelineAccountEntity?
 ): Status = Status(
     id = serverId,
     url = url,
@@ -157,7 +158,11 @@ fun TimelineStatusEntity.toStatus(
         Quote(
             state = quoteState,
             quotedStatus = if (quotedStatus != null && quotedStatusAccount != null) {
-                quotedStatus.toStatus(quotedStatusAccount)
+                quotedStatus.toStatus(
+                    account = quotedStatusAccount,
+                    quotedStatus = null,
+                    quotedStatusAccount = null
+                )
             } else {
                 null
             }
@@ -224,6 +229,32 @@ fun HomeTimelineData.toViewData(
         repliedToAccount = repliedToAccount?.toAccount(),
         translation = translation,
         filter = status.getApplicableFilter(Filter.Kind.HOME),
-        filterActive = this.status.filterActive
+        filterActive = this.status.filterActive,
+        quote = status.actionableStatus.quote?.let { quote ->
+            QuoteViewData(
+                state = quote.state,
+                quotedStatusViewData = if (quotedStatus != null && quote.quotedStatus != null) {
+                    StatusViewData.Concrete(
+                        status = quote.quotedStatus,
+                        isExpanded = quotedStatus.expanded,
+                        isShowingContent = quotedStatus.contentShowing,
+                        isCollapsed = quotedStatus.contentCollapsed,
+                        isDetailed = isDetailed,
+                        repliedToAccount = null,
+                        translation = null,
+                        filter = quote.quotedStatus.getApplicableFilter(Filter.Kind.HOME),
+                        filterActive = quotedStatus.filterActive,
+                        quote = quotedStatus.quoteState?.let { quoteState ->
+                            QuoteViewData(
+                                state = quoteState,
+                                quotedStatusViewData = null
+                            )
+                        }
+                    )
+                } else {
+                    null
+                }
+            )
+        }
     )
 }

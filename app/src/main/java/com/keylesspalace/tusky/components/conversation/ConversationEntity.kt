@@ -25,7 +25,6 @@ import com.keylesspalace.tusky.entity.Conversation
 import com.keylesspalace.tusky.entity.Emoji
 import com.keylesspalace.tusky.entity.HashTag
 import com.keylesspalace.tusky.entity.Poll
-import com.keylesspalace.tusky.entity.Quote
 import com.keylesspalace.tusky.entity.Status
 import com.keylesspalace.tusky.entity.TimelineAccount
 import com.keylesspalace.tusky.viewdata.StatusViewData
@@ -87,6 +86,7 @@ data class ConversationAccountEntity(
 }
 
 @TypeConverters(Converters::class)
+@JsonClass(generateAdapter = true)
 data class ConversationStatusEntity(
     val id: String,
     val url: String?,
@@ -111,9 +111,7 @@ data class ConversationStatusEntity(
     val collapsed: Boolean,
     val muted: Boolean,
     val poll: Poll?,
-    val language: String?,
-    val quoteState: Quote.State?,
-    val quotedStatus: Status?
+    val language: String?
 ) {
 
     fun toViewData(): StatusViewData.Concrete {
@@ -150,14 +148,14 @@ data class ConversationStatusEntity(
                 card = null,
                 language = language,
                 filtered = emptyList(),
-                quote = quoteState?.let {
-                    Quote(quoteState, quotedStatus)
-                }
+                // private posts can't have quotes attached
+                quote = null
             ),
             isExpanded = expanded,
             isShowingContent = showingHiddenContent,
             isCollapsed = collapsed,
-            filterActive = true
+            filterActive = true,
+            quote = null
         )
     }
 }
@@ -172,35 +170,36 @@ fun TimelineAccount.toEntity() = ConversationAccountEntity(
     emojis = emojis
 )
 
-fun Status.toEntity(expanded: Boolean, contentShowing: Boolean, contentCollapsed: Boolean) =
-    ConversationStatusEntity(
-        id = id,
-        url = url,
-        inReplyToId = inReplyToId,
-        inReplyToAccountId = inReplyToAccountId,
-        account = account.toEntity(),
-        content = content,
-        createdAt = createdAt,
-        editedAt = editedAt,
-        emojis = emojis,
-        favouritesCount = favouritesCount,
-        repliesCount = repliesCount,
-        favourited = favourited,
-        bookmarked = bookmarked,
-        sensitive = sensitive,
-        spoilerText = spoilerText,
-        attachments = attachments,
-        mentions = mentions,
-        tags = tags,
-        showingHiddenContent = contentShowing,
-        expanded = expanded,
-        collapsed = contentCollapsed,
-        muted = muted,
-        poll = poll,
-        language = language,
-        quoteState = quote?.state,
-        quotedStatus = quote?.quotedStatus
-    )
+fun Status.toEntity(
+    expanded: Boolean,
+    contentShowing: Boolean,
+    contentCollapsed: Boolean
+): ConversationStatusEntity = ConversationStatusEntity(
+    id = id,
+    url = url,
+    inReplyToId = inReplyToId,
+    inReplyToAccountId = inReplyToAccountId,
+    account = account.toEntity(),
+    content = content,
+    createdAt = createdAt,
+    editedAt = editedAt,
+    emojis = emojis,
+    favouritesCount = favouritesCount,
+    repliesCount = repliesCount,
+    favourited = favourited,
+    bookmarked = bookmarked,
+    sensitive = sensitive,
+    spoilerText = spoilerText,
+    attachments = attachments,
+    mentions = mentions,
+    tags = tags,
+    showingHiddenContent = contentShowing,
+    expanded = expanded,
+    collapsed = contentCollapsed,
+    muted = muted,
+    poll = poll,
+    language = language
+)
 
 fun Conversation.toEntity(
     accountId: Long,

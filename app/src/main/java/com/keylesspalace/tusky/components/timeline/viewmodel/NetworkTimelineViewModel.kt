@@ -220,7 +220,12 @@ class NetworkTimelineViewModel @Inject constructor(
                         isExpanded = activeAccount.alwaysOpenSpoiler,
                         isCollapsed = true,
                         filterKind = kind.toFilterKind(),
-                        filterActive = true
+                        filterActive = true,
+                        isQuoteShowingContent =
+                        status.quote?.quotedStatus?.shouldShowContent(activeAccount.alwaysShowSensitiveMedia, kind.toFilterKind())
+                            ?: activeAccount.alwaysShowSensitiveMedia,
+                        isQuoteExpanded = activeAccount.alwaysOpenSpoiler,
+                        isQuoteCollapsed = true
                     )
                 }.toMutableList()
 

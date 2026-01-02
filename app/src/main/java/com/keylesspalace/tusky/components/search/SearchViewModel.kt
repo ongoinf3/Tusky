@@ -102,7 +102,12 @@ class SearchViewModel @Inject constructor(
                             isExpanded = alwaysOpenSpoiler,
                             isCollapsed = true,
                             filterKind = Filter.Kind.PUBLIC,
-                            filterActive = true
+                            filterActive = true,
+                            isQuoteShowingContent =
+                            status.quote?.quotedStatus?.shouldShowContent(alwaysShowSensitiveMedia, Filter.Kind.THREAD)
+                                ?: alwaysShowSensitiveMedia,
+                            isQuoteExpanded = alwaysOpenSpoiler,
+                            isQuoteCollapsed = true
                         )
                     }
                     loadedStatuses.addAll(statuses)
@@ -221,6 +226,7 @@ class SearchViewModel @Inject constructor(
 
     private fun handleStatusChangedEvent(status: Status) {
         updateStatusViewData(status.id) { viewData ->
+            val oldQuoteViewData = viewData.quote?.quotedStatusViewData
             status.toViewData(
                 isShowingContent = viewData.isShowingContent,
                 isExpanded = viewData.isExpanded,
@@ -228,7 +234,12 @@ class SearchViewModel @Inject constructor(
                 isDetailed = viewData.isDetailed,
                 translation = viewData.translation,
                 filterKind = Filter.Kind.THREAD,
-                filterActive = viewData.filterActive
+                filterActive = viewData.filterActive,
+                isQuoteShowingContent = oldQuoteViewData?.isShowingContent
+                    ?: status.quote?.quotedStatus?.shouldShowContent(alwaysShowSensitiveMedia, Filter.Kind.THREAD)
+                    ?: alwaysShowSensitiveMedia,
+                isQuoteExpanded = oldQuoteViewData?.isExpanded ?: alwaysOpenSpoiler,
+                isQuoteCollapsed = oldQuoteViewData?.isCollapsed ?: true
             )
         }
     }

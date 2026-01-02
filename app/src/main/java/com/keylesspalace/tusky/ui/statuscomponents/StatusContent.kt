@@ -25,7 +25,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.keylesspalace.tusky.R
@@ -156,9 +155,11 @@ fun ColumnScope.StatusContent(
         listener = listener
     )
 
-    if (status.quote != null) {
-        Text("QUOTE", color = Color.Red)
-    }
+    Quote(
+        quote = statusViewData.quote,
+        listener = listener,
+        modifier = Modifier.padding(top = 6.dp)
+    )
 
     LinkPreviewCard(
         statusViewData = statusViewData,

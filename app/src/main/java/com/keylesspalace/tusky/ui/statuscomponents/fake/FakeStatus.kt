@@ -76,6 +76,7 @@ fun fakeStatusViewData(
     isShowingContent = true,
     isCollapsed = false,
     filterActive = false,
+    quote = null
 )
 
 val fakeTimelineAccount = TimelineAccount(

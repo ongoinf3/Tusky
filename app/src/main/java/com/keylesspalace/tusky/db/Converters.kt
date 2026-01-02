@@ -43,7 +43,6 @@ import java.net.URLEncoder
 import java.util.Date
 import javax.inject.Inject
 import javax.inject.Singleton
-import kotlin.collections.forEach
 import org.json.JSONArray
 
 @OptIn(ExperimentalStdlibApi::class)
@@ -295,14 +294,4 @@ class Converters @Inject constructor(
 
     @TypeConverter
     fun jsonToQuotePolicy(quotePolicyJson: String) = QuotePolicy.forValue(quotePolicyJson)
-
-    @TypeConverter
-    fun statusToJson(status: Status?): String {
-        return moshi.adapter<Status?>().toJson(status)
-    }
-
-    @TypeConverter
-    fun jsonToStatus(statusJson: String?): Status? {
-        return statusJson?.let { moshi.adapter<Status?>().fromJson(it) }
-    }
 }
