@@ -180,15 +180,23 @@ internal fun getTrailingHashtags(
     val trailingContentOffset = (content.length - trailingContentLength).coerceAtLeast(0)
 
     val inlineHashtags = content.getLinkAnnotations(0, trailingContentOffset)
-        .filter { content[it.start] == '#' } // just in case
-        .map { annotation ->
-            content.subSequence(annotation.start + 1, annotation.end).toString()
+        .mapNotNull { annotation ->
+            val annotationContent = content.subSequence(annotation.start, annotation.end).trim()
+            if (annotationContent.firstOrNull() == '#') {
+                annotationContent.drop(1).toString()
+            } else {
+                null
+            }
         }
 
     val trailingHashtags = content.getLinkAnnotations(trailingContentOffset, content.length)
-        .filter { content[it.start] == '#' } // just in case
-        .map { annotation ->
-            content.subSequence(annotation.start + 1, annotation.end).toString()
+        .mapNotNull { annotation ->
+            val annotationContent = content.subSequence(annotation.start, annotation.end).trim()
+            if (annotationContent.firstOrNull() == '#') {
+                annotationContent.drop(1).toString()
+            } else {
+                null
+            }
         }
 
     val missingServerTags = serverTags.filterNot { serverTag ->
