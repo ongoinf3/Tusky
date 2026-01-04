@@ -1,4 +1,4 @@
-/* Copyright 2025 Tusky Contributors
+/* Copyright 2026 Tusky Contributors
  *
  * This file is a part of Tusky.
  *

@@ -86,7 +86,6 @@ data class ConversationAccountEntity(
 }
 
 @TypeConverters(Converters::class)
-@JsonClass(generateAdapter = true)
 data class ConversationStatusEntity(
     val id: String,
     val url: String?,
