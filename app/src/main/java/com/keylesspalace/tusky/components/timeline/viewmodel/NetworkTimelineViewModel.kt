@@ -429,13 +429,46 @@ class NetworkTimelineViewModel @Inject constructor(
 
     private inline fun updateStatusByActionableId(id: String, updater: (Status) -> Status) {
         // posts can be multiple times in the timeline, e.g. once the original and once as boost
-        statusData.forEachIndexed { index, status ->
-            if (status.asStatusOrNull()?.actionableId == id) {
+        statusData.forEachIndexed { index, viewData ->
+            val status = viewData.asStatusOrNull()
+            if (status?.actionableId == id) {
                 updateViewDataAt(index) { vd ->
                     if (vd.status.reblog != null) {
                         vd.copy(status = vd.status.copy(reblog = updater(vd.status.reblog)))
                     } else {
                         vd.copy(status = updater(vd.status))
+                    }
+                }
+            } else if (status?.quote?.quotedStatusViewData?.id == id) {
+                updateViewDataAt(index) { vd ->
+                    if (vd.status.reblog != null) {
+                        vd.copy(
+                            status = vd.status.copy(
+                            reblog = vd.status.reblog.copy(
+                                quote = vd.status.reblog.quote?.copy(
+                                    quotedStatus = vd.status.reblog.quote.quotedStatus?.let { updater(it) }
+                                )
+                            )
+                            ),
+                            quote = vd.quote?.copy(
+                                quotedStatusViewData = vd.quote.quotedStatusViewData?.copy(
+                                    status = updater(vd.quote.quotedStatusViewData.status)
+                                )
+                            )
+                        )
+                    } else {
+                        vd.copy(
+                            status = vd.status.copy(
+                                quote = vd.status.quote?.copy(
+                                    quotedStatus = vd.status.quote.quotedStatus?.let { updater(it) }
+                                )
+                            ),
+                            quote = vd.quote?.copy(
+                                quotedStatusViewData = vd.quote.quotedStatusViewData?.copy(
+                                    status = updater(vd.quote.quotedStatusViewData.status)
+                                )
+                            )
+                        )
                     }
                 }
             }
