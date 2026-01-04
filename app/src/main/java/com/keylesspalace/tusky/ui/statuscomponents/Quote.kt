@@ -177,24 +177,7 @@ private fun ColumnScope.QuoteContent(
             modifier = Modifier.padding(horizontal = 4.dp)
         )
     } else if (quotedStatusViewData.filterActive && quotedStatusViewData.filter?.action == Filter.Action.WARN) {
-        Text(
-            text = stringResource(R.string.status_filter_placeholder_label_format, quotedStatusViewData.filter.title),
-            fontSize = 16.sp,
-            color = tuskyColors.tertiaryTextColor,
-            textAlign = TextAlign.Center,
-            modifier = Modifier
-                .align(Alignment.CenterHorizontally)
-                .padding(horizontal = 4.dp)
-        )
-        Text(
-            text = stringResource(R.string.status_filtered_show_anyway),
-            fontSize = 16.sp,
-            color = colorScheme.primary,
-            fontWeight = FontWeight.Bold,
-            modifier = Modifier
-                .align(Alignment.CenterHorizontally)
-                .padding(start = 4.dp, top = 6.dp, end = 4.dp),
-        )
+        QuoteHidden(stringResource(R.string.status_filter_placeholder_label_format, quotedStatusViewData.filter.title))
     } else {
         val quotedStatus = quotedStatusViewData.status
         Row {
@@ -269,7 +252,10 @@ private fun ColumnScope.QuoteHidden(
         text = text,
         color = tuskyColors.tertiaryTextColor,
         style = textStyle(16.sp),
-        modifier = Modifier.padding(horizontal = 4.dp)
+        textAlign = TextAlign.Center,
+        modifier = Modifier
+            .align(Alignment.CenterHorizontally)
+            .padding(horizontal = 4.dp)
     )
     Text(
         text = stringResource(R.string.quote_hidden_show_anyway),
