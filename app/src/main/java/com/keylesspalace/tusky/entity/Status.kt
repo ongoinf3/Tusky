@@ -40,7 +40,7 @@ data class Status(
     @Json(name = "reblogs_count") val reblogsCount: Int,
     @Json(name = "favourites_count") val favouritesCount: Int,
     @Json(name = "replies_count") val repliesCount: Int,
-    @Json(name = "quotes_count") val quotesCount: Int,
+    @Json(name = "quotes_count") val quotesCount: Int = 0,
     val reblogged: Boolean = false,
     val favourited: Boolean = false,
     val bookmarked: Boolean = false,
