@@ -199,7 +199,8 @@ abstract class TimelineViewModel(
         FAVOURITES,
         LIST,
         BOOKMARKS,
-        PUBLIC_TRENDING_STATUSES;
+        PUBLIC_TRENDING_STATUSES,
+        QUOTES;
 
         fun toFilterKind(): Filter.Kind {
             return when (valueOf(name)) {

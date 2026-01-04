@@ -400,6 +400,7 @@ class NetworkTimelineViewModel @Inject constructor(
             Kind.BOOKMARKS -> api.bookmarks(fromId, uptoId, limit)
             Kind.LIST -> api.listTimeline(id!!, fromId, uptoId, limit)
             Kind.PUBLIC_TRENDING_STATUSES -> api.trendingStatuses(limit = limit, offset = fromId)
+            Kind.QUOTES -> api.quotingStatuses(statusId = id!!, limit = limit, offset = fromId)
         }
     }
 

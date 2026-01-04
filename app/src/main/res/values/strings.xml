@@ -580,6 +580,11 @@
         <item quantity="other">%1$s Boosts</item>
     </plurals>
 
+    <plurals name="quotes">
+        <item quantity="one">%1$s Quote</item>
+        <item quantity="other">%1$s Quotes</item>
+    </plurals>
+
     <string name="label_translating">Translating…</string>
     <string name="label_translated">Translated from %1$s with %2$s</string>
 
@@ -997,6 +1002,7 @@
     <string name="unified_push_error_no_vapid_key">Failed setting up Unified Push: %1$s has invalid vapid key.</string>
 
     <string name="quote">Quote</string>
+    <string name="title_quotes">Quotes</string>
 
     <string name="quote_pending">Post pending</string>
     <string name="quote_unavailable">Post unavailable</string>
