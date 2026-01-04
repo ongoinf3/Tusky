@@ -444,11 +444,11 @@ class NetworkTimelineViewModel @Inject constructor(
                     if (vd.status.reblog != null) {
                         vd.copy(
                             status = vd.status.copy(
-                            reblog = vd.status.reblog.copy(
-                                quote = vd.status.reblog.quote?.copy(
-                                    quotedStatus = vd.status.reblog.quote.quotedStatus?.let { updater(it) }
+                                reblog = vd.status.reblog.copy(
+                                    quote = vd.status.reblog.quote?.copy(
+                                        quotedStatus = vd.status.reblog.quote.quotedStatus?.let { updater(it) }
+                                    )
                                 )
-                            )
                             ),
                             quote = vd.quote?.copy(
                                 quotedStatusViewData = vd.quote.quotedStatusViewData?.copy(
