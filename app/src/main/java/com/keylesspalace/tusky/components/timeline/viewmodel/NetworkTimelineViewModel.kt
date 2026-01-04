@@ -396,7 +396,23 @@ class NetworkTimelineViewModel @Inject constructor(
     private fun StatusViewData.Concrete.update() {
         val position =
             statusData.indexOfFirst { viewData -> viewData.asStatusOrNull()?.id == this.id }
-        statusData[position] = this
+        if (position >= 0) {
+            statusData[position] = this
+        } else {
+            val position =
+                statusData.indexOfFirst { viewData ->
+                    viewData.asStatusOrNull()?.quote?.quotedStatusViewData?.id == this.id
+                }
+            if (position != -1) {
+                statusData[position].asStatusOrNull()?.let { viewData ->
+                    statusData[position] = viewData.copy(
+                        quote = viewData.quote?.copy(
+                            quotedStatusViewData = this
+                        )
+                    )
+                }
+            }
+        }
         currentSource?.invalidate()
     }
 

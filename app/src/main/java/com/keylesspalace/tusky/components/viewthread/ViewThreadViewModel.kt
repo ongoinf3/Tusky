@@ -263,7 +263,15 @@ class ViewThreadViewModel @AssistedInject constructor(
                 if (viewData.id == status.id) {
                     viewData.copy(isExpanded = expanded)
                 } else {
-                    viewData
+                    if (viewData.quote?.quotedStatusViewData?.id == status.id) {
+                        viewData.copy(
+                            quote = viewData.quote.copy(
+                                quotedStatusViewData = viewData.quote.quotedStatusViewData.copy(isExpanded = expanded)
+                            )
+                        )
+                    } else {
+                        viewData
+                    }
                 }
             }
             uiState.copy(
@@ -474,7 +482,15 @@ class ViewThreadViewModel @AssistedInject constructor(
                     if (viewData.id == statusId) {
                         updater(viewData)
                     } else {
-                        viewData
+                        if (viewData.quote?.quotedStatusViewData?.id == statusId) {
+                            viewData.copy(
+                                quote = viewData.quote.copy(
+                                    quotedStatusViewData = updater(viewData.quote.quotedStatusViewData)
+                                )
+                            )
+                        } else {
+                            viewData
+                        }
                     }
                 }
             )
