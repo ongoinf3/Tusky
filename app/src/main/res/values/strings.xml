@@ -112,6 +112,9 @@
     <string name="notification_header_report_format">%1$s reported %2$s</string>
     <string name="notification_summary_report_format">%1$s · %2$d posts attached</string>
 
+    <string name="notification_quote_format">%1$s quoted your post</string>
+    <string name="notification_quoted_update_format">%1$s edited a post you have quoted</string>
+
     <string name="report_username_format">Report @%1$s</string>
     <string name="report_comment_hint">Additional comments?</string>
 

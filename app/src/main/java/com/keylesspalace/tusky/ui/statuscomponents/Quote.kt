@@ -66,7 +66,7 @@ fun Quote(
                     this
                 }
             }
-            .padding(horizontal = 8.dp, vertical = 8.dp)
+            .padding(8.dp)
     ) {
         when (quote.state) {
             Quote.State.PENDING -> {
