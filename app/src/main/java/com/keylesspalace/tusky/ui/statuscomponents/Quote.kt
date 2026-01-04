@@ -41,6 +41,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.keylesspalace.tusky.R
+import com.keylesspalace.tusky.entity.Filter
 import com.keylesspalace.tusky.entity.Quote
 import com.keylesspalace.tusky.interfaces.StatusActionListener
 import com.keylesspalace.tusky.ui.preferences.LocalPreferences
@@ -75,8 +76,14 @@ fun Quote(
             .clip(RoundedCornerShape(12.dp))
             .run {
                 if (quote.quoteShown && quote.quotedStatusViewData != null) {
-                    clickable {
-                        listener.onViewThread(quote.quotedStatusViewData)
+                    if (quote.quotedStatusViewData.filterActive && quote.quotedStatusViewData.filter?.action == Filter.Action.WARN) {
+                        clickable {
+                            listener.changeFilter(quote.quotedStatusViewData, filtered = false)
+                        }
+                    } else {
+                        clickable {
+                            listener.onViewThread(quote.quotedStatusViewData)
+                        }
                     }
                 } else if (quote.state == Quote.State.BLOCKED_ACCOUNT || quote.state == Quote.State.MUTED_ACCOUNT || quote.state == Quote.State.BLOCKED_DOMAIN) {
                     clickable {
@@ -168,6 +175,25 @@ private fun ColumnScope.QuoteContent(
             fontWeight = FontWeight.Bold,
             fontSize = 16.sp,
             modifier = Modifier.padding(horizontal = 4.dp)
+        )
+    } else if (quotedStatusViewData.filterActive && quotedStatusViewData.filter?.action == Filter.Action.WARN) {
+        Text(
+            text = stringResource(R.string.status_filter_placeholder_label_format, quotedStatusViewData.filter.title),
+            fontSize = 16.sp,
+            color = tuskyColors.tertiaryTextColor,
+            textAlign = TextAlign.Center,
+            modifier = Modifier
+                .align(Alignment.CenterHorizontally)
+                .padding(horizontal = 4.dp)
+        )
+        Text(
+            text = stringResource(R.string.status_filtered_show_anyway),
+            fontSize = 16.sp,
+            color = colorScheme.primary,
+            fontWeight = FontWeight.Bold,
+            modifier = Modifier
+                .align(Alignment.CenterHorizontally)
+                .padding(start = 4.dp, top = 6.dp, end = 4.dp),
         )
     } else {
         val quotedStatus = quotedStatusViewData.status
