@@ -156,13 +156,15 @@ class ViewThreadViewModel @AssistedInject constructor(
                                     quote = cachedStatusData.quotedStatus.quoteState?.let { quoteState ->
                                         QuoteViewData(
                                             state = quoteState,
-                                            quotedStatusViewData = null
+                                            quotedStatusViewData = null,
+                                            quoteShown = cachedStatusData.quotedStatus.quoteShown
                                         )
                                     }
                                 )
                             } else {
                                 null
-                            }
+                            },
+                            quoteShown = cachedStatusData.status.quoteShown
                         )
                     }
                 )
@@ -331,7 +333,8 @@ class ViewThreadViewModel @AssistedInject constructor(
                     ?: status.quote?.quotedStatus?.shouldShowContent(alwaysShowSensitiveMedia, Filter.Kind.THREAD)
                     ?: alwaysShowSensitiveMedia,
                 isQuoteExpanded = oldQuoteViewData?.isExpanded ?: alwaysOpenSpoiler,
-                isQuoteCollapsed = oldQuoteViewData?.isCollapsed ?: true
+                isQuoteCollapsed = oldQuoteViewData?.isCollapsed ?: true,
+                isQuoteShown = viewData.quote?.quoteShown ?: false
             )
         }
     }
@@ -458,7 +461,8 @@ class ViewThreadViewModel @AssistedInject constructor(
                 ?: quote?.quotedStatus?.shouldShowContent(alwaysShowSensitiveMedia, Filter.Kind.THREAD)
                 ?: alwaysShowSensitiveMedia,
             isQuoteExpanded = oldQuoteViewData?.isExpanded ?: alwaysOpenSpoiler,
-            isQuoteCollapsed = oldQuoteViewData?.isCollapsed ?: true
+            isQuoteCollapsed = oldQuoteViewData?.isCollapsed ?: true,
+            isQuoteShown = oldStatus?.quote?.quoteShown ?: false
         )
     }
 
@@ -509,6 +513,14 @@ class ViewThreadViewModel @AssistedInject constructor(
         updateStatusViewData(viewData.id) { viewData ->
             viewData.copy(
                 filterActive = filtered
+            )
+        }
+    }
+
+    fun showQuote(viewData: StatusViewData.Concrete) {
+        updateStatusViewData(viewData.id) {
+            it.copy(
+                quote = it.quote?.copy(quoteShown = true)
             )
         }
     }

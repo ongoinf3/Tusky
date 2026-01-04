@@ -688,6 +688,10 @@ class TimelineFragment :
         (requireActivity() as BottomSheetActivity).viewUrl(url)
     }
 
+    override fun onShowQuote(viewData: StatusViewData.Concrete) {
+        viewModel.showQuote(viewData)
+    }
+
     override fun onReselect() {
         lifecycleScope.launch {
             jumpUp.emit(Unit)

@@ -992,4 +992,15 @@
     <string name="scheduled_post_deletion_error">Failed to delete scheduled post.</string>
 
     <string name="unified_push_error_no_vapid_key">Failed setting up Unified Push: %1$s has invalid vapid key.</string>
+
+    <string name="quote">Quote</string>
+
+    <string name="quote_pending">Post pending</string>
+    <string name="quote_unavailable">Post unavailable</string>
+
+    <string name="quote_account_blocked">This post is hidden because you\'ve blocked %1$s.</string>
+    <string name="quote_account_muted">This post is hidden because you\'ve muted %1$s.</string>
+    <string name="quote_domain_blocked">This post is hidden because you\'ve blocked %1$s.</string>
+    <string name="quote_hidden_show_anyway">Show anyway</string>
+
 </resources>

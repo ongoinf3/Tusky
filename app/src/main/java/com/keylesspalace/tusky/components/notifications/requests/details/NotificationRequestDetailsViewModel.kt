@@ -133,8 +133,14 @@ class NotificationRequestDetailsViewModel @AssistedInject constructor(
     }
 
     fun changeFilter(filtered: Boolean, status: StatusViewData.Concrete) {
-        viewModelScope.launch {
-            updateStatusViewData(status.id) { it.copy(filterActive = filtered) }
+        updateStatusViewData(status.id) { it.copy(filterActive = filtered) }
+    }
+
+    fun showQuote(viewData: StatusViewData.Concrete) {
+        updateStatusViewData(viewData.id) {
+            it.copy(
+                quote = it.quote?.copy(quoteShown = true)
+            )
         }
     }
 

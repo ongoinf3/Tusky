@@ -22,6 +22,7 @@ import androidx.paging.RemoteMediator
 import com.keylesspalace.tusky.components.notifications.toViewData
 import com.keylesspalace.tusky.entity.Filter
 import com.keylesspalace.tusky.entity.Notification
+import com.keylesspalace.tusky.entity.Quote
 import com.keylesspalace.tusky.util.HttpHeaderLink
 import com.keylesspalace.tusky.viewdata.NotificationViewData
 import retrofit2.HttpException
@@ -77,7 +78,8 @@ class NotificationRequestDetailsRemoteMediator(
                 filterKind = Filter.Kind.NOTIFICATIONS,
                 isQuoteShowingContent = notification.status?.quote?.quotedStatus?.shouldShowContent(alwaysShowSensitiveMedia, Filter.Kind.NOTIFICATIONS) ?: alwaysShowSensitiveMedia,
                 isQuoteExpanded = alwaysOpenSpoiler,
-                isQuoteCollapsed = true
+                isQuoteCollapsed = true,
+                isQuoteShown = notification.status?.quote?.state == Quote.State.ACCEPTED
             )
         }
 

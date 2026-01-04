@@ -66,7 +66,8 @@ fun Notification.toViewData(
     filterKind: Filter.Kind,
     isQuoteShowingContent: Boolean,
     isQuoteExpanded: Boolean,
-    isQuoteCollapsed: Boolean
+    isQuoteCollapsed: Boolean,
+    isQuoteShown: Boolean
 ): NotificationViewData.Concrete = NotificationViewData.Concrete(
     id = id,
     type = type,
@@ -79,7 +80,8 @@ fun Notification.toViewData(
         filterActive = true,
         isQuoteShowingContent = isQuoteShowingContent,
         isQuoteExpanded = isQuoteExpanded,
-        isQuoteCollapsed = isQuoteCollapsed
+        isQuoteCollapsed = isQuoteCollapsed,
+        isQuoteShown = isQuoteShown
     ),
     report = report,
     moderationWarning = moderationWarning,
@@ -133,14 +135,18 @@ fun NotificationDataEntity.toViewData(
                                 isCollapsed = quotedStatus.contentCollapsed,
                                 translation = null,
                                 filterActive = true,
-                                quote = QuoteViewData(
-                                    state = status.quote.state,
-                                    quotedStatusViewData = null
-                                )
+                                quote = quotedStatus.quoteState?.let { quoteState ->
+                                    QuoteViewData(
+                                        state = quoteState,
+                                        quotedStatusViewData = null,
+                                        quoteShown = quotedStatus.quoteShown
+                                    )
+                                }
                             )
                         } else {
                             null
-                        }
+                        },
+                        quoteShown = this.status.quoteShown
                     )
                 }
             )

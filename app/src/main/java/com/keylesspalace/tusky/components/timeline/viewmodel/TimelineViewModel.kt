@@ -112,6 +112,8 @@ abstract class TimelineViewModel(
 
     abstract fun changeFilter(filtered: Boolean, status: StatusViewData.Concrete)
 
+    abstract fun showQuote(status: StatusViewData.Concrete)
+
     /** Triggered when currently displayed data must be reloaded. */
     protected abstract suspend fun invalidate()
 

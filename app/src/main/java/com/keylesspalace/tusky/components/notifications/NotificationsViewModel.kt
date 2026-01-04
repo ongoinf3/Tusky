@@ -228,6 +228,12 @@ class NotificationsViewModel @Inject constructor(
         }
     }
 
+    fun showQuote(viewData: StatusViewData.Concrete) {
+        viewModelScope.launch {
+            db.timelineStatusDao().changeFilter(accountId, viewData.actionableId, true)
+        }
+    }
+
     fun clearNotifications() {
         viewModelScope.launch {
             api.clearNotifications().fold(

@@ -54,7 +54,8 @@ fun Status.toViewData(
     filterActive: Boolean,
     isQuoteShowingContent: Boolean,
     isQuoteExpanded: Boolean,
-    isQuoteCollapsed: Boolean
+    isQuoteCollapsed: Boolean,
+    isQuoteShown: Boolean
 ): StatusViewData.Concrete = StatusViewData.Concrete(
     status = this,
     isShowingContent = isShowingContent,
@@ -77,8 +78,10 @@ fun Status.toViewData(
                 filterActive = true,
                 isQuoteShowingContent = false,
                 isQuoteExpanded = false,
-                isQuoteCollapsed = false
-            )
+                isQuoteCollapsed = false,
+                isQuoteShown = false
+            ),
+            quoteShown = isQuoteShown
         )
     }
 )

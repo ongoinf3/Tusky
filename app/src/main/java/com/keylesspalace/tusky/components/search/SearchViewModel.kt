@@ -37,6 +37,7 @@ import com.keylesspalace.tusky.db.AccountManager
 import com.keylesspalace.tusky.db.entity.AccountEntity
 import com.keylesspalace.tusky.entity.Filter
 import com.keylesspalace.tusky.entity.Poll
+import com.keylesspalace.tusky.entity.Quote
 import com.keylesspalace.tusky.entity.Status
 import com.keylesspalace.tusky.network.MastodonApi
 import com.keylesspalace.tusky.util.toViewData
@@ -107,7 +108,8 @@ class SearchViewModel @Inject constructor(
                             status.quote?.quotedStatus?.shouldShowContent(alwaysShowSensitiveMedia, Filter.Kind.THREAD)
                                 ?: alwaysShowSensitiveMedia,
                             isQuoteExpanded = alwaysOpenSpoiler,
-                            isQuoteCollapsed = true
+                            isQuoteCollapsed = true,
+                            isQuoteShown = status.quote?.state == Quote.State.ACCEPTED
                         )
                     }
                     loadedStatuses.addAll(statuses)
@@ -224,6 +226,16 @@ class SearchViewModel @Inject constructor(
         updateStatusViewData(status.copy(filterActive = filtered))
     }
 
+    fun showQuote(viewData: StatusViewData.Concrete) {
+        updateStatusViewData(
+            viewData.copy(
+                quote = viewData.quote?.copy(
+                    quoteShown = true
+                )
+            )
+        )
+    }
+
     private fun handleStatusChangedEvent(status: Status) {
         updateStatusViewData(status.id) { viewData ->
             val oldQuoteViewData = viewData.quote?.quotedStatusViewData
@@ -239,7 +251,8 @@ class SearchViewModel @Inject constructor(
                     ?: status.quote?.quotedStatus?.shouldShowContent(alwaysShowSensitiveMedia, Filter.Kind.THREAD)
                     ?: alwaysShowSensitiveMedia,
                 isQuoteExpanded = oldQuoteViewData?.isExpanded ?: alwaysOpenSpoiler,
-                isQuoteCollapsed = oldQuoteViewData?.isCollapsed ?: true
+                isQuoteCollapsed = oldQuoteViewData?.isCollapsed ?: true,
+                isQuoteShown = viewData.quote?.quoteShown ?: false
             )
         }
     }

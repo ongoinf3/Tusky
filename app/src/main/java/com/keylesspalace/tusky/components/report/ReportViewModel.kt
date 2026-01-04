@@ -108,7 +108,8 @@ class ReportViewModel @AssistedInject constructor(
                     filterActive = true,
                     isQuoteShowingContent = false,
                     isQuoteExpanded = false,
-                    isQuoteCollapsed = false
+                    isQuoteCollapsed = false,
+                    isQuoteShown = false
                 )
             }
         }

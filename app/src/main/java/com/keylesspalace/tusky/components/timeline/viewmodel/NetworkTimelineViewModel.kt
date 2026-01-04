@@ -39,6 +39,7 @@ import com.keylesspalace.tusky.appstore.UnfollowEvent
 import com.keylesspalace.tusky.components.timeline.util.ifExpected
 import com.keylesspalace.tusky.db.AccountManager
 import com.keylesspalace.tusky.entity.Poll
+import com.keylesspalace.tusky.entity.Quote
 import com.keylesspalace.tusky.entity.Status
 import com.keylesspalace.tusky.network.MastodonApi
 import com.keylesspalace.tusky.util.getDomain
@@ -225,7 +226,8 @@ class NetworkTimelineViewModel @Inject constructor(
                         status.quote?.quotedStatus?.shouldShowContent(activeAccount.alwaysShowSensitiveMedia, kind.toFilterKind())
                             ?: activeAccount.alwaysShowSensitiveMedia,
                         isQuoteExpanded = activeAccount.alwaysOpenSpoiler,
-                        isQuoteCollapsed = true
+                        isQuoteCollapsed = true,
+                        isQuoteShown = status.quote?.state == Quote.State.ACCEPTED
                     )
                 }.toMutableList()
 
@@ -315,6 +317,14 @@ class NetworkTimelineViewModel @Inject constructor(
 
     override fun changeFilter(filtered: Boolean, status: StatusViewData.Concrete) {
         status.copy(filterActive = filtered).update()
+    }
+
+    override fun showQuote(status: StatusViewData.Concrete) {
+        status.copy(
+            quote = status.quote?.copy(
+                quoteShown = true
+            )
+        ).update()
     }
 
     override fun saveHomeTimelinePosition(firstVisibleIndex: Int, firstVisibleOffset: Int) {

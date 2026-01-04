@@ -43,7 +43,8 @@ sealed interface TranslationViewData {
 @Immutable
 data class QuoteViewData(
     val state: Quote.State,
-    val quotedStatusViewData: StatusViewData.Concrete?
+    val quotedStatusViewData: StatusViewData.Concrete?,
+    val quoteShown: Boolean
 )
 
 /**

@@ -132,6 +132,12 @@ class CachedTimelineViewModel @Inject constructor(
         }
     }
 
+    override fun showQuote(status: StatusViewData.Concrete) {
+        viewModelScope.launch {
+            db.timelineStatusDao().showQuote(accountId, status.actionableId, true)
+        }
+    }
+
     override fun removeStatusWithId(id: String) {
         // handled by CacheUpdater
     }

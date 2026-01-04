@@ -97,7 +97,8 @@ class NetworkTimelineRemoteMediator(
                     filterActive = filterActive,
                     isQuoteShowingContent = isQuoteShowingContent,
                     isQuoteExpanded = isQuoteExpanded,
-                    isQuoteCollapsed = isQuoteCollapsed
+                    isQuoteCollapsed = isQuoteCollapsed,
+                    isQuoteShown = oldStatus?.quote?.quoteShown ?: false
                 )
             }
 

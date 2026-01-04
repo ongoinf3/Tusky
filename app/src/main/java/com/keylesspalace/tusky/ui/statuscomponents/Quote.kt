@@ -3,6 +3,7 @@ package com.keylesspalace.tusky.ui.statuscomponents
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -15,42 +16,148 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.keylesspalace.tusky.R
+import com.keylesspalace.tusky.entity.Quote
 import com.keylesspalace.tusky.interfaces.StatusActionListener
 import com.keylesspalace.tusky.ui.preferences.LocalPreferences
+import com.keylesspalace.tusky.ui.preferences.textStyle
 import com.keylesspalace.tusky.ui.statuscomponents.text.emojify
 import com.keylesspalace.tusky.ui.statuscomponents.text.toInlineContent
 import com.keylesspalace.tusky.ui.tuskyColors
-import com.keylesspalace.tusky.viewdata.QuoteViewData
+import com.keylesspalace.tusky.util.getDomain
+import com.keylesspalace.tusky.viewdata.StatusViewData
 
 @Composable
 fun Quote(
-    quote: QuoteViewData?,
+    statusViewData: StatusViewData.Concrete,
     listener: StatusActionListener,
     modifier: Modifier = Modifier
 ) {
-    quote?.quotedStatusViewData?.let { quotedStatusViewData ->
+    val quote = statusViewData.quote ?: return
 
-        val quotedStatus = quotedStatusViewData.status
-
-        Column(
-            modifier = modifier
-                .fillMaxWidth()
-                .border(
-                    width = 1.dp,
-                    color = colorScheme.surface,
-                    shape = RoundedCornerShape(12.dp)
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .border(
+                width = 1.dp,
+                color = tuskyColors.backgroundAccent,
+                shape = RoundedCornerShape(12.dp)
+            )
+            .clip(RoundedCornerShape(12.dp))
+            .run {
+                if (quote.quoteShown && quote.quotedStatusViewData != null) {
+                    clickable {
+                        listener.onViewThread(quote.quotedStatusViewData)
+                    }
+                } else if (quote.state == Quote.State.BLOCKED_ACCOUNT || quote.state == Quote.State.MUTED_ACCOUNT || quote.state == Quote.State.BLOCKED_DOMAIN) {
+                    clickable {
+                        listener.onShowQuote(statusViewData)
+                    }
+                } else {
+                    this
+                }
+            }
+            .padding(horizontal = 8.dp, vertical = 8.dp)
+    ) {
+        when (quote.state) {
+            Quote.State.PENDING -> {
+                Text(
+                    text = stringResource(R.string.quote_pending),
+                    color = tuskyColors.tertiaryTextColor,
+                    fontSize = 16.sp,
+                    modifier = Modifier.padding(horizontal = 4.dp)
                 )
-                .padding(horizontal = 12.dp, vertical = 8.dp)
-        ) {
+            }
+            Quote.State.REJECTED, Quote.State.REVOKED, Quote.State.DELETED, Quote.State.UNAUTHORIZED -> {
+                Text(
+                    text = stringResource(R.string.quote_unavailable),
+                    color = tuskyColors.tertiaryTextColor,
+                    fontSize = 16.sp,
+                    modifier = Modifier.padding(horizontal = 4.dp)
+                )
+            }
+
+            Quote.State.ACCEPTED -> {
+                QuoteContent(
+                    quotedStatusViewData = quote.quotedStatusViewData,
+                    listener = listener
+                )
+            }
+
+            Quote.State.BLOCKED_ACCOUNT -> {
+                if (quote.quoteShown) {
+                    QuoteContent(
+                        quotedStatusViewData = quote.quotedStatusViewData,
+                        listener = listener
+                    )
+                } else {
+                    QuoteHidden(
+                        text = stringResource(R.string.quote_account_blocked, "@" + quote.quotedStatusViewData!!.status.account.username),
+                    )
+                }
+            }
+
+            Quote.State.MUTED_ACCOUNT -> {
+                if (quote.quoteShown) {
+                    QuoteContent(
+                        quotedStatusViewData = quote.quotedStatusViewData,
+                        listener = listener
+                    )
+                } else {
+                    QuoteHidden(
+                        text = stringResource(R.string.quote_account_muted, "@" + quote.quotedStatusViewData!!.status.account.username),
+                    )
+                }
+            }
+
+            Quote.State.BLOCKED_DOMAIN -> {
+                if (quote.quoteShown) {
+                    QuoteContent(
+                        quotedStatusViewData = quote.quotedStatusViewData,
+                        listener = listener
+                    )
+                } else {
+                    QuoteHidden(
+                        text = stringResource(R.string.quote_domain_blocked, getDomain(quote.quotedStatusViewData!!.status.account.url)),
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ColumnScope.QuoteContent(
+    quotedStatusViewData: StatusViewData.Concrete?,
+    listener: StatusActionListener
+) {
+    if (quotedStatusViewData == null) {
+        // shallow quote
+        Text(
+            text = stringResource(R.string.quote),
+            color = tuskyColors.secondaryTextColor,
+            fontWeight = FontWeight.Bold,
+            fontSize = 16.sp,
+            modifier = Modifier.padding(horizontal = 4.dp)
+        )
+    } else {
+        val quotedStatus = quotedStatusViewData.status
+        Row {
             Row(
-                verticalAlignment = Alignment.CenterVertically
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .clickable {
+                        listener.onViewAccount(quotedStatus.account.id)
+                    }
             ) {
                 Avatar(
                     url = quotedStatus.account.avatar,
@@ -70,14 +177,7 @@ fun Quote(
 
                 Spacer(modifier = Modifier.width(12.dp))
 
-                Column(
-                    modifier = Modifier
-                        .clickable {
-                            listener.onViewAccount(quotedStatus.account.id)
-                        }
-                ) {
-                    val username = stringResource(R.string.post_username_format, quotedStatus.account.username)
-
+                Column {
                     Text(
                         text = quotedStatus.account.name.emojify(quotedStatus.account.emojis),
                         fontWeight = FontWeight.Bold,
@@ -87,6 +187,7 @@ fun Quote(
                         overflow = TextOverflow.Ellipsis,
                         inlineContent = quotedStatus.account.emojis.toInlineContent()
                     )
+                    val username = stringResource(R.string.post_username_format, quotedStatus.account.username)
                     Text(
                         text = username,
                         color = tuskyColors.secondaryTextColor,
@@ -97,10 +198,41 @@ fun Quote(
                 }
             }
 
-            StatusContent(
-                statusViewData = quotedStatusViewData,
-                listener = listener
+            Spacer(modifier = Modifier.weight(1f))
+
+            Timestamp(
+                date = quotedStatus.createdAt,
+                isEdited = quotedStatus.editedAt != null,
+                textColor = tuskyColors.secondaryTextColor,
+                modifier = Modifier.padding(start = 4.dp)
             )
         }
+
+        StatusContent(
+            statusViewData = quotedStatusViewData,
+            listener = listener
+        )
     }
+}
+
+@Composable
+private fun ColumnScope.QuoteHidden(
+    text: String
+) {
+    Text(
+        text = text,
+        color = tuskyColors.tertiaryTextColor,
+        style = textStyle(16.sp),
+        modifier = Modifier.padding(horizontal = 4.dp)
+    )
+    Text(
+        text = stringResource(R.string.quote_hidden_show_anyway),
+        fontSize = 16.sp,
+        color = colorScheme.primary,
+        fontWeight = FontWeight.Bold,
+        textAlign = TextAlign.Center,
+        modifier = Modifier
+            .align(Alignment.CenterHorizontally)
+            .padding(top = 6.dp)
+    )
 }

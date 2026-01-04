@@ -217,4 +217,5 @@ val noopListener = object : StatusActionListener {
     override fun onViewUrl(url: String) { }
     override fun onReply(viewData: StatusViewData.Concrete) { }
     override fun onReport(viewData: StatusViewData.Concrete) { }
+    override fun onShowQuote(viewData: StatusViewData.Concrete) { }
 }

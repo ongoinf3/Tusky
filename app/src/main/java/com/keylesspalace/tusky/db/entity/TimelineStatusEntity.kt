@@ -94,5 +94,6 @@ data class TimelineStatusEntity(
     val filtered: List<FilterResult>,
     @ColumnInfo(defaultValue = "true") val filterActive: Boolean,
     val quoteState: Quote.State?,
-    val quotedStatusId: String?
+    val quotedStatusId: String?,
+    @ColumnInfo(defaultValue = "false") val quoteShown: Boolean
 )

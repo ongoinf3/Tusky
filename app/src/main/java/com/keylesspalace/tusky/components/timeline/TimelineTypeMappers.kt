@@ -116,7 +116,8 @@ fun Status.toEntity(
     filtered = actionableStatus.filtered.orEmpty(),
     filterActive = filterActive,
     quoteState = quote?.state,
-    quotedStatusId = quote?.quotedStatus?.id
+    quotedStatusId = quote?.quotedStatus?.id,
+    quoteShown = quote?.state == Quote.State.ACCEPTED
 )
 
 fun TimelineStatusEntity.toStatus(
@@ -247,13 +248,15 @@ fun HomeTimelineData.toViewData(
                         quote = quotedStatus.quoteState?.let { quoteState ->
                             QuoteViewData(
                                 state = quoteState,
-                                quotedStatusViewData = null
+                                quotedStatusViewData = null,
+                                quoteShown = quotedStatus.quoteShown
                             )
                         }
                     )
                 } else {
                     null
-                }
+                },
+                quoteShown = this.status.quoteShown
             )
         }
     )
