@@ -54,10 +54,15 @@ import com.keylesspalace.tusky.viewdata.StatusViewData
 @Composable
 fun Quote(
     statusViewData: StatusViewData.Concrete,
+    isExpanded: Boolean,
     listener: StatusActionListener,
     modifier: Modifier = Modifier
 ) {
-    val quote = statusViewData.quote ?: return
+    val quote = statusViewData.quote
+
+    if (quote == null || statusViewData.status.spoilerText.isNotEmpty() && !isExpanded) {
+        return
+    }
 
     Column(
         modifier = modifier

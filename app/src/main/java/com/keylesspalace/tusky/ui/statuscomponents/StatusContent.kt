@@ -157,6 +157,7 @@ fun ColumnScope.StatusContent(
 
     Quote(
         statusViewData = statusViewData,
+        isExpanded = isExpanded,
         listener = listener,
         modifier = Modifier.padding(top = 6.dp)
     )
