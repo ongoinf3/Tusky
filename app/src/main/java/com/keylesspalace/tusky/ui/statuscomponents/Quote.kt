@@ -17,13 +17,13 @@ package com.keylesspalace.tusky.ui.statuscomponents
 
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme.colorScheme
@@ -34,6 +34,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -181,32 +182,37 @@ private fun ColumnScope.QuoteContent(
     } else {
         val quotedStatus = quotedStatusViewData.status
         Row {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
+            Avatar(
+                url = quotedStatus.account.avatar,
+                staticUrl = quotedStatus.account.staticAvatar,
+                isBot = quotedStatus.account.bot,
+                boostedAvatarUrl = null,
+                staticBoostedAvatarUrl = null,
+                onOpenProfile = {
+                    listener.onViewAccount(quotedStatus.account.id)
+                },
                 modifier = Modifier
-                    .clickable {
-                        listener.onViewAccount(quotedStatus.account.id)
+                    .clearAndSetSemantics {
+                        hideFromAccessibility()
                     }
+            )
+
+            Spacer(modifier = Modifier.width(12.dp))
+
+            Box(
+                modifier = Modifier.weight(1f)
             ) {
-                Avatar(
-                    url = quotedStatus.account.avatar,
-                    staticUrl = quotedStatus.account.staticAvatar,
-                    isBot = quotedStatus.account.bot,
-                    boostedAvatarUrl = null,
-                    staticBoostedAvatarUrl = null,
-                    onOpenProfile = {
-                        listener.onViewAccount(quotedStatus.account.id)
-                    },
+                val username = stringResource(R.string.post_username_format, quotedStatus.account.username)
+
+                Column(
                     modifier = Modifier
-                        .size(36.dp)
                         .clearAndSetSemantics {
-                            hideFromAccessibility()
+                            contentDescription = "${quotedStatus.account.name} $username"
                         }
-                )
-
-                Spacer(modifier = Modifier.width(12.dp))
-
-                Column {
+                        .clickable {
+                            listener.onViewAccount(quotedStatus.account.id)
+                        }
+                ) {
                     Text(
                         text = quotedStatus.account.name.emojify(quotedStatus.account.emojis),
                         fontWeight = FontWeight.Bold,
@@ -226,8 +232,6 @@ private fun ColumnScope.QuoteContent(
                     )
                 }
             }
-
-            Spacer(modifier = Modifier.weight(1f))
 
             Timestamp(
                 date = quotedStatus.createdAt,
