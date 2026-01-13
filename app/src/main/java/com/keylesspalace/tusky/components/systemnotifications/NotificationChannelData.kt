@@ -61,7 +61,7 @@ enum class NotificationChannelData(
     ),
 
     QUOTES(
-        listOf(Notification.Type.Update, Notification.Type.Quote),
+        listOf(Notification.Type.Quote),
         R.string.notification_quote_name,
         R.string.notification_quote_description
     ),
