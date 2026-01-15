@@ -364,7 +364,7 @@ class MastodonHtmlTextTest {
                             )
                         )
                     ) {
-                        withAnnotation("QUOTE", "") {
+                        withAnnotation("QUOTE", "2") {
                             withStyle(SpanStyle()) {
                                 append("a quote")
                             }
@@ -380,7 +380,7 @@ class MastodonHtmlTextTest {
                         )
                     ) {
                         append("\n")
-                        withAnnotation("QUOTE", "") {
+                        withAnnotation("QUOTE", "2") {
                             withStyle(SpanStyle()) {
                                 append("another quote")
                             }
