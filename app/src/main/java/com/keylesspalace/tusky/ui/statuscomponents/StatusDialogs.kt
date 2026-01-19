@@ -115,7 +115,7 @@ fun DialogState.showConfirmMuteDialog(
     onMute: (notifications: Boolean, duration: Int?) -> Unit
 ) {
     show {
-        var hideNotifications by mutableStateOf(false)
+        var hideNotifications by remember { mutableStateOf(false) }
         val durationLabels = stringArrayResource(R.array.mute_duration_names)
         val durationValues = integerArrayResource(R.array.mute_duration_values)
         var durationMenuExpanded by remember { mutableStateOf(false) }
@@ -213,9 +213,23 @@ fun DialogState.showConfirmMuteDialog(
     }
 }
 
+fun DialogState.showRemovePostDialog(
+    username: String,
+    onRemove: () -> Unit
+) {
+    show {
+        ConfirmationDialog(
+            message = stringResource(R.string.remove_post_warning, username),
+            confirmAction = stringResource(R.string.remove_post),
+            onConfirm = onRemove
+        )
+    }
+}
+
 @Composable
 private fun DialogState.ConfirmationDialog(
     message: String,
+    confirmAction: String = stringResource(android.R.string.ok),
     onConfirm: () -> Unit
 ) {
     AlertDialog(
@@ -225,7 +239,7 @@ private fun DialogState.ConfirmationDialog(
         },
         confirmButton = {
             TuskyTextButton(
-                text = stringResource(android.R.string.ok),
+                text = confirmAction,
                 onClick = {
                     onConfirm()
                     hide()
