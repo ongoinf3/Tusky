@@ -95,7 +95,6 @@ internal class AnnotatedStringHtmlHandler(
 
     private fun pushPendingQuoteAnnotations() {
         repeat(pendingQuoteAnnotationCount) {
-            println("pushing quote annotation $blockLevel $blockIndentLevel")
             builder.pushStringAnnotation(QUOTE_ANNOTATION, blockIndentLevel.toString())
         }
         pendingQuoteAnnotationCount = 0
