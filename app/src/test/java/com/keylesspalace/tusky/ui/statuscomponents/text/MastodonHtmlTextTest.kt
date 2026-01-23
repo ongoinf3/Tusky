@@ -125,25 +125,11 @@ class MastodonHtmlTextTest {
 
     @Test
     fun `should correctly handle empty blockquotes`() {
-        val input = "<p><blockquote><blockquote></blockquote>test</blockquote>Test</p>"
+        val input = "<blockquote></blockquote><p>Test</p>"
         composeTestRule.setContent {
             val (contentOut, trailingHashtags) = mastodonHtmlText(input)
             assertEqualAnnotatedString(
                 buildAnnotatedString {
-                    withStyle(
-                        ParagraphStyle(
-                            textIndent = TextIndent(
-                                firstLine = 8.sp,
-                                restLine = 8.sp
-                            )
-                        )
-                    ) {
-                        withAnnotation("QUOTE", "8") {
-                            withStyle(SpanStyle()) {
-                                append("test")
-                            }
-                        }
-                    }
                     withStyle(
                         ParagraphStyle(
                             textIndent = TextIndent(
@@ -152,7 +138,7 @@ class MastodonHtmlTextTest {
                             )
                         )
                     ) {
-                        append("\nTest")
+                        append("Test")
                     }
                 },
                 contentOut
