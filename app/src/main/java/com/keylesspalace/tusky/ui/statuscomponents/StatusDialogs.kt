@@ -53,9 +53,9 @@ import com.keylesspalace.tusky.R
 import com.keylesspalace.tusky.ui.TuskyTextButton
 
 @Composable
-fun rememberDialogState(): DialogState = remember { DialogState() }
+internal fun rememberDialogState(): DialogState = remember { DialogState() }
 
-data class DialogState(
+internal data class DialogState(
     internal var dialogData: MutableState<(@Composable () -> Unit)?> = mutableStateOf(null)
 ) {
     fun show(
@@ -69,13 +69,13 @@ data class DialogState(
 }
 
 @Composable
-fun Dialog(
+internal fun Dialog(
     state: DialogState
 ) {
     state.dialogData.value?.invoke()
 }
 
-fun DialogState.showDeleteStatusDialog(
+internal fun DialogState.showDeleteStatusDialog(
     onDelete: () -> Unit
 ) {
     show {
@@ -86,7 +86,7 @@ fun DialogState.showDeleteStatusDialog(
     }
 }
 
-fun DialogState.showConfirmRedraftDialog(
+internal fun DialogState.showConfirmRedraftDialog(
     onRedraft: () -> Unit
 ) {
     show {
@@ -97,7 +97,7 @@ fun DialogState.showConfirmRedraftDialog(
     }
 }
 
-fun DialogState.showBlockAccountDialog(
+internal fun DialogState.showBlockAccountDialog(
     accountUsername: String,
     onBlock: () -> Unit
 ) {
@@ -110,7 +110,7 @@ fun DialogState.showBlockAccountDialog(
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
-fun DialogState.showConfirmMuteDialog(
+internal fun DialogState.showConfirmMuteDialog(
     accountUsername: String,
     onMute: (notifications: Boolean, duration: Int?) -> Unit
 ) {
@@ -213,7 +213,7 @@ fun DialogState.showConfirmMuteDialog(
     }
 }
 
-fun DialogState.showRemovePostDialog(
+internal fun DialogState.showRemovePostDialog(
     username: String,
     onRemove: () -> Unit
 ) {
