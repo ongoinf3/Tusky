@@ -123,6 +123,40 @@ class MastodonHtmlTextTest {
         }
     }
 
+    @Test
+    fun `should correctly handle empty blockquotes`() {
+        val input = "<blockquote></blockquote><p>Test</p>"
+        composeTestRule.setContent {
+            val (contentOut, trailingHashtags) = mastodonHtmlText(input)
+            assertEqualAnnotatedString(
+                buildAnnotatedString {
+                    withStyle(
+                        ParagraphStyle(
+                            textIndent = TextIndent(
+                                firstLine = 0.sp,
+                                restLine = 0.sp
+                            )
+                        )
+                    ) {
+                        append("Test")
+                    }
+                },
+                contentOut
+            )
+            assertEquals(emptyList<String>(), trailingHashtags)
+        }
+    }
+
+    @Test
+    fun `should correctly handle tags nested into a filtered tag`() {
+        val input = "<p class=\"quote-inline\"><a> <p> </p></a> </p>"
+        composeTestRule.setContent {
+            val (contentOut, trailingHashtags) = mastodonHtmlText(input)
+            assertEquals(AnnotatedString(""), contentOut)
+            assertEquals(emptyList<String>(), trailingHashtags)
+        }
+    }
+
     /** real fedi posts **/
 
     @Test
@@ -419,6 +453,55 @@ class MastodonHtmlTextTest {
                             appendInlineContent(LINK_ICON_ID, "🔗")
                             append(" codeberg.org)")
                         }
+                    }
+                },
+                contentOut
+            )
+            assertEquals(emptyList<String>(), trailingHashtags)
+        }
+    }
+
+    @Test
+    fun `should remove extra whitespace from between blocks but keep it in text`() {
+        val input = "<p>This<br/> is<br/>  a<br/>   test</p>\n<blockquote>\n <p>This is a blockquote.</p>\n</blockquote>\n<p>\nTest</p>\n<p>\n\n"
+        composeTestRule.setContent {
+            val (contentOut, trailingHashtags) = mastodonHtmlText(input)
+            assertEqualAnnotatedString(
+                buildAnnotatedString {
+                    withStyle(
+                        ParagraphStyle(
+                            textIndent = TextIndent(
+                                firstLine = 0.sp,
+                                restLine = 0.sp
+                            )
+                        )
+                    ) {
+                        append("This\n is\n  a\n   test")
+                    }
+                    withStyle(
+                        ParagraphStyle(
+                            textIndent = TextIndent(
+                                firstLine = 8.sp,
+                                restLine = 8.sp
+                            )
+                        )
+                    ) {
+                        append("\n")
+                        withAnnotation("QUOTE", "8") {
+                            withStyle(SpanStyle()) {
+                                append("This is a blockquote.")
+                            }
+                        }
+                    }
+                    withStyle(
+                        ParagraphStyle(
+                            textIndent = TextIndent(
+                                firstLine = 0.sp,
+                                restLine = 0.sp
+                            )
+                        )
+                    ) {
+                        append("\nTest")
                     }
                 },
                 contentOut
