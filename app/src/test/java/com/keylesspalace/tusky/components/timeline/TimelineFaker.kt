@@ -62,6 +62,7 @@ fun fakeStatus(
     sensitive = true,
     spoilerText = spoilerText,
     visibility = Status.Visibility.PUBLIC,
+    localOnly = null,
     attachments = ArrayList(),
     mentions = emptyList(),
     tags = emptyList(),

@@ -106,6 +106,7 @@ class StatusActionsViewModelTest {
             sensitive = false,
             spoilerText = "",
             visibility = Status.Visibility.PUBLIC,
+            localOnly = null,
             attachments = emptyList(),
             mentions = emptyList(),
             tags = emptyList(),

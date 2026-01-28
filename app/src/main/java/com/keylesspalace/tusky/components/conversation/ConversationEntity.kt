@@ -148,7 +148,8 @@ data class ConversationStatusEntity(
                 language = language,
                 filtered = emptyList(),
                 // private posts can't have quotes attached
-                quote = null
+                quote = null,
+                localOnly = null,
             ),
             isExpanded = expanded,
             isShowingContent = showingHiddenContent,

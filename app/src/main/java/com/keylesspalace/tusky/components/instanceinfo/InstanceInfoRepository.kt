@@ -150,6 +150,7 @@ class InstanceInfoRepository @Inject constructor(
         version = this?.version,
         translationEnabled = this?.translationEnabled == true,
         mastodonApiVersion = this?.mastodonApiVersion,
+        glitchApiVersion = this?.glitchApiVersion,
         vapidKey = this?.vapidKey
     )
 
@@ -182,6 +183,7 @@ class InstanceInfoRepository @Inject constructor(
         maxFieldValueLength = this.pleroma?.metadata?.fieldLimits?.valueLength,
         translationEnabled = this.configuration?.translation?.enabled,
         mastodonApiVersion = this.apiVersions?.mastodon,
+        glitchApiVersion = this.apiVersions?.glitch,
         vapidKey = this.configuration?.vapid?.publicKey
     )
 
@@ -213,6 +215,7 @@ class InstanceInfoRepository @Inject constructor(
             maxFieldValueLength = this.pleroma?.metadata?.fieldLimits?.valueLength,
             translationEnabled = null,
             mastodonApiVersion = null,
+            glitchApiVersion = null,
             vapidKey = null
         )
 

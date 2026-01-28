@@ -236,6 +236,7 @@ class SendStatusService : Service() {
                 warningText = statusToSend.warningText,
                 inReplyToId = statusToSend.inReplyToId,
                 visibility = statusToSend.visibility,
+                localOnly = statusToSend.localOnly,
                 sensitive = statusToSend.sensitive,
                 mediaIds = media.map { it.id!! },
                 scheduledAt = statusToSend.scheduledAt,
@@ -393,6 +394,7 @@ class SendStatusService : Service() {
             contentWarning = status.warningText,
             sensitive = status.sensitive,
             visibility = Status.Visibility.fromStringValue(status.visibility),
+            localOnly = status.localOnly,
             mediaUris = status.media.map { it.uri },
             mediaDescriptions = status.media.map { it.description },
             mediaFocus = status.media.map { it.focus },
@@ -501,6 +503,7 @@ data class StatusToSend(
     val idempotencyKey: String,
     var retries: Int,
     val language: String?,
+    val localOnly: Boolean?,
     val statusId: String?
 ) : Parcelable
 

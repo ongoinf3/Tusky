@@ -65,7 +65,7 @@ import java.io.File;
     },
     // Note: Starting with version 54, database versions in Tusky are always even.
     // This is to reserve odd version numbers for use by forks.
-    version = 86,
+    version = 88,
     autoMigrations = {
         @AutoMigration(from = 48, to = 49),
         @AutoMigration(from = 49, to = 50, spec = AppDatabase.MIGRATION_49_50.class),
@@ -82,6 +82,7 @@ import java.io.File;
         @AutoMigration(from = 74, to = 76, spec = AppDatabase.MIGRATION_74_76.class), // removed filterV2Supported from InstanceEntity, added filterCleared to TimelineStatusEntity
         @AutoMigration(from = 80, to = 82, spec = AppDatabase.MIGRATION_80_82.class), // AccountEntity: removed lastVisibleHomeTimelineStatusId, added staticProfilePictureUrl, firstVisibleHomeTimelineItemIndex, firstVisibleHomeTimelineItemOffset
         @AutoMigration(from = 82, to = 84), // TimelineStatusEntity: support for displaying quotes
+        @AutoMigration(from = 86, to = 88), // added glitchApiVersion to InstanceEntity
     }
 )
 public abstract class AppDatabase extends RoomDatabase {
@@ -922,6 +923,15 @@ public abstract class AppDatabase extends RoomDatabase {
         @Override
         public void migrate(@NonNull SupportSQLiteDatabase database) {
             database.execSQL("CREATE INDEX `index_TimelineStatusEntity_quotedStatusId_tuskyAccountId` ON `TimelineStatusEntity` (`quotedStatusId`, `tuskyAccountId`)");
+        }
+    };
+
+    public static final Migration MIGRATION_86_88 = new Migration(86, 88) {
+        @Override
+        public void migrate(@NonNull SupportSQLiteDatabase database) {
+            database.execSQL("ALTER TABLE `InstanceEntity` ADD COLUMN `glitchApiVersion` INTEGER DEFAULT null");
+            database.execSQL("ALTER TABLE `TimelineStatusEntity` ADD COLUMN `localOnly` INTEGER DEFAULT null");
+            database.execSQL("ALTER TABLE `DraftEntity` ADD COLUMN `localOnly` INTEGER DEFAULT null");
         }
     };
 }

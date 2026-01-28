@@ -109,5 +109,5 @@ data class Instance(
     data class Rule(val id: String, val text: String)
 
     @JsonClass(generateAdapter = true)
-    data class ApiVersions(val mastodon: Int? = null)
+    data class ApiVersions(val mastodon: Int? = null, val glitch: Int? = null)
 }

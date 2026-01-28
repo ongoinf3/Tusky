@@ -286,6 +286,7 @@
     <string name="visibility_unlisted">Unlisted: Do not show in public timelines</string>
     <string name="visibility_private">Followers-Only: Post to followers only</string>
     <string name="visibility_direct">Direct: Post to mentioned users only</string>
+    <string name="action_toggle_local_only">Local-only: Do not federate to other instances</string>
 
     <string name="pref_title_edit_notification_settings">Notifications</string>
     <string name="pref_title_notifications_enabled">Notifications</string>

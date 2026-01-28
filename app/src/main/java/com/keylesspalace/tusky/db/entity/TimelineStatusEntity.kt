@@ -78,6 +78,7 @@ data class TimelineStatusEntity(
     val bookmarked: Boolean,
     val favourited: Boolean,
     val sensitive: Boolean,
+    val localOnly: Boolean?,
     val spoilerText: String,
     val visibility: Status.Visibility,
     val attachments: List<Attachment>,

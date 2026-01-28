@@ -70,7 +70,8 @@ fun fakeStatusViewData(
         card = null,
         language = "en",
         filtered = null,
-        quote = null
+        quote = null,
+        localOnly = null,
     ),
     isExpanded = true,
     isShowingContent = true,

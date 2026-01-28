@@ -67,7 +67,8 @@ class DraftHelper @Inject constructor(
         failedToSendAlert: Boolean,
         scheduledAt: String?,
         language: String?,
-        statusId: String?
+        localOnly: Boolean?,
+        statusId: String?,
     ) = withContext(Dispatchers.IO) {
         val externalFilesDir = context.getExternalFilesDir("Tusky")
 
@@ -129,7 +130,8 @@ class DraftHelper @Inject constructor(
             failedToSendNew = failedToSendAlert,
             scheduledAt = scheduledAt,
             language = language,
-            statusId = statusId
+            localOnly = localOnly,
+            statusId = statusId,
         )
 
         draftDao.insertOrReplace(draft)

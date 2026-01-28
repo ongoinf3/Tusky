@@ -62,7 +62,8 @@ data class Status(
     /** If the current token has an authorized user: The filter and keywords that matched this status.
      *  Iceshrimp and maybe other implementations explicitly send filtered=null so we can't default to empty list. */
     val filtered: List<FilterResult>? = null,
-    val quote: Quote?
+    val quote: Quote?,
+    @Json(name = "local_only") val localOnly: Boolean?,
 ) {
 
     val actionableId: String
@@ -135,6 +136,7 @@ data class Status(
             inReplyToId = inReplyToId,
             spoilerText = spoilerText,
             visibility = visibility,
+            localOnly = localOnly,
             sensitive = sensitive,
             attachments = attachments,
             poll = poll,

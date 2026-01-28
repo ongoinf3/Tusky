@@ -15,23 +15,34 @@
 
 package com.keylesspalace.tusky.components.compose.view
 
+import android.annotation.SuppressLint
 import android.content.Context
 import android.util.AttributeSet
+import android.view.View
+import android.widget.CheckBox
+import android.widget.LinearLayout
 import android.widget.RadioGroup
 import com.keylesspalace.tusky.R
 import com.keylesspalace.tusky.entity.Status
+import com.keylesspalace.tusky.util.setDrawableTint
+import com.keylesspalace.tusky.util.visible
 
-class ComposeOptionsView @JvmOverloads constructor(context: Context, attrs: AttributeSet? = null) : RadioGroup(
+class ComposeOptionsView @JvmOverloads constructor(context: Context, attrs: AttributeSet? = null) : LinearLayout(
     context,
     attrs
 ) {
 
     var listener: ComposeOptionsListener? = null
+    val binding: View
+    val visibilityGroup: RadioGroup
+    val localOnlyCheckBox: CheckBox
 
     init {
-        inflate(context, R.layout.view_compose_options, this)
+        binding = inflate(context, R.layout.view_compose_options, this)
+        visibilityGroup = binding.findViewById(R.id.visibilityRadioGroup)!!
+        localOnlyCheckBox = binding.findViewById(R.id.localOnlyCheckBox)!!
 
-        setOnCheckedChangeListener { _, checkedId ->
+        visibilityGroup.setOnCheckedChangeListener { _, checkedId ->
             val visibility = when (checkedId) {
                 R.id.publicRadioButton ->
                     Status.Visibility.PUBLIC
@@ -45,6 +56,9 @@ class ComposeOptionsView @JvmOverloads constructor(context: Context, attrs: Attr
                     Status.Visibility.PUBLIC
             }
             listener?.onVisibilityChanged(visibility)
+        }
+        localOnlyCheckBox.setOnCheckedChangeListener { _, checked ->
+            listener?.onLocalOnlyChanged(checked)
         }
     }
 
@@ -62,10 +76,30 @@ class ComposeOptionsView @JvmOverloads constructor(context: Context, attrs: Attr
                 R.id.directRadioButton
         }
 
-        check(selectedButton)
+        visibilityGroup.check(selectedButton)
+    }
+
+    fun setLocalOnlySupported(supported: Boolean) {
+        localOnlyCheckBox.visible(supported)
+    }
+
+    @SuppressLint("ResourceType")
+    fun setLocalOnlyRequired(required: Boolean) {
+        localOnlyCheckBox.isClickable = !required
+        if (required) {
+            // Use the color to indicate that it's active but disabled
+            localOnlyCheckBox.buttonDrawable?.let {
+                setDrawableTint(context, it, R.color.transparent_tusky_blue)
+            }
+        }
+    }
+
+    fun setLocalOnly(localOnly: Boolean) {
+        localOnlyCheckBox.isChecked = localOnly
     }
 }
 
 interface ComposeOptionsListener {
     fun onVisibilityChanged(visibility: Status.Visibility)
+    fun onLocalOnlyChanged(localOnly: Boolean)
 }

@@ -101,6 +101,7 @@ fun Status.toEntity(
     sensitive = actionableStatus.sensitive,
     spoilerText = actionableStatus.spoilerText,
     visibility = actionableStatus.visibility,
+    localOnly = actionableStatus.localOnly,
     attachments = actionableStatus.attachments,
     mentions = actionableStatus.mentions,
     tags = actionableStatus.tags,
@@ -145,6 +146,7 @@ fun TimelineStatusEntity.toStatus(
     sensitive = sensitive,
     spoilerText = spoilerText,
     visibility = visibility,
+    localOnly = localOnly,
     attachments = attachments,
     mentions = mentions,
     tags = tags,
@@ -204,6 +206,7 @@ fun HomeTimelineData.toViewData(
             sensitive = status.sensitive,
             spoilerText = status.spoilerText,
             visibility = status.visibility,
+            localOnly = status.localOnly,
             attachments = emptyList(),
             mentions = emptyList(),
             tags = emptyList(),
@@ -215,7 +218,7 @@ fun HomeTimelineData.toViewData(
             language = status.language,
             filtered = status.filtered,
             // reblogs have no quote
-            quote = null
+            quote = null,
         )
     } else {
         originalStatus

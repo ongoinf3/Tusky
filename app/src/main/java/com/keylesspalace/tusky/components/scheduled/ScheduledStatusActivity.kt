@@ -536,6 +536,7 @@ class ScheduledStatusActivity : BaseActivity() {
                 mediaAttachments = item.attachments,
                 inReplyToId = item.inReplyToId,
                 visibility = item.visibility,
+                localOnly = item.localOnly,
                 language = item.language,
                 poll = item.poll,
                 scheduledAt = formatDate(item.scheduledAt),
@@ -577,6 +578,7 @@ class ScheduledStatusActivity : BaseActivity() {
                     spoilerExpanded = true,
                     overflowVisible = true,
                     mediaVisible = true,
+                    localOnly = null,
                 ),
                 Modifier.background(colorScheme.background),
                 onDelete = {}

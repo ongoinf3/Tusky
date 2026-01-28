@@ -57,6 +57,7 @@ class SendStatusBroadcastReceiver : BroadcastReceiver() {
                 intent.getSerializableExtraCompat<Status.Visibility>(NotificationHelper.KEY_VISIBILITY)!!
             val spoiler = intent.getStringExtra(NotificationHelper.KEY_SPOILER).orEmpty()
             val mentions = intent.getStringArrayExtra(NotificationHelper.KEY_MENTIONS).orEmpty()
+            val localOnly = intent.getBooleanExtra(NotificationHelper.KEY_LOCAL_ONLY, false)
 
             val account = accountManager.getAccountById(senderId)
 
@@ -93,6 +94,7 @@ class SendStatusBroadcastReceiver : BroadcastReceiver() {
                         text = text,
                         warningText = spoiler,
                         visibility = visibility.stringValue,
+                        localOnly = localOnly,
                         sensitive = false,
                         media = emptyList(),
                         scheduledAt = null,

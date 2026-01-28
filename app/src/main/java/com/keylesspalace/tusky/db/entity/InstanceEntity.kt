@@ -44,6 +44,7 @@ data class InstanceEntity(
     val maxFieldValueLength: Int?,
     val translationEnabled: Boolean?,
     val mastodonApiVersion: Int?,
+    @ColumnInfo(defaultValue = "null") val glitchApiVersion: Int?,
     val vapidKey: String?
 )
 
@@ -72,5 +73,6 @@ data class InstanceInfoEntity(
     val maxFieldValueLength: Int?,
     val translationEnabled: Boolean?,
     val mastodonApiVersion: Int?,
+    val glitchApiVersion: Int?,
     val vapidKey: String?
 )

@@ -29,7 +29,8 @@ data class DeletedStatus(
     @Json(name = "media_attachments") val attachments: List<Attachment>,
     val poll: Poll? = null,
     @Json(name = "created_at") val createdAt: Date,
-    val language: String? = null
+    val language: String? = null,
+    @Json(name = "local_only") val localOnly: Boolean? = null,
 ) {
     val isEmpty: Boolean
         get() = text == null && attachments.isEmpty()

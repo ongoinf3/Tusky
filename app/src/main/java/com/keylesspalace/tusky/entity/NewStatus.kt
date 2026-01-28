@@ -27,6 +27,7 @@ data class NewStatus(
     @Json(name = "spoiler_text") val warningText: String,
     @Json(name = "in_reply_to_id") val inReplyToId: String? = null,
     val visibility: String,
+    @Json(name = "local_only") val localOnly: Boolean?,
     val sensitive: Boolean,
     @Json(name = "media_ids") val mediaIds: List<String> = emptyList(),
     @Json(name = "media_attributes") val mediaAttributes: List<MediaAttribute> = emptyList(),

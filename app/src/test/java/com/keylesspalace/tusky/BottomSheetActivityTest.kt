@@ -87,6 +87,7 @@ class BottomSheetActivityTest {
         sensitive = false,
         spoilerText = "",
         visibility = Status.Visibility.PUBLIC,
+        localOnly = null,
         attachments = ArrayList(),
         mentions = emptyList(),
         tags = emptyList(),

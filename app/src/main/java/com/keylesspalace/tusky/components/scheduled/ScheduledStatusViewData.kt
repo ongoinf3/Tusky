@@ -36,7 +36,8 @@ data class ScheduledStatusViewData(
     val poll: NewPoll?,
     val spoilerExpanded: Boolean,
     val overflowVisible: Boolean,
-    val mediaVisible: Boolean
+    val mediaVisible: Boolean,
+    val localOnly: Boolean?,
 ) {
     val hasLongText = text.length > 750 || text.count { char -> char == '\n' } > 14
 }
@@ -60,12 +61,13 @@ fun ScheduledStatus.toViewData(
         spoilerText = params.spoilerText,
         visibility = params.visibility,
         sensitive = params.sensitive == true,
+        localOnly = params.localOnly,
         inReplyToId = params.inReplyToId,
         language = params.language,
         attachments = attachments,
         poll = params.poll,
         spoilerExpanded = spoilerExpanded,
         overflowVisible = overflowVisible,
-        mediaVisible = mediaVisible
+        mediaVisible = mediaVisible,
     )
 }

@@ -19,6 +19,8 @@ package com.keylesspalace.tusky.components.compose
 
 import android.content.Intent
 import android.os.Looper.getMainLooper
+import android.view.View
+import android.widget.CheckBox
 import android.widget.EditText
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
@@ -36,6 +38,7 @@ import com.keylesspalace.tusky.entity.Instance
 import com.keylesspalace.tusky.entity.InstanceConfiguration
 import com.keylesspalace.tusky.entity.InstanceV1
 import com.keylesspalace.tusky.entity.SearchResult
+import com.keylesspalace.tusky.entity.Status
 import com.keylesspalace.tusky.entity.StatusConfiguration
 import com.keylesspalace.tusky.finders
 import com.keylesspalace.tusky.network.MastodonApi
@@ -579,6 +582,72 @@ class ComposeActivityTest {
         assertEquals(FRIENDICA_MAXIMUM, activity.maximumTootCharacters)
     }
 
+    @Test
+    fun whenInstanceDoesntSupportLocalOnly_localOnlyOptionIsGone() {
+        assertEquals(View.GONE, activity.findViewById<CheckBox>(R.id.localOnlyCheckBox).visibility)
+    }
+
+    @Test
+    fun whenInstanceSupportsLocalOnly_localOnlyOptionIsVisible() {
+        instanceResponseCallback = { getInstanceWithCustomConfiguration(glitchApiVersion = 1) }
+        setupActivity()
+        shadowOf(getMainLooper()).idle()
+        val checkbox = activity.findViewById<CheckBox>(R.id.localOnlyCheckBox)
+        assertEquals(View.VISIBLE, checkbox.visibility)
+        assertEquals(false, checkbox.isChecked)
+        assertEquals(true, checkbox.isClickable)
+    }
+
+    @Test
+    fun whenMentioningRemoteUsers_localOnlyIsGone() {
+        instanceResponseCallback = { getInstanceWithCustomConfiguration(glitchApiVersion = 1) }
+        composeOptions = ComposeActivity.ComposeOptions(
+            mentionedUsernames = setOf("alice", "bob@good.hat", "eve@bad.hat"),
+            inReplyToId = "12345",
+            replyVisibility = Status.Visibility.PUBLIC,
+            replyingStatusAuthor = "Alice",
+            replyingStatusContent = "lorem ipsum"
+        )
+        setupActivity()
+        val checkbox = activity.findViewById<CheckBox>(R.id.localOnlyCheckBox)
+        assertEquals(View.GONE, checkbox.visibility)
+    }
+
+    @Test
+    fun whenReplyingToLocalOnly_localOnlyOptionIsForced() {
+        instanceResponseCallback = { getInstanceWithCustomConfiguration(glitchApiVersion = 1) }
+        composeOptions = ComposeActivity.ComposeOptions(
+            inReplyToId = "12345",
+            replyVisibility = Status.Visibility.PUBLIC,
+            replyingStatusAuthor = "Alice",
+            replyingStatusContent = "lorem ipsum",
+            localOnly = true
+        )
+        setupActivity()
+        shadowOf(getMainLooper()).idle()
+        val checkbox = activity.findViewById<CheckBox>(R.id.localOnlyCheckBox)
+        assertEquals(View.VISIBLE, checkbox.visibility)
+        assertEquals(true, checkbox.isChecked)
+        assertEquals(false, checkbox.isClickable)
+    }
+
+    @Test
+    fun whenLoadingLocalOnlyDraft_localOnlyIsNotForced() {
+        instanceResponseCallback = { getInstanceWithCustomConfiguration(glitchApiVersion = 1) }
+        composeOptions = ComposeActivity.ComposeOptions(
+            draftId = 12345,
+            content = "lorem ipsum",
+            visibility = Status.Visibility.PUBLIC,
+            localOnly = true
+        )
+        setupActivity()
+        shadowOf(getMainLooper()).idle()
+        val checkbox = activity.findViewById<CheckBox>(R.id.localOnlyCheckBox)
+        assertEquals(View.VISIBLE, checkbox.visibility)
+        assertEquals(true, checkbox.isChecked)
+        assertEquals(true, checkbox.isClickable)
+    }
+
     private fun clickUp() {
         val menuItem = RoboMenuItem(android.R.id.home)
         activity.onOptionsItemSelected(menuItem)
@@ -592,12 +661,13 @@ class ComposeActivityTest {
         activity.findViewById<EditText>(R.id.composeEditField).setText(text ?: "Some text")
     }
 
-    private fun getInstanceWithCustomConfiguration(maximumStatusCharacters: Int? = null, charactersReservedPerUrl: Int? = null): Instance {
+    private fun getInstanceWithCustomConfiguration(maximumStatusCharacters: Int? = null, charactersReservedPerUrl: Int? = null, glitchApiVersion: Int? = null): Instance {
         return Instance(
             domain = "https://example.token",
             version = "2.6.3",
             configuration = getConfiguration(maximumStatusCharacters, charactersReservedPerUrl),
             pleroma = null,
+            apiVersions = glitchApiVersion?.let { Instance.ApiVersions(glitch = it) },
             rules = emptyList()
         )
     }

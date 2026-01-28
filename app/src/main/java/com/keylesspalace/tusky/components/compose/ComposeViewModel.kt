@@ -100,6 +100,13 @@ class ComposeViewModel @AssistedInject constructor(
     )
     val statusVisibility: StateFlow<Status.Visibility> = _statusVisibility.asStateFlow()
 
+    private val _localOnly: SavedStateFlow<Boolean> = SavedStateFlow(
+        savedStateHandle = state,
+        key = "LOCAL_ONLY",
+        initialValue = composeOptions?.localOnly == true,
+    )
+    val localOnly: StateFlow<Boolean> = _localOnly.asStateFlow()
+
     private val _showContentWarning: SavedStateFlow<Boolean> = SavedStateFlow(
         savedStateHandle = state,
         key = "SHOW_CONTENT_WARNING",
@@ -146,6 +153,8 @@ class ComposeViewModel @AssistedInject constructor(
         get() = composeOptions?.modifiedInitialState == true
     val editing: Boolean
         get() = !composeOptions?.statusId.isNullOrEmpty()
+    val localOnlyRequired: Boolean
+        get() = !composeOptions?.inReplyToId.isNullOrBlank() && (composeOptions.localOnly == true)
 
     // Used in ComposeActivity to pass state to result function when cropImage contract inflight
     var cropImageItemOld: QueuedMedia? = null
@@ -322,6 +331,10 @@ class ComposeViewModel @AssistedInject constructor(
         _statusVisibility.value = visibility
     }
 
+    fun setLocalOnly(localOnly: Boolean) {
+        _localOnly.value = localOnly
+    }
+
     private fun addUploadedMedia(
         id: String,
         type: QueuedMedia.Type,
@@ -440,6 +453,7 @@ class ComposeViewModel @AssistedInject constructor(
             contentWarning = contentWarning,
             sensitive = _markMediaAsSensitive.value,
             visibility = _statusVisibility.value,
+            localOnly = localOnly.value,
             mediaUris = mediaUris,
             mediaDescriptions = mediaDescriptions,
             mediaFocus = mediaFocus,
@@ -475,6 +489,7 @@ class ComposeViewModel @AssistedInject constructor(
             text = content,
             warningText = spoilerText,
             visibility = _statusVisibility.value.stringValue,
+            localOnly = localOnly.value,
             sensitive = attachedMedia.isNotEmpty() && (_markMediaAsSensitive.value || _showContentWarning.value),
             media = attachedMedia,
             scheduledAt = _scheduledAt.value,

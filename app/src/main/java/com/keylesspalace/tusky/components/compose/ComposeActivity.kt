@@ -85,6 +85,7 @@ import com.keylesspalace.tusky.components.compose.view.ComposeScheduleView.Compa
 import com.keylesspalace.tusky.components.editimage.EditImageContract
 import com.keylesspalace.tusky.components.editimage.EditImageOptions
 import com.keylesspalace.tusky.components.editimage.EditImageResult
+import com.keylesspalace.tusky.components.instanceinfo.InstanceInfo
 import com.keylesspalace.tusky.components.instanceinfo.InstanceInfoRepository
 import com.keylesspalace.tusky.databinding.ActivityComposeBinding
 import com.keylesspalace.tusky.db.entity.AccountEntity
@@ -319,7 +320,7 @@ class ComposeActivity :
         val composeOptions: ComposeOptions? = intent.getParcelableExtraCompat(COMPOSE_OPTIONS_EXTRA)
 
         setupButtons()
-        subscribeToUpdates(mediaAdapter)
+        subscribeToUpdates(mediaAdapter, composeOptions)
 
         if (accountManager.shouldDisplaySelfUsername()) {
             binding.composeUsernameView.text = getString(
@@ -500,7 +501,7 @@ class ComposeActivity :
         }
     }
 
-    private fun subscribeToUpdates(mediaAdapter: MediaPreviewAdapter) {
+    private fun subscribeToUpdates(mediaAdapter: MediaPreviewAdapter, composeOptions: ComposeOptions?) {
         lifecycleScope.launch {
             viewModel.instanceInfo.collect { instanceData ->
                 maximumTootCharacters = instanceData.maxChars
@@ -508,6 +509,7 @@ class ComposeActivity :
                 maxUploadMediaNumber = instanceData.maxMediaAttachments
                 mediaDescriptionLimit = instanceData.mediaDescriptionLimit
                 updateVisibleCharactersLeft()
+                setupLocalOnly(instanceData, composeOptions)
             }
         }
 
@@ -1010,9 +1012,41 @@ class ComposeActivity :
         binding.pollPreview.hide()
     }
 
+    private fun setupLocalOnly(instanceInfo: InstanceInfo, composeOptions: ComposeOptions?) {
+        // Replies to local-only posts must be local-only
+        // Drafts and redrafts can also have saved local-only state
+        binding.composeOptionsBottomSheet.setLocalOnlyRequired(viewModel.localOnlyRequired)
+        binding.composeOptionsBottomSheet.setLocalOnly(viewModel.localOnly.value)
+
+        val localOnlySupported = instanceInfo.glitchApiVersion != null &&
+            // When replying to remote accounts, don't suggest local-only
+            // We only check this at load time, so the user can add remote mentions
+            // to a local-only post and it just won't work
+            // However, constantly updating this UI during editing
+            // seems finicky and error-prone enough that this is a good compromise
+            (composeOptions?.mentionedUsernames?.any { it.contains('@') } != true)
+
+        binding.composeOptionsBottomSheet.setLocalOnlySupported(localOnlySupported)
+    }
+
+    fun setLocalOnly(localOnly: Boolean) {
+        val color = if (localOnly) {
+            R.color.tusky_blue
+        } else {
+            android.R.attr.textColorTertiary
+        }
+        binding.composeOptionsBottomSheet.setLocalOnly(localOnly)
+        setDrawableTint(this, binding.composeToggleVisibilityButton.drawable, color)
+    }
+
     override fun onVisibilityChanged(visibility: Status.Visibility) {
         composeOptionsBehavior.state = BottomSheetBehavior.STATE_HIDDEN
         viewModel.changeStatusVisibility(visibility)
+    }
+
+    override fun onLocalOnlyChanged(localOnly: Boolean) {
+        composeOptionsBehavior.state = BottomSheetBehavior.STATE_HIDDEN
+        viewModel.setLocalOnly(localOnly)
     }
 
     @VisibleForTesting
@@ -1433,7 +1467,8 @@ class ComposeActivity :
         val modifiedInitialState: Boolean? = null,
         val language: String? = null,
         val statusId: String? = null,
-        val kind: ComposeKind? = null
+        val kind: ComposeKind? = null,
+        val localOnly: Boolean? = null,
     ) : Parcelable
 
     companion object {

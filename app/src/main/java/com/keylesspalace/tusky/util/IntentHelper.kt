@@ -46,6 +46,7 @@ fun Context.reply(viewData: StatusViewData.Concrete, activeAccount: AccountEntit
         ComposeOptions(
             inReplyToId = actionableStatus.id,
             replyVisibility = actionableStatus.visibility,
+            localOnly = actionableStatus.localOnly,
             contentWarning = actionableStatus.spoilerText,
             mentionedUsernames = mentionedUsernames,
             replyingStatusAuthor = actionableStatus.account.localUsername,

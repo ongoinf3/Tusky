@@ -33,5 +33,6 @@ data class InstanceInfo(
     val version: String?,
     val translationEnabled: Boolean,
     val mastodonApiVersion: Int?,
+    val glitchApiVersion: Int?,
     val vapidKey: String?
 )

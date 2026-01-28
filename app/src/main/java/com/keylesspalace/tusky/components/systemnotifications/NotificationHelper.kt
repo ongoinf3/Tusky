@@ -663,6 +663,7 @@ class NotificationHelper @Inject constructor(
             .putExtra(KEY_SERVER_NOTIFICATION_ID, apiNotification.id)
             .putExtra(KEY_CITED_STATUS_ID, inReplyToId)
             .putExtra(KEY_VISIBILITY, replyVisibility)
+            .putExtra(KEY_LOCAL_ONLY, actionableStatus.localOnly)
             .putExtra(KEY_SPOILER, contentWarning)
             .putExtra(KEY_MENTIONS, mentionedUsernames.toTypedArray())
 
@@ -696,6 +697,7 @@ class NotificationHelper @Inject constructor(
         val composeOptions = ComposeOptions(
             inReplyToId = inReplyToId,
             replyVisibility = replyVisibility,
+            localOnly = actionableStatus.localOnly,
             contentWarning = contentWarning,
             replyingStatusAuthor = citedLocalAuthor,
             replyingStatusContent = citedText,
@@ -1002,6 +1004,7 @@ class NotificationHelper @Inject constructor(
         const val KEY_SERVER_NOTIFICATION_ID: String = "KEY_SERVER_NOTIFICATION_ID"
         const val KEY_SPOILER: String = "KEY_SPOILER"
         const val KEY_VISIBILITY: String = "KEY_VISIBILITY"
+        const val KEY_LOCAL_ONLY: String = "KEY_LOCAL_ONLY"
         const val NOTIFICATION_ID_FETCH_NOTIFICATION: Int = 0
         const val NOTIFICATION_ID_PRUNE_CACHE: Int = 1
         const val REPLY_ACTION: String = "REPLY_ACTION"
