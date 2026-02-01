@@ -38,7 +38,7 @@ data class AttachmentViewData(
             status: StatusViewData.Concrete,
             alwaysShowSensitiveMedia: Boolean = false
         ): List<AttachmentViewData> {
-            return status.attachments.map { attachment ->
+            val a = status.attachments.map { attachment ->
                 AttachmentViewData(
                     attachment = attachment,
                     statusId = status.actionableId,
@@ -47,6 +47,7 @@ data class AttachmentViewData(
                     isRevealed = alwaysShowSensitiveMedia || !status.actionable.sensitive
                 )
             }
+            return a
         }
     }
 }
