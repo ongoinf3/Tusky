@@ -238,12 +238,6 @@ abstract class SearchFragment<T : Any> :
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         requireActivity().addMenuProvider(this, viewLifecycleOwner, Lifecycle.State.RESUMED)
-        viewLifecycleOwner.lifecycleScope.launch {
-            viewModel.startComposing.collect { composeOptions ->
-                val intent = ComposeActivity.newIntent(requireContext(), composeOptions)
-                requireContext().startActivityWithSlideInAnimation(intent)
-            }
-        }
     }
 
     override fun onCreateMenu(menu: Menu, menuInflater: MenuInflater) {
