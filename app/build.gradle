@@ -5,7 +5,6 @@ plugins {
     alias(libs.plugins.compose.compiler)
     alias(libs.plugins.google.ksp)
     alias(libs.plugins.hilt.android)
-    alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.parcelize)
     alias(libs.plugins.licensee)
     alias(libs.plugins.play.publisher)
@@ -67,14 +66,6 @@ android {
             minifyEnabled true
             shrinkResources true
             proguardFiles 'proguard-rules.pro'
-
-            kotlinOptions {
-                freeCompilerArgs = [
-                    "-Xno-param-assertions",
-                    "-Xno-call-assertions",
-                    "-Xno-receiver-assertions"
-                ]
-            }
         }
     }
 
@@ -147,12 +138,15 @@ android {
         includeInApk false
         includeInBundle false
     }
-    applicationVariants.configureEach { variant ->
+
+    /*androidComponents {
+    onVariants() { variant ->
         variant.outputs.configureEach {
             outputFileName = "Tusky_${variant.versionName}_${variant.versionCode}_${gitSha}_" +
                 "${variant.flavorName}_${buildType.name}.apk"
         }
     }
+    }*/
 
     playConfigs {
         register("green") {
