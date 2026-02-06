@@ -123,14 +123,14 @@ fun Quote(
             }
 
             Quote.State.BLOCKED_ACCOUNT -> {
-                if (quote.quoteShown) {
+                if (quote.quoteShown || quote.quotedStatusViewData == null) {
                     QuoteContent(
                         quotedStatusViewData = quote.quotedStatusViewData,
                         listener = listener
                     )
                 } else {
                     QuoteHidden(
-                        text = stringResource(R.string.quote_account_blocked, "@" + quote.quotedStatusViewData!!.status.account.username),
+                        text = stringResource(R.string.quote_account_blocked, "@" + quote.quotedStatusViewData.status.account.username),
                     )
                 }
             }
