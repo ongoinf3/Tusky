@@ -1009,4 +1009,6 @@
 
     <!-- Text for the screenreader when content is hidden by a warning -->
     <string name="content_hidden_description">Content hidden</string>
+
+    <string name="quote_hidden_by_filter">Post hidden due to one of your filters</string>
 </resources>
