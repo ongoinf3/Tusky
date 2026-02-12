@@ -541,7 +541,6 @@ private fun AttachmentDescriptionList(
         modifier = modifier
     ) {
         attachments.forEachIndexed { index, attachment ->
-
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier
@@ -550,8 +549,9 @@ private fun AttachmentDescriptionList(
                         color = colorScheme.surface,
                         shape = RoundedCornerShape(8.dp)
                     )
+                    .clip(RoundedCornerShape(8.dp))
                     .clickable { onOpenAttachment(index) }
-                    .padding(horizontal = 8.dp, vertical = 4.dp)
+                    .padding(horizontal = 8.dp, vertical = 6.dp)
             ) {
                 val mediaIcon = when (attachment.type) {
                     Attachment.Type.IMAGE -> R.drawable.ic_image_24dp
