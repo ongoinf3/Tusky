@@ -495,7 +495,7 @@ private fun MediaItem(
                         Text(
                             text = stringResource(R.string.post_media_alt),
                             color = tuskyColors.secondaryTextColor,
-                            fontSize = 12.sp,
+                            fontSize = 14.sp,
                             style = TextStyle(letterSpacing = 0.8.sp),
                             fontWeight = FontWeight.Medium,
                             modifier = Modifier
