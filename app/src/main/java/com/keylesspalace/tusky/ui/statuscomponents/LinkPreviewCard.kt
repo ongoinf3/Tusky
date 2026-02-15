@@ -216,7 +216,7 @@ private fun LinkPreviewDescription(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 8.dp)
+            .padding(horizontal = 12.dp, vertical = 8.dp)
     ) {
         val providerName = if (card.providerName.isNullOrEmpty()) {
             card.url.toUri().host
