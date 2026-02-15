@@ -139,7 +139,7 @@ fun ColumnScope.StatusText(
             },
             modifier = Modifier
                 .align(Alignment.CenterHorizontally)
-                .padding(top = 6.dp, bottom = 2.dp)
+                .padding(top = 6.dp)
                 .widthIn(min = 112.dp)
                 .semantics { hideFromAccessibility() },
             size = TuskyButtonSize.Small
