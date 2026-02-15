@@ -26,7 +26,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme.colorScheme
 import androidx.compose.material3.OutlinedButton
@@ -40,8 +39,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-
-private val TuskyButtonShape = RoundedCornerShape(8.dp)
 
 sealed class TuskyButtonSize(
     val padding: PaddingValues,
@@ -69,7 +66,7 @@ fun TuskyButton(
 ) {
     Button(
         onClick = onClick,
-        shape = TuskyButtonShape,
+        shape = tuskyDefaultCornerShape,
         contentPadding = size.padding,
         modifier = modifier
             .heightIn(min = size.minHeight)
@@ -90,7 +87,7 @@ fun TuskyOutlinedButton(
 ) {
     OutlinedButton(
         onClick = onClick,
-        shape = TuskyButtonShape,
+        shape = tuskyDefaultCornerShape,
         border = BorderStroke(
             width = 1.dp,
             color = tuskyColors.backgroundAccent,
@@ -116,7 +113,7 @@ fun TuskyTextButton(
 ) {
     TextButton(
         onClick = onClick,
-        shape = TuskyButtonShape,
+        shape = tuskyDefaultCornerShape,
         contentPadding = size.padding,
         modifier = modifier
             .heightIn(min = size.minHeight)
