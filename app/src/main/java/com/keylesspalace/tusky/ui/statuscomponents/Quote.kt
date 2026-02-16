@@ -78,7 +78,7 @@ fun Quote(
 
         Quote.State.REVOKED -> {
             QuotePlaceholder(
-                stringResource(R.string.quote_pending),
+                stringResource(R.string.quote_revoked),
                 modifier = modifier
             )
         }
