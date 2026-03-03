@@ -814,4 +814,13 @@
     <string name="quote_hidden_show_anyway">Birta samt</string>
     <string name="action_reveal_media">Birta myndefni</string>
     <string name="content_hidden_description">Efni falið</string>
+    <string name="remove_post_warning">Fjarlægja færsluna þína úr færslunni hjá %1$s? Þessa aðgerð er ekki hægt að afturkalla.</string>
+    <string name="remove_post">Fjarlægja færslu</string>
+    <string name="quote_hidden_by_filter">Færslan er falin vegna einnar af síunum þínum</string>
+    <string name="error_deleting_status">Mistókst að eyða færslu.</string>
+    <string name="quote_revoked">Höfundur fjarlægði færslu</string>
+    <string name="notification_quote_name">Tilvitnanir</string>
+    <string name="action_remove_quote">Fjarlægja tilvitnaða færslu</string>
+    <string name="error_remove_quote">Tókst ekki að fjarlægja tilvitnun úr færslu.</string>
+    <string name="notification_quote_description">Tilkynningar þegar vitnað er í færslurnar þínar</string>
 </resources>
