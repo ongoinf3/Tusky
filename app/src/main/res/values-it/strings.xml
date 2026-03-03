@@ -842,4 +842,11 @@
     <string name="action_reveal_media">Mostra media</string>
     <string name="notification_quote_description">Notifiche quando i tuoi post vengono citati</string>
     <string name="notification_quote_name">Citazioni</string>
+    <string name="quote_hidden_by_filter">Post nascosti a causa di uno dei tuoi filtri</string>
+    <string name="error_remove_quote">Rimozione della citazione dal post fallita.</string>
+    <string name="remove_post">Rimuovi post</string>
+    <string name="quote_revoked">Post rimosso dall\'autore</string>
+    <string name="action_remove_quote">Rimuovi post citato</string>
+    <string name="remove_post_warning">Rimuovere il tuo post dal post di %1$s? Questa azione non può essere annullata.</string>
+    <string name="error_deleting_status">Cancellazione post fallita.</string>
 </resources>
